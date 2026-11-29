@@ -1,6 +1,8 @@
 # Handoff: growth
 
 ## Done
+- T36 growth to 100: `team/specs/growth-100.md` (Hebrew). Three waves (20 personal circle, 50 friends via the personal invite code, 30 from communities) with who/where/when/target; ready-to-send messages (WhatsApp male and female forms, group, Instagram post and story, Facebook post, reminder for sign-ups with no marks, feedback request); a day-one script with what exists vs what is proposed; a daily tracking table on `adminFunnel` fields; in-product ideas T37–T41.
+- Backlog: added T37–T41 with acceptance criteria to `team/backlog.md` (chief asked for it; pm owns that file, so the chief should check the placement).
 - T26 retention copy: `team/specs/retention-copy.md`. Seven messages (day 1 evening, day 2 morning, day 3 inactive, day 7 recap, streak saved, friend joined, come back after 5 days), each with trigger from existing data, text, button label, and channel. FAQ checks: "no purchase with money" true to code (Spotify Premium is external, noted); "no friends needed" true to the first-week quest.
 - Findings for the chief: (1) there is no switch to turn off assistant notes (`nudges.ts`); only the peek bubbles have one; (2) day 7 recap is tied to Saturday in `nudges.ts`; (3) no email/push exists for lapsed users, so messages 1.3 and 1.7 only show when the app is opened.
 - T15 landing v2: `team/specs/landing-v2.md` (text only). Contains: section order (steps directly under hero, 4 core features first, other 6 features in a collapsed "עוד תכונות"), replacement hero lead (he + en), 4 core feature texts, "דוגמה / Example" label for the mock and a generic name in place of "עומר", and 3 FAQ answers (price, need friends?, missed a day?).
@@ -42,6 +44,8 @@ Each new Hebrew string needs an English entry in `src/i18n-en.ts`, or `node scri
 - backend or chief (optional): a cohort view or weekly retention in the admin analytics would make the first-20 plan measurable. Not required for the launch.
 
 ## Notes for the chief
+- T36: `landing:view` / `landing:signup-open` counters are only useful once they are sent from the landing code. The beta-metrics spec says they are not sent yet (T41).
+- T36: the day-3 invite prompt (T38) and the day-3 survey (T27) must not land on the same day (T40).
 - T15 FAQ answer 1 ("חינם, אין רכישה בכסף") is true to the code today; confirm with the owner before publishing.
 - T15 FAQ answer 2 ("לא צריך חברים") assumes the first-week quest does not need a post or a friend. Verify in the quest code (T8/T13 area) before applying.
 - Hero lead keeps "30 שניות ביום" because the app's own tour says it. It is a promise, not a measurement.
