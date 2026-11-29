@@ -2141,4 +2141,14 @@ export const EN: Record<string, string> = {
   "האריה חזר להיות הדמות הראשית (הסמיילי עם ההבעות זמין בהגדרות)": "The lion is the main character again (the smiley with expressions is in Settings)",
   "האריה קיבל הבעות פנים: צוחק, חושב, מאוהב, מופתע, ישנוני, חוגג עם כובע מסיבה, קורץ, עצוב, עם משקפי שמש ועם כוכבים בעיניים": "The lion got facial expressions: laughing, thinking, in love, surprised, sleepy, celebrating in a party hat, winking, sad, in sunglasses and with stars in its eyes",
   "אריה (עם הבעות פנים)": "Lion (with facial expressions)",
+  // retention notes (growth spec)
+  "בוקר טוב {0}. עוד אין סימונים, ואפשר להתחיל מאפס. מתחילים עם ארוחת בוקר אחת?": "Good morning {0}. No marks yet, and it's fine to start fresh. How about one breakfast?",
+  "ברוך/ה השב/ה, {0}. לא צריך לתקן כלום. סימון אחד היום, וממשיכים מכאן.": "Welcome back, {0}. Nothing to fix. One mark today, and you carry on from here.",
+  "הודעות מהעוזר": "Notes from the assistant",
+  "היי {0}. אין צורך להשלים את מה שפספסת. מתחילים מהיום, ומסמנים מה שקורה עכשיו.": "Hi {0}. No need to catch up on what you missed. Start from today and mark what's happening now.",
+  "הצטרפות חדשה דרך הקישור שלך: {0}. קיבלת 50 מטבעות.": "A new sign-up through your link: {0}. You got 50 coins.",
+  "הרצף נשמר, {0}. ההקפאה כיסתה את היום שלא סומן, והרצף של {1} ימים ממשיך. מסמנים את היום?": "Your streak is safe, {0}. The freeze covered the unmarked day, and your {1}-day streak goes on. Mark today?",
+  "עד שתי הודעות קצרות ביום בצ׳אט: תזכורת עדינה, סיכום שבוע או ברוכים השבים": "Up to two short notes a day in the chat: a gentle reminder, a weekly summary or a welcome back",
+  "ערב טוב {0}. היום הראשון שלך. סימון אחד מספיק כדי להתחיל.": "Good evening {0}. It's your first day. One mark is enough to get started.",
+  "שבוע אחד מאחורינו, {0}: {1} אימונים ו-{2} ימים מלאים. מה היה הכי קל השבוע, ומה הכי קשה?": "One week done, {0}: {1} workouts and {2} full days. What was easiest this week, and what was hardest?",
 };
