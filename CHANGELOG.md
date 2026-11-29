@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.13.0 (2026-11-29)
+- Frontend T27 survey card (dismissSurvey, offline queue), T28 admin Feedback card + weekly review list, export includes surveyAnswers, test-account switch, quest days left (`src/quest.ts`). Design T32: 35 SVG icons replace emoji on buttons/chips/links. Backend T31: Supabase port of funnel, landing counters, quest fields, survey and feedback (schema, RLS, export, parity tests). SERVER_VERSION 6.13.0.
+
 ## 6.12.0 (2026-11-29)
 - Mascot moods (`src/ui/mascotMood.ts`): new free default character `smiley` with 11 real 3D expressions (Fluent Emoji, MIT, `public/mascots/faces/`), cat and monkey expression sets, robot SVG eyes/mouth per mood; body language and emotes for every character; reactions in chat (thinking while waiting, happy/celebrate/sad on reply, curious while typing), idle life on the floating button every 9–18 s, peeks pick a mood from their text. Reduced motion keeps faces but drops movement.
 

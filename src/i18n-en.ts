@@ -2133,4 +2133,8 @@ export const EN: Record<string, string> = {
   "נשארו {0} ימים": "{0} days left",
   "נשאר יום אחד": "1 day left",
   "היום אחרון": "Last day today",
+  "סקר קצר ביום 3 וביום 7: חמישה כפתורים, מילים משלך אם רוצים, ואפשר לדחות": "A short survey on day 3 and day 7: five buttons, your own words if you like, and you can put it off",
+  "כרטיס המשימה מראה כמה ימים נשארו": "The quest card shows how many days are left",
+  "אייקונים במקום אימוג'י בכל הכפתורים באפליקציה": "Icons instead of emoji on every button in the app",
+  "בייצוא המלא נכללות גם תשובות הסקר": "The full export now includes your survey answers",
 };
