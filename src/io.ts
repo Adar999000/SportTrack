@@ -12,11 +12,14 @@ export interface Backup {
   weeks: Week[];
   docs?: Record<string, unknown>;
   profile?: unknown;
+  /** The user's own day-3/day-7 survey answers (from `surveyStatus`). */
+  surveyAnswers?: unknown[];
 }
 
 /** Everything on this device: weeks, settings, and synced documents (GPS workouts, custom trackers, table setup), plus profile and goals when signed in. */
-export function toBackup(weeks: Week[], settings: Settings, extra: { docs?: [string, unknown][]; profile?: unknown } = {}): Backup {
-  return { app: APP_ID, version: 2, exportedAt: new Date().toISOString(), settings, weeks, ...(extra.docs ? { docs: Object.fromEntries(extra.docs) } : {}), ...(extra.profile ? { profile: extra.profile } : {}) };
+export function toBackup(weeks: Week[], settings: Settings, extra: { docs?: [string, unknown][]; profile?: unknown; surveyAnswers?: unknown[] } = {}): Backup {
+  return { app: APP_ID, version: 2, exportedAt: new Date().toISOString(), settings, weeks, ...(extra.docs ? { docs: Object.fromEntries(extra.docs) } : {}), ...(extra.profile ? { profile: extra.profile } : {}),
+    ...(extra.surveyAnswers?.length ? { surveyAnswers: extra.surveyAnswers } : {}) };
 }
 
 /** Accepts a backup object (or a bare array of weeks). Throws a Hebrew message if invalid. */

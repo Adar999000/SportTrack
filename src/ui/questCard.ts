@@ -4,6 +4,7 @@
  * Whether the quest is still open (not claimed, inside the 14 days) comes from the server's
  * `questStatus`, so a quest claimed on one device stays hidden on the others.
  */
+import { questDaysLeft } from '../quest';
 import { isRTL, t, tr } from '../i18n';
 import { call, hasBackend } from '../api';
 import { currentUser } from '../session';
@@ -15,14 +16,14 @@ import { h, toast } from './dom';
 import type { Day } from '../types';
 
 /** Last server answer per user, fetched once per app start (and set again after a claim). */
-let status: { userId: string; paid: boolean; open: boolean } | null = null;
+let status: { userId: string; paid: boolean; open: boolean; expiresAt?: string } | null = null;
 let asking = '';
-function serverStatus(userId: string): { paid: boolean; open: boolean } | null {
+function serverStatus(userId: string): { paid: boolean; open: boolean; expiresAt?: string } | null {
   if (status?.userId === userId) return status;
   if (asking !== userId) {
     asking = userId;
-    call<{ paid: boolean; open: boolean }>('questStatus')
-      .then((r) => { status = { userId, paid: !!r.paid, open: !!r.open }; if (r.paid || !r.open) notifyChange(); })
+    call<{ paid: boolean; open: boolean; expiresAt?: string }>('questStatus')
+      .then((r) => { status = { userId, paid: !!r.paid, open: !!r.open, expiresAt: r.expiresAt }; notifyChange(); })
       .catch(() => { asking = ''; }); // offline or old server: keep the local view, ask again next time
   }
   return null;
@@ -45,8 +46,9 @@ export function questCard(): HTMLElement | '' {
   if (!hasBackend() || !u) return '';
   const s = serverStatus(u.userId);
   if (s && (s.paid || !s.open)) return '';
-  const created = Date.parse(u.createdAt) || 0;
-  if (Date.now() - created > 14 * 864e5) return '';
+  const left = questDaysLeft(u.createdAt, s?.expiresAt);
+  if (left < 0) return '';
+  const leftText = left === 0 ? t('היום אחרון') : left === 1 ? t('נשאר יום אחד') : tr`נשארו ${left} ימים`;
   const weeks = allWeeks();
   const days = weeks.flatMap((w) => w.days);
   // [done, icon, label, control to focus on Today]
@@ -60,6 +62,7 @@ export function questCard(): HTMLElement | '' {
   const claim = h('button', { class: 'btn btn-primary', type: 'button', disabled: n < 4 }, n < 4 ? tr`עוד ${4 - n} ל-100 מטבעות` : t('קבלת 100 מטבעות 🎁'));
   const card = h('section', { class: 'card quest', 'aria-label': t('משימות השבוע הראשון') },
     h('div', { class: 'row-between' }, h('h2', { class: 'card-title' }, t('משימות השבוע הראשון')), h('span', { class: 'quest-count' }, `${n}/4`)),
+    h('p', { class: 'quest-days muted small' + (left <= 2 ? ' is-soon' : '') }, leftText),
     h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': n, 'aria-valuemin': 0, 'aria-valuemax': 4, 'aria-label': t('התקדמות') }, h('span', { style: { width: (n / 4) * 100 + '%' } })),
     h('ul', { class: 'quest-list' }, steps.map(([ok, e, label, target]) => {
       const inner = [h('span', { class: 'q-check', 'aria-hidden': 'true' }, ok ? '✓' : e), h('span', null, t(label)), h('span', { class: 'sr-only' }, ok ? t('בוצע') : t('עוד לא'))];

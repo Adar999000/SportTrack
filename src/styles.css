@@ -2105,3 +2105,43 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 .m-art { transition: transform .15s; }
 @media (prefers-reduced-motion: reduce) { .mascot[class*="mood-"] .m-body, .m-emote, .m-emote * { animation: none !important; } .m-emote { display: none; } }
 .a11y-motion .mascot[class*="mood-"] .m-body, .a11y-motion .m-emote * { animation: none !important; }
+/* ---- day-3 / day-7 survey (T27) ---- */
+.survey-card .card-title { margin: 0; }
+.survey-card .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sv-close { min-width: 44px; min-height: 44px; }
+.sv-q { margin: 0; font-weight: 700; }
+.sv-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.sv-score { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-weight: 800; font-size: 1.05rem; }
+.sv-score[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.sv-score:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sv-ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: 0.8rem; }
+.sv-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sv-actions .btn { min-height: 44px; }
+.sv-thanks p { margin: 0; font-weight: 700; }
+
+/* ---- admin feedback + weekly review (T28) ---- */
+.fb-survey { display: flex; flex-direction: column; gap: 8px; }
+.fb-survey + .fb-survey { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.fb-few { font-size: 0.85rem; font-weight: 600; }
+.fb-dist th[scope="row"] { position: relative; min-width: 8em; }
+.fb-sub { margin: 4px 0 0; font-size: 0.9rem; }
+.fb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fb-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); }
+.fb-text { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-reply { min-height: 44px; padding-inline: 0; }
+.weekly-review summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.review-list { margin: 8px 0 0; padding-inline-start: 1.4em; display: flex; flex-direction: column; gap: 4px; }
+.review-jump { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: var(--text); text-align: start; cursor: pointer; }
+.review-jump:hover { background: var(--surface-2); }
+.fb-wants { display: inline-flex; align-items: center; gap: 4px; }
+.fb-reply { display: inline-flex; align-items: center; gap: 4px; }
+.sv-ok { display: inline-flex; vertical-align: -4px; margin-inline-end: 6px; color: var(--v-ink); }
+.sv-close svg { display: block; }
+.sv-ends { margin: 4px 0 0; }
+
+/* ---- admin: test account toggle ---- */
+.user-row-wrap { display: flex; align-items: center; gap: 6px; }
+.user-row-wrap .user-row { flex: 1; min-width: 0; }
+.test-toggle { flex: none; min-height: 44px; font-size: 0.78rem; padding: 4px 10px; }
+.quest-days { margin: 0 0 4px; font-weight: 600; }
+.quest-days.is-soon { color: var(--warn-ink); }

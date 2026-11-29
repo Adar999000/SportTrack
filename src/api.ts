@@ -26,6 +26,8 @@ export interface User {
 }
 
 export interface AdminUserRow extends Omit<User, 'profile'> {
+  /** Excluded from the funnel and metrics like admins (set with `setTestAccount`). */
+  testAccount?: boolean;
   weeks: number;
   lastWeek: string | null;
   weightChange: number | null;
