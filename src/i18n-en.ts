@@ -2085,7 +2085,6 @@ export const EN: Record<string, string> = {
   "משפך": "Funnel",
   "סקירה שבועית (30 דקות)": "Weekly review (30 minutes)",
   "עוד אין תשובות.": "No answers yet.",
-  "פניות": "Inbox",
   "פעילים השבוע, ומה משתמשים בו ומה לא": "Active this week, and what's used and what isn't",
   "ציון": "Score",
   "ציון {0}/5": "Score {0}/5",
