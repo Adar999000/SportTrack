@@ -42,14 +42,14 @@ function openThread(th: Thread, onDone: () => void) {
   load().then(onDone);
 }
 
-/** Open the inbox thread holding a survey reply request: the user's first name and the answer text match. */
-async function openThreadFor(firstName: string, text: string): Promise<void> {
+/** Open the inbox thread that holds a message (a survey answer that asked for a reply). */
+async function openThreadFor(messageId: string, firstName: string): Promise<void> {
   try {
     const { threads } = await call<{ threads: Thread[] }>('adminInbox');
     const likely = threads.filter((th) => !firstName || th.name.split(' ')[0] === firstName);
     for (const th of [...likely, ...threads.filter((x) => !likely.includes(x))]) {
       const { messages } = await call<{ messages: SupportMsg[] }>('adminThread', { userId: th.userId });
-      if (messages.some((m) => m.from === 'user' && m.text.trim() === text.trim())) return openThread(th, () => {});
+      if (messages.some((m) => m.id === messageId)) return openThread(th, () => {});
     }
     toast(t('השרשור לא נמצא בפניות'));
   } catch (e: any) { toast(e.message); }
@@ -387,7 +387,7 @@ export function renderAdmin(root: HTMLElement): void {
       list,
     ),
     funnelCard(),
-    feedbackCard((name, text) => void openThreadFor(name, text)),
+    feedbackCard((id, name) => void openThreadFor(id, name)),
     analyticsCard(),
     serverCard(),
     settingsCard(),

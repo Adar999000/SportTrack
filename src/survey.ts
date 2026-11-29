@@ -22,7 +22,8 @@ export interface SurveySkip { survey: SurveyId; skip: 'later' | 'never' }
 export interface OwnAnswer { survey: SurveyId; at: string; score: number; text: string; wantsReply: boolean }
 export type SurveyPayload = SurveyAnswer | SurveySkip;
 
-export interface FeedbackItem { at: string; firstName: string; day?: number | null; score: number; text: string; wantsReply: boolean }
+/** `messageId`: the inbox message created for a reply request (only when `wantsReply`). */
+export interface FeedbackItem { at: string; firstName: string; day?: number | null; score: number; text: string; wantsReply: boolean; messageId?: string }
 /** `distribution`: score → count ({1: n, …, 5: n}); an array of 5 is accepted too. */
 export interface FeedbackAgg { count: number; average?: number | null; distribution: Record<string, number> | number[]; latest: FeedbackItem[] }
 export interface FeedbackResponse { feedback: Partial<Record<SurveyId, FeedbackAgg>> }
