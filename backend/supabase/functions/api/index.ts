@@ -11,6 +11,7 @@
  */
 import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
+import * as chatBot from '../_shared/chat.ts';
 import { admin, authenticate, bump, fail, getSetting, type Me, must, publicUser, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
@@ -58,7 +59,7 @@ const PUBLIC: Record<string, Public> = {
     try { who = jwt ? await authenticate(jwt) : null; } catch { /* signed out */ }
     return clientError(r, who);
   },
-  // TODO: publicChat (OpenAI FAQ bot for visitors).
+  publicChat: (r) => chatBot.publicChat(r),
 };
 
 /** Actions for signed-in users (admin checks inside). */
@@ -107,6 +108,7 @@ const PRIVATE: Record<string, Private> = {
   adminFunnel: metrics.adminFunnel,
   setTestAccount: metrics.setTestAccount,
   listUsers: (me) => adminScreens.listUsers(me),
+  chat: chatBot.chat,
   surveyStatus: (me) => metrics.surveyStatus(me),
   submitSurvey: metrics.submitSurvey,
   dismissSurvey: metrics.dismissSurvey,
@@ -128,8 +130,6 @@ export const NOT_PORTED = [
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
   'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
   'auditLog', 'adminSettings', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
-  // TODO AI assistant (OpenAI, monthly budget): chat
-  'chat',
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // TODO Strava OAuth (callback becomes its own function `strava-callback`)
   'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',
