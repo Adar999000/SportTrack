@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.11.0 (2026-11-29)
+- Chat animations: only new bubbles animate, assistant replies reveal word by word (aria-busy while typing), spark burst and popping checks when actions run, paper-plane send icon with fly animation (icon-only under 420px), mic icon instead of emoji, fab wiggle and badge pop on new unread. All off under reduced motion.
+- Merged backend messageId follow-up, content T30 copy, growth retention-copy spec, QA T29 survey tests.
+
 ## 6.10.0 (2026-11-28)
 - Backend batch (SERVER_VERSION 6.10.0): T22 `adminFunnel` + `setTestAccount`; T21 anonymous `landing` counters + client `trackLanding`; T13 quest `claimed`/`expiresAt`, `dayDone()`; T26 survey server (`surveyStatus`, `submitSurvey`, `dismissSurvey`, `adminFeedback`, Feedback sheet).
 

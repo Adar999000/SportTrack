@@ -25,7 +25,8 @@ export function mountFloatingChat(): { refresh: () => void } {
   let lastCheck = 0;
   let aiEl: HTMLElement | null = null;
   let aiOwner = '';
-  const drawBadge = () => { const n = unread + nudgeUnread(); badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n); badge.setAttribute('aria-label', tr`${n} הודעות שלא נקראו`); };
+  let lastN = 0;
+  const drawBadge = () => { const n = unread + nudgeUnread(); if (n > lastN) { fab.classList.remove('fab-bump'); void fab.offsetWidth; fab.classList.add('fab-bump'); setTimeout(() => fab.classList.remove('fab-bump'), 1000); } lastN = n; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n); badge.setAttribute('aria-label', tr`${n} הודעות שלא נקראו`); };
   const setUnread = (n: number) => { unread = n; drawBadge(); };
   onNudgeUnread(() => { drawBadge(); refresh(); });
 

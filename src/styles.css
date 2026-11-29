@@ -2010,3 +2010,47 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 .feed-empty-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .feed-empty-actions .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .feed-empty-actions a.btn-primary { color: var(--accent-ink); }
+
+/* Chat animation pass: new bubbles only, typing reveal, flying send, action sparks, fab bump */
+.chat-log .bubble.static { animation: none; }
+.chat-log .bubble-user:not(.static) { animation: bubble-in-user .34s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: bottom left; }
+.chat-log .bubble-assistant:not(.static):not(.typing) { animation: bubble-in-ai .38s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: bottom right; }
+[dir="ltr"] .chat-log .bubble-user:not(.static) { transform-origin: bottom right; }
+[dir="ltr"] .chat-log .bubble-assistant:not(.static) { transform-origin: bottom left; }
+@keyframes bubble-in-user { from { opacity: 0; transform: translateY(10px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes bubble-in-ai { 0% { opacity: 0; transform: translateY(12px) scale(.8); filter: blur(3px); } 70% { filter: blur(0); } 100% { opacity: 1; transform: none; } }
+.bubble.typing { position: relative; animation: think-glow 1.6s ease-in-out infinite !important; }
+@keyframes think-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(122 92 214 / .0); } 50% { box-shadow: 0 0 0 3px rgb(122 92 214 / .18), 0 6px 18px -6px rgb(122 92 214 / .6); } }
+.bubble.typing-out .bubble-text::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-inline-start: 2px; vertical-align: -2px; background: #7a5cd6; animation: caret .6s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.send-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; }
+.send-btn .send-ico { display: inline-flex; transition: transform .2s; }
+[dir="rtl"] .send-btn .send-ico { transform: scaleX(-1); }
+.send-btn:hover .send-ico { transform: translate(2px, -2px); }
+[dir="rtl"] .send-btn:hover .send-ico { transform: scaleX(-1) translate(2px, -2px); }
+.send-btn.fly .send-ico { animation: send-fly .55s cubic-bezier(.5, 0, .3, 1); }
+[dir="rtl"] .send-btn.fly .send-ico { animation-name: send-fly-rtl; }
+@keyframes send-fly { 0% { transform: none; } 45% { transform: translate(26px, -22px) rotate(15deg); opacity: 0; } 46% { transform: translate(-22px, 18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes send-fly-rtl { 0% { transform: scaleX(-1); } 45% { transform: scaleX(-1) translate(26px, -22px) rotate(15deg); opacity: 0; } 46% { transform: scaleX(-1) translate(-22px, 18px); opacity: 0; } 100% { transform: scaleX(-1); opacity: 1; } }
+@media (max-width: 420px) { .send-btn .send-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .send-btn { min-width: 48px; justify-content: center; } }
+.mic-btn .mic-label { display: inline-flex; }
+.done-list.fresh > div { animation: pop-in .35s cubic-bezier(.2, .9, .3, 1.4) both; }
+.done-list.fresh > div:nth-child(2) { animation-delay: .08s; } .done-list.fresh > div:nth-child(3) { animation-delay: .16s; }
+.done-check { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--v-ink); color: var(--surface); font-size: .7rem; font-weight: 800; }
+.done-list.fresh .done-check { animation: check-pop .5s cubic-bezier(.2, .9, .3, 1.6) .1s both; }
+@keyframes check-pop { from { transform: scale(0) rotate(-90deg); } to { transform: none; } }
+.chat-log .bubble { position: relative; }
+.chat-burst { position: absolute; inset-inline-start: 18px; top: 16px; pointer-events: none; }
+.chat-burst i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #f0b429; animation: spark .8s ease-out var(--d) both; }
+.chat-burst i:nth-child(3n) { background: #7a5cd6; } .chat-burst i:nth-child(3n+1) { background: var(--accent); }
+@keyframes spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+.fab:active { transform: scale(.92); }
+.fab.fab-bump { animation: fab-bump .9s cubic-bezier(.3, 1.6, .5, 1); }
+.fab.fab-bump .fab-badge { animation: badge-pop .5s cubic-bezier(.2, .9, .3, 1.8); }
+@keyframes fab-bump { 0%, 100% { transform: none; } 15% { transform: scale(1.15) rotate(-8deg); } 35% { transform: scale(1.05) rotate(7deg); } 55% { transform: rotate(-4deg); } 75% { transform: rotate(2deg); } }
+@keyframes badge-pop { from { transform: scale(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-log .bubble, .bubble.typing, .send-btn .send-ico, .done-list.fresh > div, .done-check, .chat-burst, .fab.fab-bump, .fab-badge, .bubble.typing-out .bubble-text::after { animation: none !important; transition: none !important; }
+}
+.a11y-motion .chat-log .bubble, .a11y-motion .bubble.typing, .a11y-motion .send-btn .send-ico, .a11y-motion .done-list.fresh > div, .a11y-motion .done-check,
+.a11y-motion .chat-burst, .a11y-motion .fab.fab-bump, .a11y-motion .fab-badge { animation: none !important; transition: none !important; }
