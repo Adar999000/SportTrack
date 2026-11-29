@@ -5,6 +5,7 @@ import { currentUser } from '../session';
 import { h, toast } from './dom';
 import { mascot } from './mascot';
 import { icon } from './icons';
+import { setMood } from './mascotMood';
 import { NOTE_EVENT_NAME } from '../nudges';
 import { track } from '../analytics';
 import { lang, t } from '../i18n';
@@ -117,6 +118,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
             h('div', { class: 'chips' }, SUGGESTIONS[scope].map((s) => h('button', { class: 'chip', type: 'button', onclick: () => ask(t(s)) }, t(s)))))]),
     );
     shown = messages.length;
+    if (!messages.length) setTimeout(() => setMood(log.querySelector('.chat-hero'), 'happy', 2400), 350);
     log.scrollTop = log.scrollHeight;
     const last = messages[messages.length - 1];
     if (typeNext && last?.role === 'assistant' && messages.length > wasShown) typeOut(log.lastElementChild as HTMLElement);
@@ -154,6 +156,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     draw();
     const typing = h('div', { class: 'bubble bubble-assistant typing', 'aria-label': t('חושב…') }, h('span', { class: 'bubble-ai' }, mascot(26, 'mascot-think')), h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
     log.append(typing);
+    setMood(typing, 'think', 0);
     log.scrollTop = log.scrollHeight;
     send.disabled = true;
     try {
@@ -181,12 +184,20 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     typeNext = true;
     draw();
     const lastB = log.lastElementChild as HTMLElement | null;
-    if (messages[messages.length - 1]?.done?.length && lastB && !reducedMotion()) burst(lastB);
+    const lastM = messages[messages.length - 1];
+    setMood(lastB, lastM?.done?.length ? 'celebrate' : lastM?.content.startsWith('⚠') ? 'sad' : 'happy', 2600);
+    if (lastM?.done?.length && lastB && !reducedMotion()) burst(lastB);
   }
 
   const mic = micButton(input as HTMLTextAreaElement);
   const form = h('form', { class: 'chat-form' }, input, mic ?? '', send);
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
+  let typingMood = 0;
+  input.addEventListener('input', () => {
+    if (Date.now() - typingMood < 4000) return;
+    typingMood = Date.now();
+    setMood(log.querySelector('.chat-hero') ?? (log.querySelector('.bubble-assistant:last-of-type') as HTMLElement | null), 'think', 1800);
+  });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input.value); }
   });

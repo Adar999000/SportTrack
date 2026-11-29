@@ -2054,3 +2054,54 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 }
 .a11y-motion .chat-log .bubble, .a11y-motion .bubble.typing, .a11y-motion .send-btn .send-ico, .a11y-motion .done-list.fresh > div, .a11y-motion .done-check,
 .a11y-motion .chat-burst, .a11y-motion .fab.fab-bump, .a11y-motion .fab-badge { animation: none !important; transition: none !important; }
+
+/* Mascot moods: body language + emotes (see mascotMood.ts) */
+.mascot .m-emote { position: absolute; inset: 0; pointer-events: none; z-index: 3; font-weight: 900; line-height: 1; }
+.m-emote i, .m-emote b, .m-emote s, .m-emote u { position: absolute; font-style: normal; text-decoration: none; }
+.mood-love .m-emote i { color: #ff4d7a; font-size: 34%; top: 0; animation: emo-float 1.6s ease-out both; }
+.mood-love .m-emote i:nth-child(1) { inset-inline-start: 0; } .mood-love .m-emote i:nth-child(2) { inset-inline-start: 42%; animation-delay: .25s; } .mood-love .m-emote i:nth-child(3) { inset-inline-end: 0; animation-delay: .5s; }
+.mood-think .m-emote b, .mood-surprised .m-emote b { top: -18%; inset-inline-end: -12%; font-size: 42%; color: #7a5cd6; animation: emo-pop .45s cubic-bezier(.2, .9, .3, 1.6) both; }
+.mood-surprised .m-emote b { color: #f0b429; font-size: 50%; }
+.mood-sleepy .m-emote b { top: -10%; inset-inline-end: -6%; color: #7a8cc9; font-size: 28%; animation: emo-float 2s ease-out infinite; }
+.mood-sleepy .m-emote b:nth-child(2) { font-size: 38%; animation-delay: .7s; inset-inline-end: -18%; }
+.m-emote s { color: #f0b429; font-size: 30%; animation: twinkle 1.2s ease-in-out infinite; }
+.m-emote s:nth-child(1) { top: -6%; inset-inline-start: -6%; } .m-emote s:nth-child(2) { top: 10%; inset-inline-end: -10%; animation-delay: .3s; color: #7a5cd6; } .m-emote s:nth-child(3) { bottom: 0; inset-inline-start: -10%; animation-delay: .6s; }
+.mood-celebrate .m-emote i { width: 9%; height: 9%; top: 40%; left: 45%; border-radius: 2px; background: #f0b429; animation: confetti 1s ease-out both; }
+.mood-celebrate .m-emote i:nth-child(2) { background: #7a5cd6; --cx: -60%; } .mood-celebrate .m-emote i:nth-child(3) { background: var(--accent); --cx: 70%; } .mood-celebrate .m-emote i:nth-child(4) { background: #ff4d7a; --cx: -30%; } .mood-celebrate .m-emote i:nth-child(5) { background: #39c0ff; --cx: 40%; } .mood-celebrate .m-emote i:nth-child(6) { --cx: 0%; }
+.mood-sad .m-emote u { top: 18%; inset-inline-end: 8%; width: 14%; height: 20%; background: #6cc4ff; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: emo-drip 1.6s ease-in both; }
+@keyframes emo-float { from { transform: translateY(10%) scale(.6); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-120%) scale(1.1); opacity: 0; } }
+@keyframes emo-pop { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
+@keyframes emo-drip { from { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(160%); opacity: 0; } }
+@keyframes confetti { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--cx, 50%), -260%) rotate(260deg); opacity: 0; } }
+.mood-happy .m-body { animation: mo-hop .7s cubic-bezier(.3, 1.6, .5, 1) 2 !important; }
+.mood-celebrate .m-body { animation: mo-spin 1s cubic-bezier(.3, 1.4, .5, 1) !important; }
+.mood-think .m-body { animation: mo-tilt 1.6s ease-in-out infinite !important; }
+.mood-surprised .m-body { animation: mo-jolt .5s cubic-bezier(.2, 1.8, .4, 1) !important; }
+.mood-love .m-body { animation: mo-pulse .8s ease-in-out 2 !important; }
+.mood-sleepy .m-body { animation: mo-sway 3s ease-in-out infinite !important; }
+.mood-sad .m-body { animation: mo-droop 1.2s ease-out both !important; }
+.mood-wink .m-body, .mood-cool .m-body, .mood-star .m-body { animation: mo-nod .9s ease-in-out !important; }
+@keyframes mo-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-18%) scale(.96, 1.06); } 55% { transform: translateY(0) scale(1.08, .92); } 75% { transform: translateY(-4%); } }
+@keyframes mo-spin { 0% { transform: none; } 40% { transform: translateY(-22%) rotate(180deg) scale(1.1); } 80% { transform: translateY(0) rotate(360deg) scale(.95, 1.05); } 100% { transform: rotate(360deg); } }
+@keyframes mo-tilt { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-3%); } }
+@keyframes mo-jolt { 0% { transform: scale(1); } 40% { transform: scale(1.18) translateY(-8%); } 100% { transform: none; } }
+@keyframes mo-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.1); } }
+@keyframes mo-sway { 0%, 100% { transform: rotate(-6deg) translateY(2%); } 50% { transform: rotate(6deg) translateY(4%); } }
+@keyframes mo-droop { from { transform: none; } to { transform: translateY(6%) scale(.96) rotate(-4deg); } }
+@keyframes mo-nod { 0%, 100% { transform: none; } 30% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } }
+/* robot face per mood */
+.mascot-svg .m-mouth-big, .mascot-svg .m-mouth-o, .mascot-svg .m-mouth-flat, .mascot-svg .m-eyes-happy { display: none; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love, .mood-star) .m-mouth { display: none; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love, .mood-star) .m-mouth-big { display: inline; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love) .m-eyes { display: none; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love) .m-eyes-happy { display: inline; }
+.mascot-svg.mood-surprised .m-mouth, .mascot-svg.mood-think .m-mouth { display: none; }
+.mascot-svg.mood-surprised .m-mouth-o, .mascot-svg.mood-think .m-mouth-o { display: inline; }
+.mascot-svg.mood-surprised .m-eyes { transform: scale(1.25); animation: none; }
+.mascot-svg.mood-sad .m-mouth, .mascot-svg.mood-sleepy .m-mouth { display: none; }
+.mascot-svg:is(.mood-sad, .mood-sleepy) .m-mouth-flat { display: inline; }
+.mascot-svg.mood-sleepy .m-eyes { transform: scaleY(.15); animation: none; }
+.mascot-svg.mood-wink .m-eyes ellipse:last-of-type { transform: scaleY(.15); transform-box: fill-box; transform-origin: center; }
+.m-art { transition: transform .15s; }
+@media (prefers-reduced-motion: reduce) { .mascot[class*="mood-"] .m-body, .m-emote, .m-emote * { animation: none !important; } .m-emote { display: none; } }
+.a11y-motion .mascot[class*="mood-"] .m-body, .a11y-motion .m-emote * { animation: none !important; }

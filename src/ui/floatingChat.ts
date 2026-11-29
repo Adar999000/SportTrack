@@ -6,6 +6,7 @@ import { contactForm } from './legalPages';
 import { h } from './dom';
 import { aiMark, icon } from './icons';
 import { mascot } from './mascot';
+import { setMood, startMascotLife } from './mascotMood';
 import { t, tr } from '../i18n';
 import { checkNudges, markNudgesRead, nudgeUnread, onNudgeUnread } from '../nudges';
 
@@ -113,6 +114,8 @@ export function mountFloatingChat(): { refresh: () => void } {
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
+  fab.addEventListener('pointerenter', () => setMood(fab.querySelector('.mascot'), 'happy', 1500));
+  startMascotLife();
   fab.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopImmediatePropagation(); dragged = false; return; } panel.hidden ? open() : close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
   // phones: tapping the dimmed page behind the sheet closes it

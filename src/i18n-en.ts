@@ -2090,4 +2090,7 @@ export const EN: Record<string, string> = {
   "פחות מ-5 תשובות: מוצגים הציונים הגולמיים במקום ממוצע": "Fewer than 5 answers: raw scores shown instead of the average",
   "העוזר חי יותר: התשובה נכתבת מול העיניים, ניצוצות כשהוא מבצע פעולה, וכפתור שליחה שעף": "A livelier assistant: replies type out before your eyes, sparks when it does something, and a send button that flies",
   "כפתור העוזר קופץ כשמגיעה הודעה חדשה": "The assistant button bounces when a new message arrives",
+  "סמיילי (עם הבעות פנים)": "Smiley (with facial expressions)",
+  "דמות חדשה לעוזר: סמיילי עם הבעות פנים אמיתיות (שמח, חושב, מאוהב, מופתע, ישנוני, חוגג ועוד)": "New assistant character: a smiley with real facial expressions (happy, thinking, in love, surprised, sleepy, celebrating and more)",
+  "כל הדמויות חיות: קופצות, מסתובבות ומגיבות לשיחה, עם לבבות, סימני שאלה וקונפטי": "Every character comes alive: hops, spins and reacts to the chat, with hearts, question marks and confetti",
 };

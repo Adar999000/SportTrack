@@ -1,5 +1,6 @@
 import { getSettings } from '../store';
 import { owns } from '../rewards';
+import { preloadFaces } from './mascotMood';
 
 let uid = 0;
 
@@ -8,6 +9,7 @@ export type Outfit = Partial<Record<Slot, string>>;
 
 /** Characters for the assistant (3D art: Microsoft Fluent Emoji, MIT). `free` ones need no purchase. */
 export const MASCOTS: { id: string; name: string; free?: boolean }[] = [
+  { id: 'smiley', name: 'סמיילי (עם הבעות פנים)', free: true },
   { id: 'lion', name: 'אריה', free: true },
   { id: 'robot', name: 'רובוט', free: true },
   { id: 'dog', name: 'כלב', free: true },
@@ -77,7 +79,7 @@ export const ACCESSORIES: { id: string; name: string; slot: Slot }[] = [
 ];
 
 export const ownsMascot = (id: string) => !!MASCOTS.find((m) => m.id === id)?.free || owns('mascot:' + id);
-const currentKind = () => { const m = getSettings().mascot; return m && MASCOTS.some((x) => x.id === m) && ownsMascot(m) ? m : 'lion'; };
+const currentKind = () => { const m = getSettings().mascot; return m && MASCOTS.some((x) => x.id === m) && ownsMascot(m) ? m : 'smiley'; };
 /** The accessories the user has on, keeping only ones they still own. */
 export function currentOutfit(): Outfit {
   const o = getSettings().mascotOutfit ?? {};
@@ -104,7 +106,7 @@ export function mascot(size = 32, extra = '', kind?: string, outfit?: Outfit): H
   const body = document.createElement('span');
   body.className = 'm-body';
   if (k === 'robot') body.innerHTML = robotSvg(size);
-  else body.append(img(`mascots/${k}.webp`, 'm-art'));
+  else { body.append(img(`mascots/${k}.webp`, 'm-art')); preloadFaces(k); }
   if (o.aura) { el.classList.add('has-aura', 'aura-' + o.aura); el.prepend(Object.assign(document.createElement('span'), { className: 'm-aura' })); }
   if (o.badge) body.append(img(`mascots/acc/${o.badge}.webp`, 'm-acc m-badge'));
   el.append(body);
@@ -159,6 +161,10 @@ function robotSvg(size: number): string {
     <ellipse cx="30" cy="63" rx="4.5" ry="2.6" fill="#ff8fa3" opacity=".7"/>
     <ellipse cx="70" cy="63" rx="4.5" ry="2.6" fill="#ff8fa3" opacity=".7"/>
     <path class="m-mouth" d="M43 63 Q50 70 57 63" fill="none" stroke="#11132a" stroke-width="2.6" stroke-linecap="round"/>
+    <path class="m-mouth-big" d="M41 61 Q50 74 59 61 Z" fill="#11132a"/>
+    <ellipse class="m-mouth-o" cx="50" cy="65" rx="4" ry="5" fill="#11132a"/>
+    <path class="m-mouth-flat" d="M44 65 Q50 62 56 65" fill="none" stroke="#11132a" stroke-width="2.6" stroke-linecap="round"/>
+    <g class="m-eyes-happy" fill="none" stroke="#11132a" stroke-width="3" stroke-linecap="round"><path d="M33 53 Q39 45 45 53"/><path d="M55 53 Q61 45 67 53"/></g>
   </g>
 </svg>`;
 }

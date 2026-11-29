@@ -10,6 +10,7 @@ import { dayIndex, sundayOf, todayISO } from '../dates';
 import { allMealsRatio, datedDays, lunchStreak, weightPoints, workoutsInWeek } from '../stats';
 import { listWorkouts } from '../workouts';
 import { mascot } from './mascot';
+import { moodFor, setMood } from './mascotMood';
 import { myMeetups } from './feedView';
 import { openAssistant } from './floatingChat';
 import { NOTE_EVENT_NAME } from '../nudges';
@@ -117,6 +118,7 @@ async function peek() {
   const sparks = document.createElement('span'); sparks.className = 'peek-sparks'; sparks.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < 6; i++) sparks.append(Object.assign(document.createElement('i'), { style: `--a:${i * 60}deg` }));
   layer.append(sparks, char, bubble, close, live);
+  setTimeout(() => setMood(char, moodFor(text), 0), 450);
   document.body.append(layer);
   fab.classList.add('peeking');
   navigator.vibrate?.(10);

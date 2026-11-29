@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.12.0 (2026-11-29)
+- Mascot moods (`src/ui/mascotMood.ts`): new free default character `smiley` with 11 real 3D expressions (Fluent Emoji, MIT, `public/mascots/faces/`), cat and monkey expression sets, robot SVG eyes/mouth per mood; body language and emotes for every character; reactions in chat (thinking while waiting, happy/celebrate/sad on reply, curious while typing), idle life on the floating button every 9–18 s, peeks pick a mood from their text. Reduced motion keeps faces but drops movement.
+
 ## 6.11.0 (2026-11-29)
 - Chat animations: only new bubbles animate, assistant replies reveal word by word (aria-busy while typing), spark burst and popping checks when actions run, paper-plane send icon with fly animation (icon-only under 420px), mic icon instead of emoji, fab wiggle and badge pop on new unread. All off under reduced motion.
 - Merged backend messageId follow-up, content T30 copy, growth retention-copy spec, QA T29 survey tests.
