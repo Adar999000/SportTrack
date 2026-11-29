@@ -155,7 +155,7 @@ export function renderSettings(root: HTMLElement): void {
           // only the characters you own; the rest are in the store with a picture and a price
           ...MASCOTS.filter((m) => ownsMascot(m.id)).map((m) => h('button', {
             class: 'mascot-opt', type: 'button', role: 'radio', title: t(m.name), 'aria-label': t(m.name),
-            'aria-checked': String((st.mascot ?? 'smiley') === m.id),
+            'aria-checked': String((st.mascot ?? 'lion') === m.id),
             onclick: () => updateSettings({ mascot: m.id }),
           }, mascot(44, '', m.id, {}))),
           hasBackend() && h('button', { class: 'mascot-opt mascot-more', type: 'button', 'aria-label': tr`עוד ${MASCOTS.filter((m) => !ownsMascot(m.id)).length} דמויות בחנות`,

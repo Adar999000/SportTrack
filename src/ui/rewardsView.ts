@@ -161,10 +161,10 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
     const using = s.skin === k.id;
     cosmetic('skin', 'skin', k.id, t(k.name), prev, using, () => updateSettings({ skin: using ? '' : k.id }), () => tryOn('skin', k.id));
   });
-  MASCOTS.filter((m) => !m.free).forEach((m) => cosmetic('mascot', 'mascot', m.id, t(m.name), mascot(64, '', m.id, currentOutfit()), (s.mascot ?? 'smiley') === m.id, () => updateSettings({ mascot: m.id })));
+  MASCOTS.filter((m) => !m.free).forEach((m) => cosmetic('mascot', 'mascot', m.id, t(m.name), mascot(64, '', m.id, currentOutfit()), (s.mascot ?? 'lion') === m.id, () => updateSettings({ mascot: m.id })));
   ACCESSORIES.forEach((a) => {
     const on = currentOutfit()[a.slot] === a.id;
-    cosmetic('acc', 'acc', a.id, t(a.name), mascot(64, '', s.mascot ?? 'smiley', { ...currentOutfit(), [a.slot]: a.id }), on,
+    cosmetic('acc', 'acc', a.id, t(a.name), mascot(64, '', s.mascot ?? 'lion', { ...currentOutfit(), [a.slot]: a.id }), on,
       () => updateSettings({ mascotOutfit: { ...(s.mascotOutfit ?? {}), [a.slot]: on ? '' : a.id } }));
   });
   ACCENTS.filter((a) => a.premium).forEach((a) => cosmetic('color', 'color', a.id, t(a.name), h('span', { class: 'swatch-preview', style: { background: a.swatch } }), s.accent === a.id, () => updateSettings({ accent: a.id }), () => tryOn('color', a.id)));
