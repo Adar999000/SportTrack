@@ -161,11 +161,11 @@ Priority: P1 now, P2 next, P3 later. Status is mirrored on the office dashboard.
 
 | id | P | Task | Owner | Status |
 |---|---|---|---|---|
-| T37 | P2 | Share card after a good week: when the week reaches the 3-workout target, offer the existing achievement share card (`shareCard.ts`). Never automatic, never on onboarding | frontend | todo |
-| T38 | P2 | Invite prompt on day 3: one dismissible card on Today linking to the existing share view (`shareView.ts`, personal code). Shown once, not on the same day as the day-3 survey (T27) | frontend | todo |
-| T39 | P3 | Group challenge from Today: after day 7, a "create challenge and invite friends" action that reuses the existing duel creation and invite (`duelsView.ts`) | frontend | todo |
-| T40 | P3 | Survey day 3/7 and invite prompt never on the same day: a shared "one prompt per day" rule (coordinate with T27/T38) | frontend | todo |
-| T41 | P2 | Missing events from `team/specs/beta-metrics.md` section 2: `onboarding:done`, `onboarding:skip`, `invite:share`, `landing:view`, `landing:signup-open`, `landing:cta`. Names only, no content | frontend + backend | todo |
+| G1 | P2 | Share card after a good week: when the week reaches the 3-workout target, offer the existing achievement share card (`shareCard.ts`). Never automatic, never on onboarding | frontend | todo |
+| G2 | P2 | Invite prompt on day 3: one dismissible card on Today linking to the existing share view (`shareView.ts`, personal code). Shown once, not on the same day as the day-3 survey (T27) | frontend | todo |
+| G3 | P3 | Group challenge from Today: after day 7, a "create challenge and invite friends" action that reuses the existing duel creation and invite (`duelsView.ts`) | frontend | todo |
+| G4 | P3 | Survey day 3/7 and invite prompt never on the same day: a shared "one prompt per day" rule (coordinate with T27/T38) | frontend | todo |
+| G5 | P2 | Missing events from `team/specs/beta-metrics.md` section 2: `onboarding:done`, `onboarding:skip`, `invite:share`, `landing:view`, `landing:signup-open`, `landing:cta`. Names only, no content | frontend + backend | todo |
 
 ### Acceptance criteria
 **T37** (frontend): the card appears only after a week with at least 3 workouts (`workoutsInWeek`); the share text has no user name or route; dismissing it hides it for that week; keyboard and screen reader usable; Hebrew and English strings in `src/i18n-en.ts`.
