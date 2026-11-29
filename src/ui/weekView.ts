@@ -99,11 +99,11 @@ function smartChips(sunday: string): HTMLElement | '' {
   const today = todayISO();
   const ls = lunchStreak(weeks, today);
   const wo = workoutsInWeek(getWeek(sunday));
-  const chips: string[] = [];
-  if (ls.current >= 2) chips.push(tr`🔥 ${ls.current} ימים ברצף`);
-  chips.push(wo >= 3 ? tr`✓ ${wo} אימונים השבוע` : tr`${wo}/3 אימונים השבוע`);
-  if (currentUser()?.profile?.goals?.includes('smoke') && getSettings().showSmoking) { const n = smokeFreeStreak(); if (n) chips.push(tr`🚭 ${n} ימים בלי עישון`); }
-  return h('div', { class: 'smart-chips' }, chips.map((c) => h('span', { class: 'smart-chip' }, c)));
+  const chips: [string | null, string][] = [];
+  if (ls.current >= 2) chips.push(['flame', tr`${ls.current} ימים ברצף`]);
+  chips.push(wo >= 3 ? ['check', tr`${wo} אימונים השבוע`] : [null, tr`${wo}/3 אימונים השבוע`]);
+  if (currentUser()?.profile?.goals?.includes('smoke') && getSettings().showSmoking) { const n = smokeFreeStreak(); if (n) chips.push(['smoke', tr`${n} ימים בלי עישון`]); }
+  return h('div', { class: 'smart-chips' }, chips.map(([ic, c]) => h('span', { class: 'smart-chip' }, ic ? [icon(ic, 14), ' '] : '', c)));
 }
 
 /** Three activity rings: meals today, sport today, full days this week. */
@@ -161,10 +161,10 @@ export function openDaySheet(date: string): void {
     const w = getWeek(sunday);
     const dayLocked = !!w.lockedDays?.includes(i);
     body.replaceChildren(
-      w.locked ? h('p', { class: 'hint' }, '🔒 ', t('כל השבוע נעול. אפשר לשחרר אותו מתחת לטבלה.')) : '',
+      w.locked ? h('p', { class: 'hint' }, icon('lock', 16), ' ', t('כל השבוע נעול. אפשר לשחרר אותו מתחת לטבלה.')) : '',
       dayGrid(date),
       h('button', { class: 'btn' + (dayLocked ? ' btn-primary' : ''), type: 'button', disabled: !!w.locked, onclick: () => setLock(sunday, i, !dayLocked) },
-        dayLocked ? '🔓 ' + t('שחרר את היום') : '🔒 ' + t('נעל את היום')),
+        icon(dayLocked ? 'unlock' : 'lock', 18), ' ', dayLocked ? t('שחרר את היום') : t('נעל את היום')),
       h('p', { class: 'hint' }, t('יום נעול לא משתנה בטעות, גם לא דרך העוזר. אפשר לשחרר בכל רגע.')),
     );
   };
@@ -190,7 +190,7 @@ function todayPanel(today: string): HTMLElement {
       activityRings(d, getWeek(sunday)),
     ),
     dayGrid(today),
-    h('a', { class: 'start-wo', href: HASH.workout() }, h('span', { 'aria-hidden': 'true' }, '▶'), t('התחל אימון עם GPS')),
+    h('a', { class: 'start-wo', href: HASH.workout() }, icon('play', 18), ' ', t('התחל אימון עם GPS')),
   );
 }
 
@@ -207,7 +207,7 @@ function weekTable(sunday: string, today: string): HTMLElement {
         h('button', { class: 'day-btn', type: 'button', 'aria-label': tr`פתח את יום ${t(n)}${isLocked(sunday, i) ? ' (' + t('נעול') + ')' : ''}`, onclick: () => openDaySheet(addDays(sunday, i)) },
           h('span', { class: 'lbl-full' }, t(n)),
           h('span', { class: 'lbl-short', 'aria-hidden': 'true' }, DAY_LETTERS[i]),
-          h('span', { class: 'th-date' }, isLocked(sunday, i) ? '🔒' : formatShort(addDays(sunday, i)).slice(0, 5)),
+          h('span', { class: 'th-date' }, isLocked(sunday, i) ? icon('lock', 14) : formatShort(addDays(sunday, i)).slice(0, 5)),
         ),
       ),
     ),

@@ -66,6 +66,7 @@ const COLUMNS = {
   Messages: ['id', 'userId', 'at', 'from', 'subject', 'text', 'status'],
   Analytics: ['day', 'event', 'count', 'users'],
   Invites: ['code', 'createdAt', 'usedBy', 'usedAt', 'createdBy', 'multi'],
+  Feedback: ['userId', 'at', 'survey', 'score', 'text', 'wantsReply', 'messageId'],
 };
 
 /** Rows of a tab as objects (by column position); missing tab = []. */
@@ -125,7 +126,8 @@ for (const u of users) {
   add(`update public.profiles set legacy_id=${lit(u.id)}, name=${lit(String(u.name).slice(0, 60) || 'משתמש')}, role=${lit(u.role === 'admin' ? 'admin' : 'user')}, created_at=${ts(u.created)}, last_seen=${ts(u.seen)}, ` +
     `photo_path=${lit(photo(u.photo))}, profile=${jlit(json(u.profile, {}))}, invited_by=${uid(x.invitedBy)}, email_verified=${verified}, ` +
     `two_factor=${typeof x.twoFactor === 'boolean' ? x.twoFactor : 'null'}, history_approved=${x.historyApproved === true}, frame=${str(x.frame || '')}, ` +
-    `chat_credits=${Number(x.chatCredits) || 0}, consent_at=${x.consentAt ? ts(x.consentAt) : 'null'}, consent=${lit(x.consent)} where id=${uid(u.id)};`);
+    `chat_credits=${Number(x.chatCredits) || 0}, consent_at=${x.consentAt ? ts(x.consentAt) : 'null'}, consent=${lit(x.consent)}, ` +
+    `test_account=${x.testAccount === true}, survey=${jlit(x.survey && typeof x.survey === 'object' ? x.survey : {})} where id=${uid(u.id)};`);
   if (u.hash) add(`insert into public.legacy_passwords (user_id, hash, salt) values (${uid(u.id)}, ${lit(u.hash)}, ${lit(u.salt)}) on conflict do nothing;`);
   for (const b of x.blocks || []) if (idMap[b]) add(`insert into public.blocks (blocker_id, blocked_id) values (${uid(u.id)}, ${uid(b)}) on conflict do nothing;`);
   if (x.strava && x.strava.refresh) {
@@ -188,6 +190,14 @@ for (const m of tab('Messages')) { // id,userId,at,from,subject,text,status
   if (!guest && !idMap[m.userId]) continue;
   add(`insert into public.messages (id, user_id, guest_email, at, "from", subject, text, status) values (${lit(m.id)}, ${guest ? 'null' : uid(m.userId)}, ${lit(guest)}, ${ts(m.at)}, ` +
     `${lit(m.from === 'admin' ? 'admin' : 'user')}, ${str(m.subject || '')}, ${lit(m.text)}, ${lit(m.status || 'new')}) on conflict do nothing;`);
+}
+
+for (const f of tab('Feedback')) { // userId,at,survey,score,text,wantsReply,messageId (after Messages: message_id points there)
+  if (!idMap[f.userId] || !['d3', 'd7'].includes(f.survey)) continue;
+  const score = Math.round(Number(f.score));
+  if (!(score >= 1 && score <= 5)) continue;
+  add(`insert into public.feedback (user_id, at, survey, score, text, wants_reply, message_id) values (${uid(f.userId)}, ${ts(f.at)}, ${lit(f.survey)}, ${score}, ` +
+    `${str(String(f.text || '').slice(0, 500))}, ${String(f.wantsReply) === '1'}, ${f.messageId ? `(select id from public.messages where id = ${lit(f.messageId)})` : 'null'}) on conflict (user_id, survey) do nothing;`);
 }
 
 for (const a of tab('Analytics')) { // day,event,count,users

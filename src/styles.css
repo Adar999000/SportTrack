@@ -452,7 +452,7 @@ button { cursor: pointer; }
 .share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; }
 .share-btn .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .swatch.locked { position: relative; opacity: 0.55; }
-.swatch.locked::after { content: "🔒"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+.swatch.locked::after { content: ""; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
 
 /* ---------- landing page (signed-out visitors) ---------- */
 body.is-landing .topbar { display: none; }
@@ -849,7 +849,7 @@ body.is-landing .fab-panel { bottom: calc(150px + env(safe-area-inset-bottom)); 
 .mascot-opt .m-body, .shop-preview .m-body { animation: none; }
 .mascot-opt.locked { position: relative; }
 .mascot-opt.locked .mascot { opacity: .45; filter: grayscale(.6); }
-.mascot-opt.locked::after { content: "🔒"; position: absolute; bottom: 2px; inset-inline-end: 4px; font-size: .8rem; }
+.mascot-opt.locked::after { content: ""; position: absolute; bottom: 2px; inset-inline-end: 4px; font-size: .8rem; }
 @media (prefers-reduced-motion: reduce) { .m-body { animation: none !important; } }
 .a11y-motion .m-body { animation: none !important; }
 .fab { background: radial-gradient(circle at 32% 25%, #ffffff, #f1ecff 50%, #c9b8ff); box-shadow: 0 10px 28px -8px rgb(60 30 140 / .55), inset 0 -3px 6px rgb(90 60 180 / .25); }
@@ -2011,6 +2011,100 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 .feed-empty-actions .btn { min-height: 44px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .feed-empty-actions a.btn-primary { color: var(--accent-ink); }
 
+/* Chat animation pass: new bubbles only, typing reveal, flying send, action sparks, fab bump */
+.chat-log .bubble.static { animation: none; }
+.chat-log .bubble-user:not(.static) { animation: bubble-in-user .34s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: bottom left; }
+.chat-log .bubble-assistant:not(.static):not(.typing) { animation: bubble-in-ai .38s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: bottom right; }
+[dir="ltr"] .chat-log .bubble-user:not(.static) { transform-origin: bottom right; }
+[dir="ltr"] .chat-log .bubble-assistant:not(.static) { transform-origin: bottom left; }
+@keyframes bubble-in-user { from { opacity: 0; transform: translateY(10px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes bubble-in-ai { 0% { opacity: 0; transform: translateY(12px) scale(.8); filter: blur(3px); } 70% { filter: blur(0); } 100% { opacity: 1; transform: none; } }
+.bubble.typing { position: relative; animation: think-glow 1.6s ease-in-out infinite !important; }
+@keyframes think-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(122 92 214 / .0); } 50% { box-shadow: 0 0 0 3px rgb(122 92 214 / .18), 0 6px 18px -6px rgb(122 92 214 / .6); } }
+.bubble.typing-out .bubble-text::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-inline-start: 2px; vertical-align: -2px; background: #7a5cd6; animation: caret .6s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.send-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; overflow: hidden; }
+.send-btn .send-ico { display: inline-flex; transition: transform .2s; }
+[dir="rtl"] .send-btn .send-ico { transform: scaleX(-1); }
+.send-btn:hover .send-ico { transform: translate(2px, -2px); }
+[dir="rtl"] .send-btn:hover .send-ico { transform: scaleX(-1) translate(2px, -2px); }
+.send-btn.fly .send-ico { animation: send-fly .55s cubic-bezier(.5, 0, .3, 1); }
+[dir="rtl"] .send-btn.fly .send-ico { animation-name: send-fly-rtl; }
+@keyframes send-fly { 0% { transform: none; } 45% { transform: translate(26px, -22px) rotate(15deg); opacity: 0; } 46% { transform: translate(-22px, 18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes send-fly-rtl { 0% { transform: scaleX(-1); } 45% { transform: scaleX(-1) translate(26px, -22px) rotate(15deg); opacity: 0; } 46% { transform: scaleX(-1) translate(-22px, 18px); opacity: 0; } 100% { transform: scaleX(-1); opacity: 1; } }
+@media (max-width: 420px) { .send-btn .send-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .send-btn { min-width: 48px; justify-content: center; } }
+.mic-btn .mic-label { display: inline-flex; }
+.done-list.fresh > div { animation: pop-in .35s cubic-bezier(.2, .9, .3, 1.4) both; }
+.done-list.fresh > div:nth-child(2) { animation-delay: .08s; } .done-list.fresh > div:nth-child(3) { animation-delay: .16s; }
+.done-check { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--v-ink); color: var(--surface); font-size: .7rem; font-weight: 800; }
+.done-list.fresh .done-check { animation: check-pop .5s cubic-bezier(.2, .9, .3, 1.6) .1s both; }
+@keyframes check-pop { from { transform: scale(0) rotate(-90deg); } to { transform: none; } }
+.chat-log .bubble { position: relative; }
+.chat-burst { position: absolute; inset-inline-start: 18px; top: 16px; pointer-events: none; }
+.chat-burst i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #f0b429; animation: spark .8s ease-out var(--d) both; }
+.chat-burst i:nth-child(3n) { background: #7a5cd6; } .chat-burst i:nth-child(3n+1) { background: var(--accent); }
+@keyframes spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+.fab:active { transform: scale(.92); }
+.fab.fab-bump { animation: fab-bump .9s cubic-bezier(.3, 1.6, .5, 1); }
+.fab.fab-bump .fab-badge { animation: badge-pop .5s cubic-bezier(.2, .9, .3, 1.8); }
+@keyframes fab-bump { 0%, 100% { transform: none; } 15% { transform: scale(1.15) rotate(-8deg); } 35% { transform: scale(1.05) rotate(7deg); } 55% { transform: rotate(-4deg); } 75% { transform: rotate(2deg); } }
+@keyframes badge-pop { from { transform: scale(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-log .bubble, .bubble.typing, .send-btn .send-ico, .done-list.fresh > div, .done-check, .chat-burst, .fab.fab-bump, .fab-badge, .bubble.typing-out .bubble-text::after { animation: none !important; transition: none !important; }
+}
+.a11y-motion .chat-log .bubble, .a11y-motion .bubble.typing, .a11y-motion .send-btn .send-ico, .a11y-motion .done-list.fresh > div, .a11y-motion .done-check,
+.a11y-motion .chat-burst, .a11y-motion .fab.fab-bump, .a11y-motion .fab-badge { animation: none !important; transition: none !important; }
+
+/* Mascot moods: body language + emotes (see mascotMood.ts) */
+.mascot .m-emote { position: absolute; inset: 0; pointer-events: none; z-index: 3; font-weight: 900; line-height: 1; }
+.m-emote i, .m-emote b, .m-emote s, .m-emote u { position: absolute; font-style: normal; text-decoration: none; }
+.mood-love .m-emote i { color: #ff4d7a; font-size: 34%; top: 0; animation: emo-float 1.6s ease-out both; }
+.mood-love .m-emote i:nth-child(1) { inset-inline-start: 0; } .mood-love .m-emote i:nth-child(2) { inset-inline-start: 42%; animation-delay: .25s; } .mood-love .m-emote i:nth-child(3) { inset-inline-end: 0; animation-delay: .5s; }
+.mood-think .m-emote b, .mood-surprised .m-emote b { top: -18%; inset-inline-end: -12%; font-size: 42%; color: #7a5cd6; animation: emo-pop .45s cubic-bezier(.2, .9, .3, 1.6) both; }
+.mood-surprised .m-emote b { color: #f0b429; font-size: 50%; }
+.mood-sleepy .m-emote b { top: -10%; inset-inline-end: -6%; color: #7a8cc9; font-size: 28%; animation: emo-float 2s ease-out infinite; }
+.mood-sleepy .m-emote b:nth-child(2) { font-size: 38%; animation-delay: .7s; inset-inline-end: -18%; }
+.m-emote s { color: #f0b429; font-size: 30%; animation: twinkle 1.2s ease-in-out infinite; }
+.m-emote s:nth-child(1) { top: -6%; inset-inline-start: -6%; } .m-emote s:nth-child(2) { top: 10%; inset-inline-end: -10%; animation-delay: .3s; color: #7a5cd6; } .m-emote s:nth-child(3) { bottom: 0; inset-inline-start: -10%; animation-delay: .6s; }
+.mood-celebrate .m-emote i { width: 9%; height: 9%; top: 40%; left: 45%; border-radius: 2px; background: #f0b429; animation: confetti 1s ease-out both; }
+.mood-celebrate .m-emote i:nth-child(2) { background: #7a5cd6; --cx: -60%; } .mood-celebrate .m-emote i:nth-child(3) { background: var(--accent); --cx: 70%; } .mood-celebrate .m-emote i:nth-child(4) { background: #ff4d7a; --cx: -30%; } .mood-celebrate .m-emote i:nth-child(5) { background: #39c0ff; --cx: 40%; } .mood-celebrate .m-emote i:nth-child(6) { --cx: 0%; }
+.mood-sad .m-emote u { top: 18%; inset-inline-end: 8%; width: 14%; height: 20%; background: #6cc4ff; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; animation: emo-drip 1.6s ease-in both; }
+@keyframes emo-float { from { transform: translateY(10%) scale(.6); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-120%) scale(1.1); opacity: 0; } }
+@keyframes emo-pop { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
+@keyframes emo-drip { from { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(160%); opacity: 0; } }
+@keyframes confetti { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--cx, 50%), -260%) rotate(260deg); opacity: 0; } }
+.mood-happy .m-body { animation: mo-hop .7s cubic-bezier(.3, 1.6, .5, 1) 2 !important; }
+.mood-celebrate .m-body { animation: mo-spin 1s cubic-bezier(.3, 1.4, .5, 1) !important; }
+.mood-think .m-body { animation: mo-tilt 1.6s ease-in-out infinite !important; }
+.mood-surprised .m-body { animation: mo-jolt .5s cubic-bezier(.2, 1.8, .4, 1) !important; }
+.mood-love .m-body { animation: mo-pulse .8s ease-in-out 2 !important; }
+.mood-sleepy .m-body { animation: mo-sway 3s ease-in-out infinite !important; }
+.mood-sad .m-body { animation: mo-droop 1.2s ease-out both !important; }
+.mood-wink .m-body, .mood-cool .m-body, .mood-star .m-body { animation: mo-nod .9s ease-in-out !important; }
+@keyframes mo-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-18%) scale(.96, 1.06); } 55% { transform: translateY(0) scale(1.08, .92); } 75% { transform: translateY(-4%); } }
+@keyframes mo-spin { 0% { transform: none; } 40% { transform: translateY(-22%) rotate(180deg) scale(1.1); } 80% { transform: translateY(0) rotate(360deg) scale(.95, 1.05); } 100% { transform: rotate(360deg); } }
+@keyframes mo-tilt { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-3%); } }
+@keyframes mo-jolt { 0% { transform: scale(1); } 40% { transform: scale(1.18) translateY(-8%); } 100% { transform: none; } }
+@keyframes mo-pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.1); } }
+@keyframes mo-sway { 0%, 100% { transform: rotate(-6deg) translateY(2%); } 50% { transform: rotate(6deg) translateY(4%); } }
+@keyframes mo-droop { from { transform: none; } to { transform: translateY(6%) scale(.96) rotate(-4deg); } }
+@keyframes mo-nod { 0%, 100% { transform: none; } 30% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } }
+/* robot face per mood */
+.mascot-svg .m-mouth-big, .mascot-svg .m-mouth-o, .mascot-svg .m-mouth-flat, .mascot-svg .m-eyes-happy { display: none; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love, .mood-star) .m-mouth { display: none; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love, .mood-star) .m-mouth-big { display: inline; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love) .m-eyes { display: none; }
+.mascot-svg:is(.mood-happy, .mood-celebrate, .mood-love) .m-eyes-happy { display: inline; }
+.mascot-svg.mood-surprised .m-mouth, .mascot-svg.mood-think .m-mouth { display: none; }
+.mascot-svg.mood-surprised .m-mouth-o, .mascot-svg.mood-think .m-mouth-o { display: inline; }
+.mascot-svg.mood-surprised .m-eyes { transform: scale(1.25); animation: none; }
+.mascot-svg.mood-sad .m-mouth, .mascot-svg.mood-sleepy .m-mouth { display: none; }
+.mascot-svg:is(.mood-sad, .mood-sleepy) .m-mouth-flat { display: inline; }
+.mascot-svg.mood-sleepy .m-eyes { transform: scaleY(.15); animation: none; }
+.mascot-svg.mood-wink .m-eyes ellipse:last-of-type { transform: scaleY(.15); transform-box: fill-box; transform-origin: center; }
+.m-art { transition: transform .15s; }
+@media (prefers-reduced-motion: reduce) { .mascot[class*="mood-"] .m-body, .m-emote, .m-emote * { animation: none !important; } .m-emote { display: none; } }
+.a11y-motion .mascot[class*="mood-"] .m-body, .a11y-motion .m-emote * { animation: none !important; }
 /* ---- day-3 / day-7 survey (T27) ---- */
 .survey-card .card-title { margin: 0; }
 .survey-card .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -2051,3 +2145,10 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 .test-toggle { flex: none; min-height: 44px; font-size: 0.78rem; padding: 4px 10px; }
 .quest-days { margin: 0 0 4px; font-weight: 600; }
 .quest-days.is-soon { color: var(--warn-ink); }
+/* Icons inside buttons, chips and links (the app uses SVG icons, never emoji, on controls) */
+.btn svg, .chip svg, .link-btn svg, .seg button svg, .shop-tabs button svg, .post-act svg, .ribbon svg, .metric-opt svg { vertical-align: -0.2em; flex: none; }
+.btn svg + *, .chip svg + * { margin-inline-start: 0; }
+.swatch.locked::after, .mascot-opt.locked::after { content: ""; background: currentColor; -webkit-mask: var(--lock-svg) center / contain no-repeat; mask: var(--lock-svg) center / contain no-repeat; }
+:root { --lock-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E"); }
+.swatch.locked::after { width: 1.1rem; height: 1.1rem; inset: 0; margin: auto; color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.7)); }
+.mascot-opt.locked::after { width: 1rem; height: 1rem; color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.7)); }

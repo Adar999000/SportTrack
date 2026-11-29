@@ -6,6 +6,7 @@ import { avatar } from './avatar';
 import { confirmButton, h, openSheet, toast } from './dom';
 import { HASH } from './router';
 import { track } from '../analytics';
+import { icon } from './icons';
 
 export interface Duel {
   id: string; title: string; metric: string; metricName: string; start: string; end: string; code: string; status: 'active' | 'done';
@@ -49,7 +50,7 @@ function duelCard(d: Duel, reload: () => void): HTMLElement {
       h('div', { class: 'duel-title' },
         h('strong', null, d.title),
         h('span', { class: 'muted small' }, `${d.team ? t('יעד קבוצתי') + ' · ' : d.title === m.name || d.title === t(m.name) ? '' : t(m.name) + ' · '}${formatShort(d.start)} – ${formatShort(d.end)}`)),
-      d.team ? h('span', { class: 'prize', title: t('פרס לכל משתתף כשמגיעים ליעד') }, '🤝 ', String(d.teamPrize ?? 50)) : h('span', { class: 'prize', title: t('פרס למנצח') }, '🏆 ', String(d.prize)),
+      d.team ? h('span', { class: 'prize', title: t('פרס לכל משתתף כשמגיעים ליעד') }, icon('feed', 14), ' ', String(d.teamPrize ?? 50)) : h('span', { class: 'prize', title: t('פרס למנצח') }, icon('trophy', 14), ' ', String(d.prize)),
     ),
     d.status === 'active'
       ? h('div', { class: 'duel-time' },
@@ -75,8 +76,8 @@ function duelCard(d: Duel, reload: () => void): HTMLElement {
           h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => { try { await call('respondDuel', { id: d.id, accept: true }); track('duel:join'); toast(t('הצטרפת! בהצלחה 💪')); reload(); } catch (e: any) { toast(e.message); } } }, t('הצטרף')),
           h('button', { class: 'btn', type: 'button', onclick: async () => { try { await call('respondDuel', { id: d.id, accept: false }); reload(); } catch (e: any) { toast(e.message); } } }, t('לא תודה')))
       : h('div', { class: 'duel-actions' },
-          d.myStatus === 'in' && h('button', { class: 'btn', type: 'button', onclick: () => openDuelChat(d) }, '💬 ', t('צ\'אט')),
-          d.status === 'active' && d.code && h('button', { class: 'btn', type: 'button', onclick: () => shareInvite(d) }, '📨 ', t('הזמן חברים')),
+          d.myStatus === 'in' && h('button', { class: 'btn', type: 'button', onclick: () => openDuelChat(d) }, icon('message', 18), ' ', t('צ\'אט')),
+          d.status === 'active' && d.code && h('button', { class: 'btn', type: 'button', onclick: () => shareInvite(d) }, icon('share', 18), ' ', t('הזמן חברים')),
           d.status === 'active' && confirmButton(d.mine ? t('בטל אתגר') : t('צא מהאתגר'), t('הקש שוב לאישור'), async () => { try { await call('leaveDuel', { id: d.id }); reload(); } catch (e: any) { toast(e.message); } }, 'btn btn-danger'),
         ),
   );
@@ -123,9 +124,9 @@ function newDuelSheet(onDone: () => void): void {
   const targetField = h('div', { class: 'field', hidden: true }, h('label', { for: 'duel-target' }, t('היעד של כולם ביחד')), target,
     h('small', { class: 'hint' }, t('למשל 20 אימונים בשבוע לקבוצה של 4. כשמגיעים ליעד, כל מי שתרם מקבל 50 מטבעות.')));
   const modes = h('div', { class: 'seg', role: 'group', 'aria-label': t('סוג אתגר') },
-    ...([[false, '⚔️ מי מנצח'], [true, '🤝 יעד קבוצתי']] as const).map(([v, label]) => h('button', { type: 'button', 'aria-pressed': String(v === team), onclick: (e: Event) => {
+    ...([[false, 'swords', 'מי מנצח'], [true, 'feed', 'יעד קבוצתי']] as const).map(([v, ic, label]) => h('button', { type: 'button', 'aria-pressed': String(v === team), onclick: (e: Event) => {
       team = v; modes.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); targetField.hidden = !team;
-    } }, t(label))));
+    } }, icon(ic, 16), ' ', t(label))));
   const picks = h('div', { class: 'metric-pick', role: 'radiogroup', 'aria-label': t('על מה מתחרים') },
     Object.entries(METRICS).map(([k, m]) => {
       const b = h('button', { class: 'metric-opt', type: 'button', role: 'radio', 'aria-checked': String(k === metric), onclick: () => {

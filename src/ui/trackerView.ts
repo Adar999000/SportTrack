@@ -6,6 +6,7 @@ import { HASH, navigate } from './router';
 import { valueCell } from './valueCell';
 import { openMainEditor, openTrackerEditor } from './trackerEditor';
 import { getSettings } from '../store';
+import { icon } from './icons';
 
 const DAY_LETTERS = lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
 
@@ -13,10 +14,10 @@ const DAY_LETTERS = lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ["א'"
 export function trackerBar(activeId: string | null): HTMLElement {
   const list = listTrackers();
   return h('nav', { class: 'tracker-bar', 'aria-label': t('המעקבים שלי') },
-    h('a', { class: 'chip', href: HASH.week(), 'aria-current': activeId === null ? 'page' : undefined }, '✅ ', t('הטבלה הראשית')),
+    h('a', { class: 'chip', href: HASH.week(), 'aria-current': activeId === null ? 'page' : undefined }, icon('check', 18), ' ', t('הטבלה הראשית')),
     ...list.map((x) => h('a', { class: 'chip', href: HASH.tracker(x.id), 'aria-current': activeId === x.id ? 'page' : undefined }, `${x.icon} ${x.name}`)),
     h('button', { class: 'chip chip-add', type: 'button', onclick: () => openTrackerEditor() }, t('+ מעקב חדש')),
-    activeId === null && h('button', { class: 'chip', type: 'button', onclick: () => openMainEditor(getSettings().showSmoking) }, '✏️ ', t('עריכת הטבלה')),
+    activeId === null && h('button', { class: 'chip', type: 'button', onclick: () => openMainEditor(getSettings().showSmoking) }, icon('edit', 18), ' ', t('עריכת הטבלה')),
   );
 }
 
@@ -64,7 +65,7 @@ export function renderTracker(root: HTMLElement, id: string, sunday?: string): v
   const card = h('section', { class: 'card week-card', 'aria-label': x.name },
     h('div', { class: 'tracker-head' },
       h('h2', null, `${x.icon} ${x.name}`),
-      h('button', { class: 'btn', type: 'button', onclick: () => openTrackerEditor(x) }, '✏️ ', t('עריכה')),
+      h('button', { class: 'btn', type: 'button', onclick: () => openTrackerEditor(x) }, icon('edit', 18), ' ', t('עריכה')),
     ),
     x.mode === 'week' && h('div', { class: 'week-nav' },
       h('button', { class: 'icon-btn', 'aria-label': t('שבוע קודם'), onclick: () => go(-1) }, isRTL ? '→' : '←'),

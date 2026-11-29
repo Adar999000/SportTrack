@@ -8,6 +8,7 @@ import { call } from '../api';
 import { h, openSheet, toast } from './dom';
 import { navigate, HASH } from './router';
 import { track } from '../analytics';
+import { icon } from './icons';
 
 /** What a shareable achievement shows (also stored as a feed post's data). */
 export interface Achievement { icon: string; title: string; subtitle: string; tone?: string }
@@ -117,8 +118,8 @@ export function cardPreview(a: Achievement): HTMLElement {
 }
 
 export const visibilitySelect = (id: string) => h('select', { class: 'input', id, 'aria-label': t('מי יראה') },
-  h('option', { value: 'all' }, '🌍 ' + t('כל הקהילה')),
-  h('option', { value: 'friends' }, '👥 ' + t('רק חברים')));
+  h('option', { value: 'all' }, t('כל הקהילה')),
+  h('option', { value: 'friends' }, t('רק חברים')));
 
 /** Pick an achievement, then post it in the app and/or share it outside. */
 export function openShareAchievement(onPosted?: () => void): void {
@@ -145,8 +146,8 @@ export function openShareAchievement(onPosted?: () => void): void {
         await call('createPost', { kind: 'achievement', data: chosen, text: text.value, visibility: vis.value });
         close(); toast(t('פורסם בקהילה')); track('share:achievement'); onPosted ? onPosted() : navigate(HASH.feed);
       } catch (ex: any) { toast(ex.message); (e.currentTarget as HTMLButtonElement).disabled = false; }
-    } }, '👥 ', t('פרסם בקהילה')),
-    h('button', { class: 'btn', type: 'button', onclick: () => shareOutside(chosen) }, '📤 ', t('שתף לאינסטגרם, וואטסאפ ועוד')),
+    } }, icon('feed', 18), ' ', t('פרסם בקהילה')),
+    h('button', { class: 'btn', type: 'button', onclick: () => shareOutside(chosen) }, icon('share', 18), ' ', t('שתף לאינסטגרם, וואטסאפ ועוד')),
     h('p', { class: 'hint' }, t('בטלפון נפתח חלון השיתוף של המכשיר. במחשב התמונה יורדת ואפשר להעלות אותה לכל רשת.')),
   ));
 }

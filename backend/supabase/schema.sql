@@ -52,6 +52,10 @@ create table if not exists public.profiles (
 create index if not exists profiles_invited_by_idx on public.profiles (invited_by);
 create index if not exists profiles_role_idx on public.profiles (role) where role = 'admin';
 
+-- Added after T3 (server 6.10.0). ALTER ... IF NOT EXISTS keeps the file re-runnable on an existing project.
+alter table public.profiles add column if not exists test_account boolean not null default false; -- left out of the funnel (setTestAccount)
+alter table public.profiles add column if not exists survey jsonb not null default '{}'::jsonb;    -- beta survey state: { d3: {state, snoozes, until, at}, d7: ... }
+
 -- Old Sheet password hashes, checked once on sign-in and then deleted (see functions/_shared/auth.ts).
 create table if not exists public.legacy_passwords (
   user_id uuid primary key references public.profiles (id) on delete cascade,
@@ -393,6 +397,31 @@ create table if not exists public.analytics_users (
   primary key (day, event, user_id),
   foreign key (day, event) references public.analytics (day, event) on delete cascade
 );
+create index if not exists analytics_users_user_idx on public.analytics_users (user_id, day); -- survey: active days per user
+
+-- Atomic per-day counter (track, landing). Server-only.
+create or replace function public.bump_analytics(p_day date, p_event text, p_n integer) returns void
+language sql security definer set search_path = public as $$
+  insert into analytics (day, event, count) values (p_day, p_event, greatest(1, least(500, p_n)))
+  on conflict (day, event) do update set count = analytics.count + excluded.count
+$$;
+revoke all on function public.bump_analytics(date, text, integer) from public, anon, authenticated;
+
+-- =====================================================================
+-- feedback (Feedback sheet: userId,at,survey,score,text,wantsReply,messageId) - beta micro-survey (T26)
+-- =====================================================================
+create table if not exists public.feedback (
+  id          bigserial primary key,
+  user_id     uuid not null references public.profiles (id) on delete cascade,  -- deleted with the account
+  at          timestamptz not null default now(),
+  survey      text not null check (survey in ('d3', 'd7')),
+  score       integer not null check (score between 1 and 5),
+  text        text not null default '' check (length(text) <= 500),
+  wants_reply boolean not null default false,
+  message_id  text references public.messages (id) on delete set null,          -- the support thread, when a reply was asked
+  unique (user_id, survey)                                                       -- a second answer is ignored
+);
+create index if not exists feedback_survey_at_idx on public.feedback (survey, at desc);
 
 -- =====================================================================
 -- invites (Invites sheet: code,createdAt,usedBy,usedAt,createdBy,multi)
@@ -508,6 +537,7 @@ alter table public.audit            enable row level security;
 alter table public.counters         enable row level security;
 alter table public.auth_codes       enable row level security;
 alter table public.settings         enable row level security;
+alter table public.feedback         enable row level security;
 -- legacy_passwords, strava_tokens, counters, auth_codes, settings, errors(read), audit(write):
 -- no policy for anon/authenticated = server (service role) only.
 
@@ -647,6 +677,10 @@ select pg_temp.policy('analytics_users_admin_read', 'analytics_users',
   $p$create policy analytics_users_admin_read on public.analytics_users for select to authenticated using (public.is_admin())$p$);
 select pg_temp.policy('audit_admin_read', 'audit',
   $p$create policy audit_admin_read on public.audit for select to authenticated using (public.is_admin())$p$);
+
+-- feedback: I read my own answers (data export); admins read all (aggregated by adminFeedback). Writes go through the Edge Function.
+select pg_temp.policy('feedback_select', 'feedback',
+  $p$create policy feedback_select on public.feedback for select to authenticated using (user_id = auth.uid() or public.is_admin())$p$);
 
 -- invites: my own codes; admins all.
 select pg_temp.policy('invites_select', 'invites',

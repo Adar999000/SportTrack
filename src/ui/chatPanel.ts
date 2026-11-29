@@ -4,6 +4,8 @@ import { applyActions, type AgentAction } from '../actions';
 import { currentUser } from '../session';
 import { h, toast } from './dom';
 import { mascot } from './mascot';
+import { icon } from './icons';
+import { setMood } from './mascotMood';
 import { NOTE_EVENT_NAME } from '../nudges';
 import { track } from '../analytics';
 import { lang, t } from '../i18n';
@@ -27,6 +29,19 @@ function guestId(): string {
   } catch { return 'anon'; }
 }
 
+const reducedMotion = () => document.documentElement.classList.contains('a11y-motion') || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** A small burst of sparks from a bubble when the assistant did something for you. */
+function burst(el: HTMLElement) {
+  const box = h('span', { class: 'chat-burst', 'aria-hidden': 'true' });
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, d = 26 + (i % 3) * 10;
+    box.append(h('i', { style: `--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--d:${(i % 4) * 40}ms` }));
+  }
+  el.append(box);
+  setTimeout(() => box.remove(), 900);
+}
+
 /** The assistant conversation (used as a page and in the floating widget). */
 /**
  * Talk instead of typing: live speech-to-text into the input (Web Speech API).
@@ -38,7 +53,7 @@ function micButton(input: HTMLTextAreaElement): HTMLElement | null {
   let rec: any = null;
   let base = '';
   const btn = h('button', { class: 'btn mic-btn', type: 'button', 'aria-label': t('הקלטה קולית'), 'aria-pressed': 'false', title: t('דברו, והטקסט יופיע כאן') },
-    h('span', { class: 'mic-dot', 'aria-hidden': 'true' }), h('span', { class: 'mic-label' }, '🎙')) as HTMLButtonElement;
+    h('span', { class: 'mic-dot', 'aria-hidden': 'true' }), h('span', { class: 'mic-label', 'aria-hidden': 'true' }, icon('mic', 20))) as HTMLButtonElement;
   const status = h('span', { class: 'sr-only', 'aria-live': 'polite' });
   const stop = () => { try { rec?.stop(); } catch { /* ignore */ } };
   const setOn = (on: boolean) => {
@@ -76,17 +91,22 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
   let messages: Msg[] = [];
   const log = h('div', { class: 'chat-log', 'aria-live': 'polite' });
   const input = h('textarea', { id: 'chat-input-' + scope, class: 'input chat-input', rows: 1, placeholder: t('כתוב שאלה או בקשה…'), 'aria-label': t('שאלה לעוזר') });
-  const send = h('button', { class: 'btn btn-primary', type: 'submit' }, t('שלח'));
+  const send = h('button', { class: 'btn btn-primary send-btn', type: 'submit', 'aria-label': t('שלח') }, h('span', { class: 'send-ico', 'aria-hidden': 'true' }, icon('send', 18)), h('span', { class: 'send-label' }, t('שלח')));
+  // bubbles already on screen don't animate again on redraw; the newest assistant reply types itself out
+  let shown = 0;
+  let typeNext = false;
 
-  const bubble = (m: Msg) => {
-    const b = h('div', { class: `bubble bubble-${m.role}` }, m.role === 'assistant' ? h('span', { class: 'bubble-ai' }, mascot(26)) : '', m.content);
-    if (m.done?.length) b.append(h('div', { class: 'done-list' }, ...m.done.map((d) => h('div', null, '✓ ', d))));
+  const bubble = (m: Msg, i: number) => {
+    const text = h('span', { class: 'bubble-text' }, m.content);
+    const b = h('div', { class: `bubble bubble-${m.role}${i < shown ? ' static' : ''}` }, m.role === 'assistant' ? h('span', { class: 'bubble-ai' }, mascot(26)) : '', text);
+    if (m.done?.length) b.append(h('div', { class: 'done-list' + (i < shown ? '' : ' fresh') }, ...m.done.map((d) => h('div', null, h('span', { class: 'done-check', 'aria-hidden': 'true' }, '✓'), ' ', d))));
     if (m.undo && !m.undone) {
       b.append(h('button', { class: 'link-btn undo-btn', type: 'button', onclick: () => { m.undo!(); m.undone = true; toast(t('הפעולה בוטלה')); draw(); } }, t('ביטול הפעולה')));
     } else if (m.undone) b.append(h('div', { class: 'muted small' }, t('בוטל')));
     return b;
   };
   const draw = () => {
+    const wasShown = shown;
     log.replaceChildren(
       ...(messages.length
         ? messages.map(bubble)
@@ -97,7 +117,33 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
               : t('אפשר לשאול על הנתונים שלך, לבקש לסמן משהו בטבלה, או לפנות למנהל.')),
             h('div', { class: 'chips' }, SUGGESTIONS[scope].map((s) => h('button', { class: 'chip', type: 'button', onclick: () => ask(t(s)) }, t(s)))))]),
     );
+    shown = messages.length;
+    if (!messages.length) setTimeout(() => setMood(log.querySelector('.chat-hero'), 'happy', 2400), 350);
     log.scrollTop = log.scrollHeight;
+    const last = messages[messages.length - 1];
+    if (typeNext && last?.role === 'assistant' && messages.length > wasShown) typeOut(log.lastElementChild as HTMLElement);
+    typeNext = false;
+  };
+  /** Reveal the reply word by word (about a second at most). Skipped for reduced motion. */
+  const typeOut = (b: HTMLElement | null) => {
+    const el = b?.querySelector<HTMLElement>('.bubble-text');
+    if (!el || reducedMotion()) return;
+    const full = el.textContent ?? '';
+    const words = full.split(/(\s+)/);
+    if (words.length < 3) return;
+    const step = Math.max(1, Math.ceil(words.length / 45));
+    let n = 0;
+    log.setAttribute('aria-busy', 'true');
+    b!.classList.add('typing-out');
+    el.textContent = '';
+    const tick = () => {
+      n = Math.min(words.length, n + step);
+      el.textContent = words.slice(0, n).join('');
+      log.scrollTop = log.scrollHeight;
+      if (n < words.length && el.isConnected) setTimeout(tick, 22);
+      else { el.textContent = full; b!.classList.remove('typing-out'); log.removeAttribute('aria-busy'); }
+    };
+    tick();
   };
 
   async function ask(text: string) {
@@ -106,9 +152,11 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     messages.push({ role: 'user', content: text });
     track('chat:' + scope);
     input.value = '';
+    send.classList.remove('fly'); void send.offsetWidth; send.classList.add('fly');
     draw();
     const typing = h('div', { class: 'bubble bubble-assistant typing', 'aria-label': t('חושב…') }, h('span', { class: 'bubble-ai' }, mascot(26, 'mascot-think')), h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
     log.append(typing);
+    setMood(typing, 'think', 0);
     log.scrollTop = log.scrollHeight;
     send.disabled = true;
     try {
@@ -133,17 +181,28 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
       messages.push({ role: 'assistant', content: `⚠ ${e.message}` });
     }
     send.disabled = false;
+    typeNext = true;
     draw();
+    const lastB = log.lastElementChild as HTMLElement | null;
+    const lastM = messages[messages.length - 1];
+    setMood(lastB, lastM?.done?.length ? 'celebrate' : lastM?.content.startsWith('⚠') ? 'sad' : 'happy', 2600);
+    if (lastM?.done?.length && lastB && !reducedMotion()) burst(lastB);
   }
 
   const mic = micButton(input as HTMLTextAreaElement);
   const form = h('form', { class: 'chat-form' }, input, mic ?? '', send);
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
+  let typingMood = 0;
+  input.addEventListener('input', () => {
+    if (Date.now() - typingMood < 4000) return;
+    typingMood = Date.now();
+    setMood(log.querySelector('.chat-hero') ?? (log.querySelector('.bubble-assistant:last-of-type') as HTMLElement | null), 'think', 1800);
+  });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input.value); }
   });
   const reset = h('button', { class: 'link-btn', type: 'button', onclick: () => { messages = []; kvSet(key, []).catch(() => {}); draw(); } }, t('שיחה חדשה'));
-  kvGet<Msg[]>(key).then((m) => { messages = m ?? []; draw(); }).catch(draw);
+  kvGet<Msg[]>(key).then((m) => { messages = m ?? []; shown = messages.length; draw(); }).catch(draw);
   const wrapRef = h('div', { class: 'chat-panel' });
   // notes the assistant starts on its own (see nudges.ts) land in the open conversation
   window.addEventListener(NOTE_EVENT_NAME, ((e: CustomEvent<{ key: string; text: string; handled: boolean }>) => {
@@ -151,6 +210,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     e.detail.handled = true;
     messages.push({ role: 'assistant', content: e.detail.text });
     kvSet(key, messages.slice(-40).map(({ undo: _u, ...rest }) => rest)).catch(() => {});
+    typeNext = true;
     draw();
   }) as EventListener);
   draw();

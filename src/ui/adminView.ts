@@ -11,6 +11,7 @@ import { aiBadge } from './icons';
 import { fmtPct, h, openSheet, toast } from './dom';
 import { HASH, navigate } from './router';
 import { EVENT_TYPES, eventForm, type CompEvent, type Post } from './feedView';
+import { icon } from './icons';
 
 let usersCache: AdminUserRow[] | null = null;
 
@@ -116,7 +117,7 @@ function activityChart(daily: Analytics['daily']): SVGSVGElement {
 
 function serverCard(): HTMLElement {
   const info = h('p', { class: 'muted' }, t('בודק…'));
-  const btn = h('button', { class: 'btn', type: 'button' }, '🔄 ', t('עדכן את השרת עכשיו')) as HTMLButtonElement;
+  const btn = h('button', { class: 'btn', type: 'button' }, icon('refresh', 18), ' ', t('עדכן את השרת עכשיו')) as HTMLButtonElement;
   call<{ serverVersion?: string }>('status').then((r) => {
     const v = r.serverVersion;
     info.replaceChildren(v ? tr`גרסת שרת ${v} · גרסת אפליקציה ${APP_VERSION}` : t('השרת בגרסה ישנה. אחרי העדכון הידני האחרון הוא יתעדכן לבד.'));
@@ -361,8 +362,8 @@ export function renderAdmin(root: HTMLElement): void {
     el.focus({ preventScroll: true });
   };
   const quick = h('nav', { class: 'chips admin-jump', 'aria-label': t('קפיצה מהירה') },
-    ([['.admin-settings', '⚙️ הגדרות אתר, Spotify ונגישות'], ['.admin-community', '🚩 דיווחים ותחרויות'], ['.inbox-card', '✉️ פניות'], ['.admin-users', '👥 משתמשים']] as const)
-      .map(([sel, label]) => h('button', { type: 'button', class: 'chip', onclick: jump(sel) }, t(label))));
+    ([['.admin-settings', 'settings', 'הגדרות אתר, Spotify ונגישות'], ['.admin-community', 'flag', 'דיווחים ותחרויות'], ['.inbox-card', 'mail', 'פניות'], ['.admin-users', 'feed', 'משתמשים']] as const)
+      .map(([sel, ic, label]) => h('button', { type: 'button', class: 'chip', onclick: jump(sel) }, icon(ic, 16), ' ', t(label))));
   // the weekly 30-minute review (spec: team/specs/beta-feedback.md §2), in reading order
   const review = h('details', { class: 'card weekly-review' },
     h('summary', { class: 'card-title' }, t('סקירה שבועית (30 דקות)')),

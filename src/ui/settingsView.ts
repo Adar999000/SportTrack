@@ -22,6 +22,7 @@ import { a11yButtonVisible, setA11yButtonVisible } from './a11yWidget';
 import { resetTours } from './tour';
 import { IS_DEMO } from '../env';
 import { clearDemo } from '../demo';
+import { icon } from './icons';
 
 function pickFile(accept: string, onFile: (f: File) => void) {
   const input = h('input', { type: 'file', accept, class: 'sr-only' });
@@ -94,9 +95,9 @@ export function renderSettings(root: HTMLElement): void {
 
   // jump by the section's own title (some sections only show sometimes)
   const jump = (title: string) => () => [...root.querySelectorAll('section.card')].find((sec) => sec.querySelector('.card-title')?.textContent === t(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const sections: [string, string][] = [['🎨 תצוגה', 'תצוגה'], ['🔔 תזכורות', 'תזכורות'], ['💾 גיבוי וייבוא', 'גיבוי וייבוא'], ['🚫 חסומים', 'משתמשים חסומים']];
+  const sections: [string, string, string][] = [['palette', 'תצוגה', 'תצוגה'], ['bell', 'תזכורות', 'תזכורות'], ['download', 'גיבוי וייבוא', 'גיבוי וייבוא'], ['block', 'חסומים', 'משתמשים חסומים']];
   root.replaceChildren(
-    h('nav', { class: 'chips settings-jump', 'aria-label': t('קפיצה מהירה') }, sections.map(([label, title]) => h('button', { type: 'button', class: 'chip', onclick: jump(title) }, t(label)))),
+    h('nav', { class: 'chips settings-jump', 'aria-label': t('קפיצה מהירה') }, sections.map(([ic, label, title]) => h('button', { type: 'button', class: 'chip', onclick: jump(title) }, icon(ic, 16), ' ', t(label)))),
     h('section', { class: 'card' },
       h('h2', { class: 'card-title' }, t('תצוגה')),
       toggle(t('שורת "מעשן?"'), st.showSmoking, (v) => updateSettings({ showSmoking: v })),

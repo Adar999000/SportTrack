@@ -564,3 +564,191 @@ export function decodePhoto(dataUrl: string): { type: string; bytes: Uint8Array 
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return { type: m[1], bytes };
 }
+
+// ------------------------------------------------------------------ metrics: landing counters, funnel (T21, T22)
+
+export const LANDING_EVENTS = ['landing:view', 'landing:cta', 'landing:signup-open'];
+export const LANDING_HOURLY_CAP = 2000;
+
+/** Calendar day in Israel of an ISO timestamp (ilDay). */
+export function ilDay(iso: string): string {
+  const t = Date.parse(String(iso));
+  return isNaN(t) ? String(iso).slice(0, 10) : todayStr(new Date(t));
+}
+
+/** Any meal/sport mark on a day (V, X or -), or meal text. */
+export const dayHasMark = (d: Day) =>
+  !!d && (['breakfast', 'lunch', 'dinner'].some((k) => d[k] || (d.text && d.text[k])) || !!(d.sport && d.sport.status));
+
+/** Cells filled on a day; 4 = full day ("-" counts for sport). */
+export const dayDone = (d: Record<string, any>) =>
+  ['breakfast', 'lunch', 'dinner'].filter((k) => d[k] || (d.text && d.text[k])).length + (d.sport && d.sport.status ? 1 : 0);
+
+export interface FunnelUser { id: string; role: string; testAccount: boolean; createdAt: string; completed: boolean; invitedBy: string | null }
+export interface FunnelWeek { userId: string; updatedAt: number; data: any }
+export interface AnalyticsRow { day: string; event: string; count: number; users: string[] }
+
+export const funnelDays = (days: unknown) =>
+  [7, 30, 90].indexOf(Number(days)) >= 0 ? Number(days) : Math.max(7, Math.min(90, Number(days) || 30));
+
+/** Sign-up cohort funnel (adminFunnel): counts only. */
+export function funnelFor(inp: { users: FunnelUser[]; weeks: FunnelWeek[]; analytics: AnalyticsRow[]; days: unknown; today?: string }) {
+  const days = funnelDays(inp.days);
+  const today = inp.today || todayStr();
+  const from = addDaysStr(today, -days);
+  const cohort = inp.users.filter((u) => u.role !== 'admin' && u.testAccount !== true)
+    .map((u) => ({ u, day: ilDay(u.createdAt), at: Date.parse(String(u.createdAt)) || 0 }))
+    .filter((x) => x.day >= from && x.day <= today);
+  const ids: Record<string, (typeof cohort)[number]> = {};
+  cohort.forEach((x) => (ids[x.u.id] = x));
+
+  const mark: Record<string, boolean> = {}, full: Record<string, boolean> = {}, firstAt: Record<string, number> = {};
+  inp.weeks.forEach((w) => {
+    if (!ids[w.userId]) return;
+    const data = parseJSON<any>(w.data, null);
+    if (!data) return;
+    const dd: any[] = Array.isArray(data.days) ? data.days : [];
+    if (dd.some(dayHasMark) || typeof data.startWeight === 'number') {
+      mark[w.userId] = true;
+      const t = Number(w.updatedAt) || 0;
+      if (t && (!firstAt[w.userId] || t < firstAt[w.userId])) firstAt[w.userId] = t;
+    }
+    if (dd.some((d) => d && dayDone(d) >= 4)) full[w.userId] = true;
+  });
+
+  const active: Record<string, Record<string, boolean>> = {}, shared: Record<string, boolean> = {};
+  const visitors = { landing: 0, signupOpen: 0 };
+  inp.analytics.forEach((r) => {
+    const d = String(r.day), e = String(r.event);
+    if (d >= from && d <= today) {
+      if (e === 'landing:view') visitors.landing += Number(r.count) || 0;
+      if (e === 'landing:signup-open') visitors.signupOpen += Number(r.count) || 0;
+    }
+    (r.users || []).forEach((uid) => {
+      if (!ids[uid]) return;
+      (active[uid] ||= {})[d] = true;
+      if (e === 'invite:share') shared[uid] = true;
+    });
+  });
+  const converted: Record<string, boolean> = {};
+  inp.users.forEach((u) => { if (u.invitedBy && ids[u.invitedBy]) converted[u.invitedBy] = true; });
+
+  const within = (x: (typeof cohort)[number], a: number, b: number) => {
+    for (let d = addDaysStr(x.day, a); d <= addDaysStr(x.day, b); d = addDaysStr(d, 1)) if (active[x.u.id]?.[d]) return true;
+    return false;
+  };
+  const c = { signedUp: cohort.length, onboarded: 0, firstMark: 0, firstFullDay: 0, day3Eligible: 0, day3Returned: 0, day7Eligible: 0, day7Returned: 0, invitedAny: 0, invitedConverted: 0 };
+  const byWeek: Record<string, { weekStart: string; signedUp: number; firstMark: number; day7Returned: number }> = {};
+  const hours: number[] = [];
+  cohort.forEach((x) => {
+    const id = x.u.id;
+    const ret7 = addDaysStr(x.day, 8) <= today && within(x, 7, 9);
+    if (x.u.completed === true) c.onboarded++;
+    if (mark[id]) c.firstMark++;
+    if (full[id]) c.firstFullDay++;
+    if (addDaysStr(x.day, 4) <= today) { c.day3Eligible++; if (within(x, 3, 4)) c.day3Returned++; }
+    if (addDaysStr(x.day, 8) <= today) { c.day7Eligible++; if (ret7) c.day7Returned++; }
+    if (shared[id] || converted[id]) c.invitedAny++;
+    if (converted[id]) c.invitedConverted++;
+    if (firstAt[id] && x.at) hours.push(Math.max(0, (firstAt[id] - x.at) / 36e5));
+    const wk = sundayStr(x.day);
+    const b = byWeek[wk] ||= { weekStart: wk, signedUp: 0, firstMark: 0, day7Returned: 0 };
+    b.signedUp++; if (mark[id]) b.firstMark++; if (ret7) b.day7Returned++;
+  });
+  hours.sort((a, b) => a - b);
+  const median = !hours.length ? null : hours.length % 2 ? hours[(hours.length - 1) / 2] : (hours[hours.length / 2 - 1] + hours[hours.length / 2]) / 2;
+  return {
+    days, from, to: today, visitors, cohort: c,
+    weeks: Object.keys(byWeek).sort().slice(-8).map((k) => byWeek[k]),
+    medianHoursToFirstMark: median === null ? null : Math.round(median * 10) / 10,
+  };
+}
+
+// ------------------------------------------------------------------ beta micro-survey (T26)
+
+export const SURVEYS: Record<string, { from: number; to: number; subject: string }> = {
+  d3: { from: 3, to: 9, subject: 'משוב יום 3' },
+  d7: { from: 7, to: 14, subject: 'משוב יום 7' },
+};
+export const SURVEY_SNOOZE_DAYS = 2;
+export const SURVEY_MAX_SNOOZES = 2;
+export interface SurveyEntry { state?: string; snoozes?: number; until?: string | null; at?: string }
+export type SurveyState = Record<string, SurveyEntry>;
+
+/** Days since sign-up by Israel calendar days. */
+export function ageDays(createdAt: string, today = todayStr()): number {
+  const a = ilDay(createdAt).split('-').map(Number), b = today.split('-').map(Number);
+  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5);
+}
+
+/** Which survey to show now (surveyStatus without the answers). `activeDays` is only needed when a survey is due. */
+export function surveyPick(inp: { role: string; createdAt: string; state: SurveyState; activeDays: () => number; now?: number; today?: string }) {
+  const now = inp.now ?? Date.now();
+  const out: { survey: string | null; snoozedUntil: string | null } = { survey: null, snoozedUntil: null };
+  if (inp.role === 'admin') return out;
+  const st = inp.state || {};
+  const age = ageDays(inp.createdAt, inp.today || todayStr(new Date(now)));
+  const closed = (id: string) => ['answered', 'dismissed', 'closed'].indexOf(st[id]?.state || '') >= 0 || age > SURVEYS[id].to;
+  let pick: string | null = null;
+  if (!closed('d3') && age >= SURVEYS.d3.from) pick = 'd3';
+  else if (closed('d3') && !closed('d7') && age >= SURVEYS.d7.from) {
+    const prev = Date.parse(st.d3?.at || '') || 0;
+    if (now - prev >= 864e5) pick = 'd7';
+  }
+  if (!pick) return out;
+  const until = st[pick]?.until;
+  if (until && Date.parse(until) > now) return { ...out, snoozedUntil: until };
+  if (inp.activeDays() < 2) return out;
+  return { ...out, survey: pick };
+}
+
+/** Check an answer (submitSurvey); throws the server's messages. */
+export function checkSurveyAnswer(req: Record<string, any>, createdAt: string, today = todayStr()) {
+  const id = String(req.survey || '');
+  if (!SURVEYS[id]) throw new Error('סקר לא מוכר');
+  const score = Number(req.score);
+  if (!(score >= 1 && score <= 5 && Math.round(score) === score)) throw new Error('נא לבחור ציון בין 1 ל-5');
+  const text = String(req.text || '').trim();
+  if (text.length > 500) throw new Error('הטקסט ארוך מדי (עד 500 תווים)');
+  if (ageDays(createdAt, today) < SURVEYS[id].from) throw new Error('הסקר עוד לא פתוח');
+  return { id, score, text, wantsReply: !!req.wantsReply && !!text };
+}
+
+/** New state after "not now" / "don't show again" (dismissSurvey); null = no change (already answered). */
+export function dismissPatch(cur: SurveyEntry, forever: boolean, now = Date.now()): SurveyEntry | null {
+  if (cur.state === 'answered') return null;
+  const at = new Date(now).toISOString();
+  if (forever) return { ...cur, state: 'dismissed', at };
+  const snoozes = (Number(cur.snoozes) || 0) + 1;
+  if (snoozes >= SURVEY_MAX_SNOOZES) return { ...cur, state: 'closed', snoozes, until: null, at };
+  return { ...cur, state: 'snoozed', snoozes, until: new Date(now + SURVEY_SNOOZE_DAYS * 864e5).toISOString(), at };
+}
+
+export interface FeedbackRow { userId: string; at: string; survey: string; score: number; text: string; wantsReply: boolean; messageId: string | null }
+
+/** Admin aggregates (adminFeedback): first name only, no ids or emails; average from 5 answers. */
+export function feedbackSummary(rows: FeedbackRow[], people: Record<string, { name: string; createdAt: string }>) {
+  const out: Record<string, any> = {};
+  Object.keys(SURVEYS).forEach((id) => {
+    const list = rows.filter((r) => r.survey === id);
+    const scores = list.map((r) => Number(r.score)).filter((n) => n >= 1 && n <= 5);
+    const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    scores.forEach((n) => { distribution[n]++; });
+    const res: Record<string, any> = { count: scores.length, distribution };
+    if (scores.length >= 5) res.average = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10;
+    res.latest = list.filter((r) => String(r.text || '').trim())
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+      .slice(0, 20)
+      .map((r) => {
+        const u = people[r.userId];
+        return {
+          firstName: u ? String(u.name).trim().split(/\s+/)[0] : '—',
+          day: u ? Math.max(0, Math.round((Date.parse(String(r.at)) - Date.parse(String(u.createdAt))) / 864e5)) : null,
+          score: Number(r.score), text: String(r.text), at: String(r.at), wantsReply: !!r.wantsReply,
+          ...(r.messageId ? { messageId: String(r.messageId) } : {}),
+        };
+      });
+    out[id] = res;
+  });
+  return { feedback: out };
+}

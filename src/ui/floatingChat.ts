@@ -6,6 +6,7 @@ import { contactForm } from './legalPages';
 import { h } from './dom';
 import { aiMark, icon } from './icons';
 import { mascot } from './mascot';
+import { setMood, startMascotLife } from './mascotMood';
 import { t, tr } from '../i18n';
 import { checkNudges, markNudgesRead, nudgeUnread, onNudgeUnread } from '../nudges';
 
@@ -25,7 +26,8 @@ export function mountFloatingChat(): { refresh: () => void } {
   let lastCheck = 0;
   let aiEl: HTMLElement | null = null;
   let aiOwner = '';
-  const drawBadge = () => { const n = unread + nudgeUnread(); badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n); badge.setAttribute('aria-label', tr`${n} הודעות שלא נקראו`); };
+  let lastN = 0;
+  const drawBadge = () => { const n = unread + nudgeUnread(); if (n > lastN) { fab.classList.remove('fab-bump'); void fab.offsetWidth; fab.classList.add('fab-bump'); setTimeout(() => fab.classList.remove('fab-bump'), 1000); } lastN = n; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n); badge.setAttribute('aria-label', tr`${n} הודעות שלא נקראו`); };
   const setUnread = (n: number) => { unread = n; drawBadge(); };
   onNudgeUnread(() => { drawBadge(); refresh(); });
 
@@ -41,7 +43,7 @@ export function mountFloatingChat(): { refresh: () => void } {
     const user = currentUser()?.userId ?? '';
     if (!aiEl || aiOwner !== user) { aiEl = chatPanel(guest ? 'guest' : 'me'); aiOwner = user; }
     panel.replaceChildren(
-      h('div', { class: 'fab-head' }, tabs, h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('סגור'), onclick: close }, '✕')),
+      h('div', { class: 'fab-head' }, tabs, h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('סגור'), onclick: close }, icon('close', 18))),
       tab === 'ai' ? aiEl
         : guest ? h('div', { class: 'support-panel stack guest-contact' }, h('p', { class: 'muted' }, t('שאלה, תקלה או בקשה? כתבו למנהל האפליקציה ונחזור אליכם במייל.')), contactForm('תמיכה'))
         : supportPanel(setUnread),
@@ -112,6 +114,8 @@ export function mountFloatingChat(): { refresh: () => void } {
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
+  fab.addEventListener('pointerenter', () => setMood(fab.querySelector('.mascot'), 'happy', 1500));
+  startMascotLife();
   fab.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopImmediatePropagation(); dragged = false; return; } panel.hidden ? open() : close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
   // phones: tapping the dimmed page behind the sheet closes it
