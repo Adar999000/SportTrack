@@ -19,10 +19,11 @@ switch, the app keeps using Apps Script; Supabase is used only by a build made w
 Ported: sign-up/sign-in/2FA/reset/verify, profile, change password, log out everywhere, delete account,
 weeks, docs, week photos, getPhoto, rewards, store, frames, leaderboard, league, first-week quest,
 personal invite code, feed, stories, posts, likes, comments, reports, meetups, blocking, friends,
-status, siteConfig, clientError, track, publicContact.
+status, siteConfig, clientError, track, publicContact, and (T31, server 6.10.0) landing counters, adminFunnel,
+setTestAccount, quest `claimed`/`expiresAt`, surveyStatus, submitSurvey, dismissSurvey, adminFeedback (+ createMessage for the survey's reply thread).
 
 Not yet (answer "הפעולה עוד לא זמינה בשרת החדש"; listed in `NOT_PORTED` in `functions/api/index.ts`):
-duels and duel chat (+ nightly settle), events, support messages, moderation and admin screens,
+duels and duel chat (+ nightly settle), events, support messages (contactAdmin, inbox; createMessage itself is ported), moderation and admin screens,
 the AI chat and publicChat, Strava, the team content calendar (`dripTeamPost`, 6.2.0).
 `backupNow`/`serverUpdate` have no equivalent (Supabase backups; deploys by CLI).
 
@@ -42,6 +43,7 @@ the AI chat and publicChat, Strava, the team content calendar (`dripTeamPost`, 6
 | Errors, Audit | `errors`, `audit` | Not copied (diagnostics). |
 | Analytics | `analytics`, `analytics_users` | |
 | Invites | `invites` | |
+| Feedback | `feedback` | One answer per user and survey; `message_id` points to the reply thread in `messages`. `extra.survey` / `extra.testAccount` become `profiles.survey` / `profiles.test_account`. |
 | CacheService | `counters`, `auth_codes` | Rate limits and emailed codes. |
 | Script properties | `settings` + function secrets | `REWARDS_START`, `VERIFY_POSTING`, `SITE_CONFIG`; keys go to secrets. |
 | Drive photos | Storage bucket `photos` | Paths `<userId>/...`; migrated files at `migrated/<driveFileId>.jpg`. |
@@ -65,7 +67,7 @@ function checks the old hash, sets it as the real password and deletes the old o
    `VITE_BACKEND=supabase VITE_SUPABASE_URL=https://<ref>.supabase.co VITE_SUPABASE_ANON_KEY=<anon key> npm run build`
    (the anon key is public by design). Sign up, fill a week, post, see the feed.
 6. **Export the Sheet**: File → Download → CSV, once per tab (Users, Weeks, Docs, Posts, Duels, DuelChat,
-   Ledger, Events, Messages, Analytics, Invites), into one folder named `<Tab>.csv`. Note the Script
+   Ledger, Events, Messages, Analytics, Invites, Feedback), into one folder named `<Tab>.csv`. Note the Script
    properties `REWARDS_START` and `VERIFY_SINCE`. Keep the folder off GitHub (it has personal data).
 7. **Dry run**: `node backend/supabase/migrate-from-sheets.mjs --csv <folder> --rewards-start <REWARDS_START> --verify-since <VERIFY_SINCE>`
    and read `migration-out/data.sql`.
