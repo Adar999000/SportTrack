@@ -1935,6 +1935,7 @@ function putDocs(me, docs) {
       } else if (Number(all[i][D.updated]) < at) {
         sh.getRange(i + 2, 3, 1, 2).setValues([[at, json]]);
         accepted++;
+        if (!json) delete liveDefs[id]; // a deleted tracker frees its place
       }
     });
     appendRows(sh, appends);
