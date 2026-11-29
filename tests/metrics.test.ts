@@ -65,3 +65,17 @@ describe('anonymous landing counters (T21)', () => {
     expect(be.post({ action: 'adminFunnel', token: admin.token, days: 7 }).visitors).toEqual({ landing: 1, signupOpen: 1 });
   });
 });
+
+describe('listUsers testAccount (admin switch survives a reload)', () => {
+  it('reports each user\'s test-account flag', () => {
+    const be = createBackend({ now: NOW });
+    const admin = reg(be, 'admin');
+    const a = reg(be, 'a');
+    const flag = () => Object.fromEntries(be.post({ action: 'listUsers', token: admin.token }).users.map((u: any) => [u.name, u.testAccount]));
+    expect(flag()).toEqual({ admin: false, a: false });
+    be.post({ action: 'setTestAccount', token: admin.token, userId: a.user.userId, on: true });
+    expect(flag()).toEqual({ admin: false, a: true });
+    be.post({ action: 'setTestAccount', token: admin.token, userId: a.user.userId, on: false });
+    expect(flag()).toEqual({ admin: false, a: false });
+  });
+});

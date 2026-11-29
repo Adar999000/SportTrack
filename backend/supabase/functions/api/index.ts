@@ -9,6 +9,7 @@
  *
  * Deploy: supabase functions deploy api --no-verify-jwt   (sign-in actions run without a user token)
  */
+import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
 import { admin, authenticate, bump, fail, getSetting, type Me, must, publicUser, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
@@ -105,6 +106,7 @@ const PRIVATE: Record<string, Private> = {
 
   adminFunnel: metrics.adminFunnel,
   setTestAccount: metrics.setTestAccount,
+  listUsers: (me) => adminScreens.listUsers(me),
   surveyStatus: (me) => metrics.surveyStatus(me),
   submitSurvey: metrics.submitSurvey,
   dismissSurvey: metrics.dismissSurvey,
@@ -122,9 +124,9 @@ export const NOT_PORTED = [
   'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
   // TODO support messages: contactAdmin, myMessages, unreadCount, adminInbox, adminThread, adminReply
   'contactAdmin', 'myMessages', 'unreadCount', 'adminInbox', 'adminThread', 'adminReply',
-  // TODO moderation & admin: modQueue, modAction, listUsers, userSummary, createInvite, listInvites, setRole, approveHistory,
+  // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
-  'modQueue', 'modAction', 'listUsers', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
+  'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
   'auditLog', 'adminSettings', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
   // TODO AI assistant (OpenAI, monthly budget): chat
   'chat',

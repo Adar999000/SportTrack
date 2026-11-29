@@ -752,3 +752,26 @@ export function feedbackSummary(rows: FeedbackRow[], people: Record<string, { na
   });
   return { feedback: out };
 }
+
+// ------------------------------------------------------------------ admin users list (listUsers)
+
+export interface ListUserIn { id: string; email: string; name: string; role: string; createdAt: string; lastSeen: string; photoId: string | null; testAccount: boolean }
+export interface ListWeekIn { sunday: string; weight: number | null; workouts: number | null; mealsPct: number | null }
+
+const avgRound = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + Number(b), 0) / xs.length) : null);
+
+/** One row of the admin users list: statistics only, no profile details, notes or absolute weight. */
+export function listUserRow(u: ListUserIn, weeks: ListWeekIn[], rw: { level: Level; balance: number; lifetime: number } | null) {
+  const mine = weeks.slice().sort((a, b) => String(a.sunday).localeCompare(String(b.sunday)));
+  const weighed = mine.filter((w) => w.weight !== null && w.weight !== undefined);
+  return {
+    userId: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.createdAt, lastSeen: u.lastSeen, photoId: u.photoId || null,
+    testAccount: u.testAccount === true,
+    weeks: mine.length,
+    lastWeek: mine.length ? String(mine[mine.length - 1].sunday) : null,
+    weightChange: weighed.length > 1 ? Math.round((Number(weighed[weighed.length - 1].weight) - Number(weighed[0].weight)) * 10) / 10 : null,
+    recentWorkouts: mine.slice(-4).reduce((s, w) => s + (Number(w.workouts) || 0), 0),
+    recentMealsPct: avgRound(mine.slice(-4).map((w) => w.mealsPct).filter((x): x is number => x !== null && x !== undefined)),
+    ...(rw ? { level: rw.level.n, levelName: rw.level.name, coins: rw.balance, lifetime: rw.lifetime } : {}),
+  };
+}

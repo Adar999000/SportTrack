@@ -1,6 +1,11 @@
 # Handoff: backend
 
 ## Done
+### listUsers testAccount (follow-up, status: review)
+- `listUsers` (Apps Script) returns `testAccount` per user, so the admin switch shows the real state after a reload.
+- Supabase: `listUsers` is now ported (`_shared/admin.ts`, rules in `logic.ts` `listUserRow`), with `testAccount`; removed from NOT_PORTED.
+- Tests: `tests/metrics.test.ts` (flag on/off in listUsers), `tests/supabase-metrics.test.ts` (port rows deep-equal Apps Script). SERVER_VERSION kept 6.13.0.
+
 ### T31 — Supabase port kept complete (status: review)
 - Ported to `backend/supabase`: `landing` (public), `adminFunnel` (cached 10 min in `settings`), `setTestAccount`, `surveyStatus`,
   `submitSurvey`, `dismissSurvey`, `adminFeedback`, plus `createMessage` (for the survey's reply thread). Quest `claimed`/`expiresAt`

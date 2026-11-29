@@ -20,7 +20,7 @@ Ported: sign-up/sign-in/2FA/reset/verify, profile, change password, log out ever
 weeks, docs, week photos, getPhoto, rewards, store, frames, leaderboard, league, first-week quest,
 personal invite code, feed, stories, posts, likes, comments, reports, meetups, blocking, friends,
 status, siteConfig, clientError, track, publicContact, and (T31, server 6.10.0) landing counters, adminFunnel,
-setTestAccount, quest `claimed`/`expiresAt`, surveyStatus, submitSurvey, dismissSurvey, adminFeedback (+ createMessage for the survey's reply thread).
+setTestAccount, listUsers (admin), quest `claimed`/`expiresAt`, surveyStatus, submitSurvey, dismissSurvey, adminFeedback (+ createMessage for the survey's reply thread).
 
 Not yet (answer "הפעולה עוד לא זמינה בשרת החדש"; listed in `NOT_PORTED` in `functions/api/index.ts`):
 duels and duel chat (+ nightly settle), events, support messages (contactAdmin, inbox; createMessage itself is ported), moderation and admin screens,

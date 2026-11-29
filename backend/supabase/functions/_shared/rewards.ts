@@ -11,7 +11,7 @@ import {
 
 type Db = ReturnType<typeof admin>;
 
-const rewardUser = (p: Profile) => ({
+export const rewardUser = (p: Profile) => ({
   id: p.id, createdAt: p.created_at, role: p.role, historyApproved: !!p.history_approved, profile: p.profile || {},
   invitedBy: p.invited_by, frame: p.frame || '', chatCredits: Number(p.chat_credits) || 0,
 });

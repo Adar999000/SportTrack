@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
 import {
-  type AnalyticsRow, checkSurveyAnswer, dismissPatch, feedbackSummary, type FeedbackRow, funnelFor, type FunnelUser, type FunnelWeek, surveyPick, todayStr,
+  type AnalyticsRow, checkSurveyAnswer, listUserRow, rewardsFor, dismissPatch, feedbackSummary, type FeedbackRow, funnelFor, type FunnelUser, type FunnelWeek, surveyPick, todayStr,
 } from '../backend/supabase/functions/_shared/logic';
 
 const DAY = 864e5;
@@ -147,5 +147,37 @@ describe('T31: survey parity', () => {
     expect(feedbackSummary(rows, ppl)).toEqual(gas);
     expect(gas.feedback.d3).toMatchObject({ count: 5, average: 3 });
     expect(gas.feedback.d3.latest.find((x: any) => x.wantsReply).messageId).toBeTruthy();
+  });
+});
+
+describe('T31 follow-up: listUsers parity (incl. testAccount)', () => {
+  it('builds the same rows as Apps Script listUsers', () => {
+    const w = world();
+    const admin = w.reg('admin');
+    const a = w.reg('a');
+    w.be.post({ action: 'updateProfile', token: a.token, profile: { goalWeight: 70 } });
+    w.at(10);
+    w.be.post({ action: 'putWeeks', token: a.token, weeks: [
+      { ...week(3, [{ breakfast: 'V', lunch: 'V', dinner: 'V', sport: { status: 'V', countsAsWorkout: true } }], 80), summary: { startWeight: 80, workouts: 1, mealsPct: 100 } },
+      { ...week(10, [{ breakfast: 'X', sport: { status: '-' } }], 78.4), summary: { startWeight: 78.4, workouts: 0, mealsPct: 33 } },
+    ] });
+    w.be.post({ action: 'setTestAccount', token: admin.token, userId: a.user.userId, on: true });
+    w.be.properties.set('REWARDS_START', '2026-10-01');
+    const gas = w.be.post({ action: 'listUsers', token: admin.token }).users;
+    const sheetUsers: any[][] = w.be.sheets.Users.data.slice(1);
+    const sheetWeeks: any[][] = w.be.sheets.Weeks.data.slice(1);
+    const num = (v: unknown) => (v === '' || v === null || v === undefined ? null : Number(v));
+    const port = sheetUsers.map((r) => {
+      const x = json(r[10], {});
+      const mine = sheetWeeks.filter((wr) => wr[0] === r[0]);
+      const rw = rewardsFor({
+        user: { id: r[0], createdAt: String(r[6]), role: r[3], historyApproved: x.historyApproved === true, profile: json(r[9], {}), invitedBy: x.invitedBy || null, frame: x.frame || '', chatCredits: 0 },
+        weeks: mine.map((wr) => ({ sunday: String(wr[1]), data: wr[7] })), ledger: [], invitees: [], rewardsStart: '2026-10-01', today: todayStr(new Date(w.now())),
+      });
+      return listUserRow({ id: r[0], email: r[1], name: r[2], role: r[3], createdAt: String(r[6]), lastSeen: String(r[7]), photoId: r[8] || null, testAccount: x.testAccount === true },
+        mine.map((wr) => ({ sunday: String(wr[1]), weight: num(wr[2]), workouts: num(wr[3]), mealsPct: num(wr[4]) })), rw);
+    });
+    expect(port).toEqual(gas);
+    expect(port.find((u) => u.userId === a.user.userId)).toMatchObject({ testAccount: true, weeks: 2, weightChange: -1.6, recentWorkouts: 1, recentMealsPct: 67 });
   });
 });
