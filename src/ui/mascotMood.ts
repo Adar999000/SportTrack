@@ -1,6 +1,6 @@
 /**
  * The assistant's character comes alive: facial expressions and body language.
- * - Characters with a 3D expression set (smiley, cat, monkey) really change their face.
+ * - Characters with an expression set (lion, smiley, cat, monkey) really change their face.
  * - The drawn robot changes eyes and mouth.
  * - Every character moves (hop, tilt, spin, droop…) and shows a small emote (hearts, ?, !, Zz).
  * Everything is decorative (aria-hidden) and stays still under reduced motion (faces still change).
@@ -10,6 +10,7 @@ export type Mood = 'idle' | 'happy' | 'think' | 'love' | 'surprised' | 'sleepy' 
 const ALL: Mood[] = ['happy', 'think', 'love', 'surprised', 'sleepy', 'celebrate', 'wink', 'sad', 'cool', 'star'];
 /** Which expressions each character has as real 3D faces (public/mascots/faces/<kind>-<mood>.webp). */
 const FACES: Record<string, Mood[]> = {
+  lion: ALL,
   smiley: ALL,
   cat: ['happy', 'think', 'love', 'surprised', 'celebrate', 'wink', 'sad'],
   monkey: ['think', 'surprised', 'wink'],

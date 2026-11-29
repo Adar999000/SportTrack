@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.15.0 (2026-11-29)
+- Lion expression set (10 moods, derived from the Fluent Emoji lion, MIT) in `public/mascots/faces/lion-*.webp`; the lion now uses the full mood system.
+
 ## 6.14.0 (2026-11-29)
 - Assistant: new coach persona and scope (small talk answered warmly with one data-based suggestion; workouts, meals, sleep, motivation, habits; medical topics referred to a professional; unrelated topics declined in one friendly line), 12-message history, 500-token replies, temperature 0.7, Israel day/hour in context. Default model gpt-4.1-mini with per-model price table for the budget (OPENAI_MODEL still overrides). Visitor assistant greets warmly. Default character back to the lion. SERVER_VERSION 6.14.0.
 

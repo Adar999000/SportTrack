@@ -2139,4 +2139,6 @@ export const EN: Record<string, string> = {
   "בייצוא המלא נכללות גם תשובות הסקר": "The full export now includes your survey answers",
   "העוזר חכם יותר: עונה בחום על \"היי\" ו\"מה שלומך\", זוכר יותר מהשיחה, ונותן רעיונות לאימונים, ארוחות, שינה ומוטיבציה לפי הנתונים שלך": "A smarter assistant: answers \"hi\" and \"how are you\" warmly, remembers more of the chat, and gives ideas for workouts, meals, sleep and motivation based on your data",
   "האריה חזר להיות הדמות הראשית (הסמיילי עם ההבעות זמין בהגדרות)": "The lion is the main character again (the smiley with expressions is in Settings)",
+  "האריה קיבל הבעות פנים: צוחק, חושב, מאוהב, מופתע, ישנוני, חוגג עם כובע מסיבה, קורץ, עצוב, עם משקפי שמש ועם כוכבים בעיניים": "The lion got facial expressions: laughing, thinking, in love, surprised, sleepy, celebrating in a party hat, winking, sad, in sunglasses and with stars in its eyes",
+  "אריה (עם הבעות פנים)": "Lion (with facial expressions)",
 };
