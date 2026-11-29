@@ -34,6 +34,17 @@ Merged the release branch first. `tsc`, `vitest` (167), `i18n-keys --missing` (e
 
 Per the chief's later message, `src/ui/chatPanel.ts` is reverted to the release version (the chief replaces the 🎙 mic icon; the `mic` icon is already in icons.ts).
 
+## T35 (landing motion)
+Merged the release branch (resolved icons.ts/styles.css: kept the chief's `mic`/`send` icons and chat CSS, plus mine). In `src/ui/landingView.ts` (`landingMotion()`) and the end of `src/styles.css`:
+- Scroll-reveal with IntersectionObserver for each section, staggered via `--rv-i` (steps, feature cards, level ladder, install columns, trust items, FAQ). Classes are removed after the entrance so hover transforms work.
+- Aurora: three drifting gradient blobs behind the hero (`.hb-aurora`, transform only, paused when the hero is off screen, hidden in high-contrast).
+- Gentle parallax on the hero phone (CSS `translate` driven by one passive, rAF-throttled scroll listener that removes itself when the landing is gone).
+- Count-up (`countUp` from dom.ts) for the coin pill in the mock and the level numbers.
+- Slow shimmer on the primary CTAs (hero, final, sticky), hover lift on cards (pointer devices only).
+- Off under `prefers-reduced-motion` and `.a11y-motion`: `landingMotion` adds no class then, so the page is fully static; CSS guards cover a live toggle.
+- Hero is never hidden; only opacity/transform animate. 390px and 1280px check: CLS about 0.0004, no page errors, no leftover hidden elements after scrolling, reduced-motion run has none of the classes. `tsc`, vitest 167, i18n, e2e (18 + 4) pass.
+- No new strings, so no i18n changes. I did not touch mascot*.ts, peek.ts or chatPanel.ts.
+
 ## In progress
 Nothing.
 
