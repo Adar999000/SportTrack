@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.14.0 (2026-11-29)
+- Assistant: new coach persona and scope (small talk answered warmly with one data-based suggestion; workouts, meals, sleep, motivation, habits; medical topics referred to a professional; unrelated topics declined in one friendly line), 12-message history, 500-token replies, temperature 0.7, Israel day/hour in context. Default model gpt-4.1-mini with per-model price table for the budget (OPENAI_MODEL still overrides). Visitor assistant greets warmly. Default character back to the lion. SERVER_VERSION 6.14.0.
+
 ## 6.13.0 (2026-11-29)
 - Frontend T27 survey card (dismissSurvey, offline queue), T28 admin Feedback card + weekly review list, export includes surveyAnswers, test-account switch, quest days left (`src/quest.ts`). Design T32: 35 SVG icons replace emoji on buttons/chips/links. Backend T31: Supabase port of funnel, landing counters, quest fields, survey and feedback (schema, RLS, export, parity tests). SERVER_VERSION 6.13.0.
 

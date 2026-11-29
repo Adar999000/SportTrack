@@ -2137,4 +2137,6 @@ export const EN: Record<string, string> = {
   "כרטיס המשימה מראה כמה ימים נשארו": "The quest card shows how many days are left",
   "אייקונים במקום אימוג'י בכל הכפתורים באפליקציה": "Icons instead of emoji on every button in the app",
   "בייצוא המלא נכללות גם תשובות הסקר": "The full export now includes your survey answers",
+  "העוזר חכם יותר: עונה בחום על \"היי\" ו\"מה שלומך\", זוכר יותר מהשיחה, ונותן רעיונות לאימונים, ארוחות, שינה ומוטיבציה לפי הנתונים שלך": "A smarter assistant: answers \"hi\" and \"how are you\" warmly, remembers more of the chat, and gives ideas for workouts, meals, sleep and motivation based on your data",
+  "האריה חזר להיות הדמות הראשית (הסמיילי עם ההבעות זמין בהגדרות)": "The lion is the main character again (the smiley with expressions is in Settings)",
 };

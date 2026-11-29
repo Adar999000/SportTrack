@@ -9,8 +9,8 @@ export type Outfit = Partial<Record<Slot, string>>;
 
 /** Characters for the assistant (3D art: Microsoft Fluent Emoji, MIT). `free` ones need no purchase. */
 export const MASCOTS: { id: string; name: string; free?: boolean }[] = [
-  { id: 'smiley', name: 'סמיילי (עם הבעות פנים)', free: true },
   { id: 'lion', name: 'אריה', free: true },
+  { id: 'smiley', name: 'סמיילי (עם הבעות פנים)', free: true },
   { id: 'robot', name: 'רובוט', free: true },
   { id: 'dog', name: 'כלב', free: true },
   { id: 'panda', name: 'פנדה', free: true },
@@ -79,7 +79,7 @@ export const ACCESSORIES: { id: string; name: string; slot: Slot }[] = [
 ];
 
 export const ownsMascot = (id: string) => !!MASCOTS.find((m) => m.id === id)?.free || owns('mascot:' + id);
-const currentKind = () => { const m = getSettings().mascot; return m && MASCOTS.some((x) => x.id === m) && ownsMascot(m) ? m : 'smiley'; };
+const currentKind = () => { const m = getSettings().mascot; return m && MASCOTS.some((x) => x.id === m) && ownsMascot(m) ? m : 'lion'; };
 /** The accessories the user has on, keeping only ones they still own. */
 export function currentOutfit(): Outfit {
   const o = getSettings().mascotOutfit ?? {};
