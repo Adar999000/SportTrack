@@ -157,6 +157,27 @@ Priority: P1 now, P2 next, P3 later. Status is mirrored on the office dashboard.
 **T30** (content)
 - Hebrew and English strings for both surveys, the thank-you and the admin card, with feminine forms listed for `src/i18n-fem.ts`; neutral, short, no pressure ("לא עכשיו" never guilt-trips).
 
+## Growth to 100 users (T36 spec: `team/specs/growth-100.md`)
+
+| id | P | Task | Owner | Status |
+|---|---|---|---|---|
+| T37 | P2 | Share card after a good week: when the week reaches the 3-workout target, offer the existing achievement share card (`shareCard.ts`). Never automatic, never on onboarding | frontend | todo |
+| T38 | P2 | Invite prompt on day 3: one dismissible card on Today linking to the existing share view (`shareView.ts`, personal code). Shown once, not on the same day as the day-3 survey (T27) | frontend | todo |
+| T39 | P3 | Group challenge from Today: after day 7, a "create challenge and invite friends" action that reuses the existing duel creation and invite (`duelsView.ts`) | frontend | todo |
+| T40 | P3 | Survey day 3/7 and invite prompt never on the same day: a shared "one prompt per day" rule (coordinate with T27/T38) | frontend | todo |
+| T41 | P2 | Missing events from `team/specs/beta-metrics.md` section 2: `onboarding:done`, `onboarding:skip`, `invite:share`, `landing:view`, `landing:signup-open`, `landing:cta`. Names only, no content | frontend + backend | todo |
+
+### Acceptance criteria
+**T37** (frontend): the card appears only after a week with at least 3 workouts (`workoutsInWeek`); the share text has no user name or route; dismissing it hides it for that week; keyboard and screen reader usable; Hebrew and English strings in `src/i18n-en.ts`.
+
+**T38** (frontend): shown at most once per user, only on day 3 after sign-up, never during onboarding, a dialog, or the tour; the "invite" action opens the existing share view; a "not now" choice hides it for good; the invite code is the user's own (`myInvite`), never a made-up code.
+
+**T39** (frontend): shown only after day 7 and only if the user has no active challenge; reuses the existing duel creation flow, so no new server field; tests cover the trigger.
+
+**T40** (frontend): when the day-3 survey and the day-3 invite prompt would both apply, only the survey shows; the other waits one day; tests cover both orders.
+
+**T41** (frontend + backend): each event name is in the allow-list of `track` (or `landingHit` for anonymous counters); no user id, free text or IP is sent with the anonymous counters; the admin funnel (`adminFunnel`) gets the counts without new fields for names.
+
 ## Owns (areas)
 - frontend: `src/ui/*` (except admin/legal), `src/styles.css`
 - backend: `apps-script/*`, `backend/*`, `src/api.ts`, `src/sync.ts`, `scripts/load-test.mjs`
