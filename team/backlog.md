@@ -157,6 +157,73 @@ Priority: P1 now, P2 next, P3 later. Status is mirrored on the office dashboard.
 **T30** (content)
 - Hebrew and English strings for both surveys, the thank-you and the admin card, with feminine forms listed for `src/i18n-fem.ts`; neutral, short, no pressure ("לא עכשיו" never guilt-trips).
 
+## משמעת פרו (`team/specs/pro.md`)
+
+| id | P | Task | Owner | Status |
+|---|---|---|---|---|
+| T40 | P1 | Pro package spec (matrix, entitlements, conversion moments, KPIs, launch checklist) | pm | review |
+| T41 | P1 | Entitlement core: `extra.plan`, `isPro(user)`, `legacy` flag + 30-day grant migration (dry-run on a copy), trial start/end, `PRO_ENABLED` kill switch, plan on the `User` object | backend | todo |
+| T42 | P1 | Server enforcement: AI limit per tier (5 / 60, legacy keeps 20, level bonus kept, global cap per tier), tracker cap 2 (existing untouched), cosmetic equip gate, Pro priority flag on support messages | backend | todo |
+| T43 | P1 | Pro page + upgrade prompts M1–M8 with frequency caps and one-tap dismiss; trial start button; limit messages in chat and tracker sheet | frontend | todo |
+| T44 | P1 | Payment integration: hosted checkout, signed webhooks, monthly/yearly + founding price with atomic counter of 100, cancel in two taps, renewal reminders (needs provider decision) | backend | todo |
+| T45 | P2 | Pro features: advanced stats, monthly report PDF/share, GPS history beyond 5 + GPX/CSV export, weekly AI plan card, Pro badge | frontend | todo |
+| T46 | P2 | Admin "Pro" card: trial starts, trial→paid, paid, MRR, churn, founding used, prompt dismiss rate, by moment | frontend | todo |
+| T47 | P2 | Pro analytics events (`pro:view`, `pro:prompt:<moment>`, `pro:trial-start`, `pro:checkout-start`, `pro:paid`, `pro:cancel`, `pro:prompt-dismiss`) and the `adminPro(days)` aggregate | backend | todo |
+| T48 | P2 | e2e and unit tests for plans: trial, upgrade, cancel, grace, legacy after grant, free limits, offline Pro cache, no client-side bypass | qa | todo |
+| T49 | P2 | Pro copy: Hebrew/English pricing page, prompts, cancel flow, legal-style texts for counsel review, help page section on Pro and cancellation; feminine forms | content | todo |
+| T50 | P2 | Pro landing section + pricing, founding-price announcement text, official team post copy (text proposals; chief applies) | growth | todo |
+
+**T41** (backend)
+- `isPro(user)` is the single decision point and follows spec §2 (trial, active, grace, canceled-until-period-end, legacy grant); unit-tested for each state and date edge.
+- Migration sets `legacy: true` and `grantEndsAt = launch + 30 days` for all existing users; run first as a dry run that prints counts only; idempotent.
+- One trial per account; cannot restart; `PRO_ENABLED=false` makes every enforcement a no-op and hides plan data from the client.
+- Plan data is never exposed to other users; the client gets a read-only copy for its own account only.
+
+**T42** (backend)
+- `chat()` uses 5/day (free, new accounts), 60/day (Pro), keeps 20 base for legacy free users, always adds the earned level bonus; the global daily cap scales by tier so Pro users are not starved.
+- Creating a tracker as free with 2 or more is rejected with a clear message; existing trackers stay usable and editable.
+- Equipping a Pro-only mascot/aura without Pro or ownership is rejected; on Pro end, equipped Pro-only items revert to a free default, owned items stay.
+- Support messages from Pro users carry a priority marker and sort first in the admin inbox.
+- Tests in `tests/gas/mock.mjs` cover legacy vs new, Pro vs free, and the downgrade path.
+
+**T43** (frontend)
+- Settings → "משמעת פרו" page shows the matrix, VAT-included prices, yearly ≈ monthly figure, founding remaining count from the server, trial button, and "ביטול מנוי" in the same place.
+- Prompts M1–M8 follow the table and caps in spec §4 (max one proactive card per 7 days, none in first 3 days, none during workout/dialog, one-tap dismiss remembered).
+- No countdown timers, no pre-selected yearly without label, no guilt wording; keyboard and screen-reader accessible; every string has an English entry.
+- `npx tsc --noEmit && npx vitest run && node scripts/i18n-keys.mjs --missing` pass.
+
+**T44** (backend)
+- Provider checkout is hosted (no card data in our code); webhooks verified by signature, idempotent, logged to the audit sheet; states move between `trial/active/grace/canceled/expired` per spec.
+- Founding price: first 100 paid conversions counted atomically; locked price stored; lost after 60 days lapsed; remaining count exposed to the client.
+- Cancel from the app ends renewal immediately and keeps Pro until the period end; renewal reminders sent 7 days (yearly) / 3 days (monthly) before.
+- Works in sandbox only until the CEO supplies the merchant account; no real charge code path is enabled without it (flag).
+
+**T45** (frontend, using server gates from T42)
+- Advanced stats, monthly report (PDF and share image), GPS history and GPX/CSV export, weekly AI plan card and Pro badge are visible only when `isPro`; locked previews open the Pro page.
+- Free users still see the last 5 workouts and basic stats unchanged.
+- Report and export work offline for data already on the device.
+
+**T46** (frontend, data from T47)
+- The Pro card shows every KPI in spec §6 with count, percentage and a "too few" note under 5; by-moment breakdown readable without color.
+- Period 7/30/90 days, Hebrew and English, phone width.
+
+**T47** (backend)
+- The seven events are accepted by `track` (names exact) and `adminPro(days)` (admin only) returns counts only, no emails or ids; cached 10 minutes.
+- Attribution rule for "last prompt before trial start" is documented in the code comment and tested.
+
+**T48** (qa)
+- Specs for every row in spec §8 "Quality"; a free user editing client state or calling the API directly cannot use a Pro feature or exceed 2 trackers or 5 AI messages.
+- Legacy fixtures: before-launch account keeps 20 AI/day and all trackers after the grant ends; new account gets 5.
+- Each spec under 60 seconds in `npm run e2e` and leaves no state behind.
+
+**T49** (content)
+- All strings for T43/T45/T46 in Hebrew and English with feminine forms listed; honest wording, no health promises, no pressure.
+- Cancellation and refund text clearly marked "draft for counsel review"; help page section "משמעת פרו" with the same cancel steps the UI uses.
+
+**T50** (growth, text only in `docs/growth.md` or the handoff)
+- A pricing section for the landing, an announcement for founding subscribers, and an official team post text; every claim matches the matrix exactly.
+- Messages for existing users about the 30-day gift and what stays free.
+
 ## Owns (areas)
 - frontend: `src/ui/*` (except admin/legal), `src/styles.css`
 - backend: `apps-script/*`, `backend/*`, `src/api.ts`, `src/sync.ts`, `scripts/load-test.mjs`

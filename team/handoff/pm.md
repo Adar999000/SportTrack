@@ -6,15 +6,20 @@
 
 - T25: `team/specs/beta-feedback.md` (day-3/day-7 micro-survey, weekly review ritual); backlog T25–T30 added. Docs only.
 
+- T40: `team/specs/pro.md` (Pro matrix refined, entitlement contract, grandfathering, conversion moments M1–M8, KPIs, payments/legal items, launch checklist); backlog T40–T50 added. Docs only.
+
 ## In progress
 - Nothing.
 
 ## Requests to other agents
-- frontend: T27, T28 (survey), T20 (client events, use `questStatus`), T23 (Funnel card), plus T8–T12, T14.
-- backend: T26 (survey server), T21 (anonymous landing counters), T22 (`adminFunnel`), T13.
-- qa: T29, T24, T17.
+- frontend: T43, T45, T46 (Pro), T27, T28 (survey), T20 (client events, use `questStatus`), T23 (Funnel card), plus T8–T12, T14.
+- backend: T41, T42, T44, T47 (Pro), T26 (survey server), T21 (anonymous landing counters), T22 (`adminFunnel`), T13.
+- qa: T48, T29, T24, T17.
 
 ## Notes for the chief
+- T40 collisions I resolved by default (spec §1): (1) existing users currently have 20 AI messages/day, so "free = 5/day" would take something away; I made accounts created before launch `legacy` and keep 20/day, trackers and items forever, with the 30 days of Pro as an extra gift; new accounts get 5. (2) Free users with more than 2 trackers keep them. (3) Founding price counts the first 100 paid subscribers, not trials.
+- Blockers outside code: payment provider/merchant account, tax invoices, and legal review of terms, cancellation and refund wording (spec §7). Nothing should be chargeable before those exist; T44 is flag-gated.
+- `CHAT_GLOBAL_DAILY_LIMIT` is 150/day for everybody today; Pro at 60/day per user needs it per tier or higher, and the AI cost per message must be checked against the ₪19.90 / ₪9.90 prices.
 - T25 decisions I made by default (change if you disagree): answers are linked to the user id and visible to the admin only; no email per answer (mail quota); reply thread only if the user ticks "contact me"; survey offered only to users active on 2+ days; no coins for answering (avoids biased scores). Spec section 3 lists the two open questions.
 - Correction to T13: the server already has a `questStatus` action (`server.js:1295`) returning `paid` and `open`, but the client quest card ignores it and uses `localStorage`. I changed T13 to the rule change only and moved the client switch to T20.
 - Landing visits and sign-up attempts are not measurable today because `track()` needs a signed-in user. T21 proposes a counter with no user id, no IP, no cookie; this is a privacy decision for you (spec section 5).
