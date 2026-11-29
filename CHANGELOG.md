@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.14.0 (2026-11-29)
+- Assistant: new coach persona and scope (small talk answered warmly with one data-based suggestion; workouts, meals, sleep, motivation, habits; medical topics referred to a professional; unrelated topics declined in one friendly line), 12-message history, 500-token replies, temperature 0.7, Israel day/hour in context. Default model gpt-4.1-mini with per-model price table for the budget (OPENAI_MODEL still overrides). Visitor assistant greets warmly. Default character back to the lion. SERVER_VERSION 6.14.0.
+
+## 6.13.0 (2026-11-29)
+- Frontend T27 survey card (dismissSurvey, offline queue), T28 admin Feedback card + weekly review list, export includes surveyAnswers, test-account switch, quest days left (`src/quest.ts`). Design T32: 35 SVG icons replace emoji on buttons/chips/links. Backend T31: Supabase port of funnel, landing counters, quest fields, survey and feedback (schema, RLS, export, parity tests). SERVER_VERSION 6.13.0.
+
+## 6.12.0 (2026-11-29)
+- Mascot moods (`src/ui/mascotMood.ts`): new free default character `smiley` with 11 real 3D expressions (Fluent Emoji, MIT, `public/mascots/faces/`), cat and monkey expression sets, robot SVG eyes/mouth per mood; body language and emotes for every character; reactions in chat (thinking while waiting, happy/celebrate/sad on reply, curious while typing), idle life on the floating button every 9–18 s, peeks pick a mood from their text. Reduced motion keeps faces but drops movement.
+
 ## 6.11.0 (2026-11-29)
 - Chat animations: only new bubbles animate, assistant replies reveal word by word (aria-busy while typing), spark burst and popping checks when actions run, paper-plane send icon with fly animation (icon-only under 420px), mic icon instead of emoji, fab wiggle and badge pop on new unread. All off under reduced motion.
 - Merged backend messageId follow-up, content T30 copy, growth retention-copy spec, QA T29 survey tests.

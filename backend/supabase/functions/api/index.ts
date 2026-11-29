@@ -12,6 +12,7 @@
 import * as auth from '../_shared/auth.ts';
 import { admin, authenticate, bump, fail, getSetting, type Me, must, publicUser, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
+import * as metrics from '../_shared/metrics.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
 import { todayStr } from '../_shared/logic.ts';
@@ -42,6 +43,7 @@ const PUBLIC: Record<string, Public> = {
   requestReset: (r) => auth.requestReset(r),
   confirmReset: (r) => auth.confirmReset(r),
   publicContact: (r) => auth.publicContact(r),
+  landing: (r) => metrics.landing(r),
   status: async () => {
     const { count } = await admin().from('profiles').select('id', { count: 'exact', head: true });
     return { ok: true, hasUsers: (count || 0) > 0, serverVersion: SERVER_VERSION };
@@ -100,6 +102,13 @@ const PRIVATE: Record<string, Private> = {
   friends: (me) => feed.friends(me),
 
   track: (me, r) => track(me, r.events),
+
+  adminFunnel: metrics.adminFunnel,
+  setTestAccount: metrics.setTestAccount,
+  surveyStatus: (me) => metrics.surveyStatus(me),
+  submitSurvey: metrics.submitSurvey,
+  dismissSurvey: metrics.dismissSurvey,
+  adminFeedback: (me) => metrics.adminFeedback(me),
 };
 
 /**
@@ -122,8 +131,6 @@ export const NOT_PORTED = [
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // TODO Strava OAuth (callback becomes its own function `strava-callback`)
   'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',
-  // TODO 6.10.0 additions: landing counters (T21, public), adminFunnel/setTestAccount (T22), beta survey (T26)
-  'landing', 'adminFunnel', 'setTestAccount', 'surveyStatus', 'submitSurvey', 'dismissSurvey', 'adminFeedback',
   // Apps Script only, no Supabase equivalent: backupNow (Supabase backups), serverUpdate (deploys via CLI)
   'backupNow', 'serverUpdate',
 ];
@@ -158,12 +165,7 @@ async function track(me: Me, events: unknown) {
   if (!keys.length) return { ok: true };
   const day = todayStr();
   const db = admin();
-  // TODO: one SQL function (insert ... on conflict do update set count = count + n) to avoid the read here.
-  const cur = must(await db.from('analytics').select('event, count').eq('day', day).in('event', keys), 'analytics') as { event: string; count: number }[];
-  const have: Record<string, number> = {};
-  cur.forEach((r) => (have[r.event] = r.count));
-  const rows = keys.map((k) => ({ day, event: k, count: (have[k] || 0) + Math.max(1, Math.min(500, Math.round(Number(ev[k]) || 1))) }));
-  must(await db.from('analytics').upsert(rows), 'analytics');
+  for (const k of keys) must(await db.rpc('bump_analytics', { p_day: day, p_event: k, p_n: Math.round(Number(ev[k]) || 1) }), 'analytics');
   must(await db.from('analytics_users').upsert(keys.map((k) => ({ day, event: k, user_id: me.id })), { ignoreDuplicates: true }), 'analytics');
   return { ok: true };
 }

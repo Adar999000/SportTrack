@@ -1,3 +1,4 @@
+import { ownAnswers } from '../survey';
 import { blockedListCard } from './safety';
 import { docsWithPrefix, getDoc, putDoc } from '../docs';
 import { currentUser } from '../session';
@@ -188,7 +189,7 @@ export function renderSettings(root: HTMLElement): void {
     h('section', { class: 'card' },
       h('h2', { class: 'card-title' }, t('גיבוי וייבוא')),
       h('div', { class: 'btn-grid' },
-        h('button', { class: 'btn', disabled: IS_DEMO, onclick: () => download(`mishmaat-backup-${stamp}.json`, JSON.stringify(toBackup(allWeeks(), getSettings(), { docs: docsWithPrefix(''), profile: currentUser()?.profile }), null, 1), 'application/json') }, t('ייצוא JSON (הכול)')),
+        h('button', { class: 'btn', disabled: IS_DEMO, onclick: async () => download(`mishmaat-backup-${stamp}.json`, JSON.stringify(toBackup(allWeeks(), getSettings(), { docs: docsWithPrefix(''), profile: currentUser()?.profile, surveyAnswers: await ownAnswers() }), null, 1), 'application/json') }, t('ייצוא JSON (הכול)')),
         h('button', { class: 'btn', disabled: IS_DEMO, onclick: () => download(`mishmaat-${stamp}.csv`, toCSV(allWeeks()), 'text/csv;charset=utf-8') }, t('ייצוא CSV')),
         h('button', {
           class: 'btn', onclick: () => pickFile('.json,application/json', async (f) => {
