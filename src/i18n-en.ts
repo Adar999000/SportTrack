@@ -2139,4 +2139,15 @@ export const EN: Record<string, string> = {
   "בייצוא המלא נכללות גם תשובות הסקר": "The full export now includes your survey answers",
   "העוזר חכם יותר: עונה בחום על \"היי\" ו\"מה שלומך\", זוכר יותר מהשיחה, ונותן רעיונות לאימונים, ארוחות, שינה ומוטיבציה לפי הנתונים שלך": "A smarter assistant: answers \"hi\" and \"how are you\" warmly, remembers more of the chat, and gives ideas for workouts, meals, sleep and motivation based on your data",
   "האריה חזר להיות הדמות הראשית (הסמיילי עם ההבעות זמין בהגדרות)": "The lion is the main character again (the smiley with expressions is in Settings)",
+  // subscriptions (server messages, T41)
+  "המסלולים עוד לא פתוחים": "Plans aren't open yet",
+  "המקומות במחיר המייסדים נגמרו": "The founding-price seats are all taken",
+  "התשלומים עוד לא הוגדרו": "Payments aren't set up yet",
+  "כבר יש לך Pro": "You already have Pro",
+  "לא הצלחנו לפתוח את דף התשלום. נסו שוב בעוד רגע.": "We couldn't open the payment page. Please try again in a moment.",
+  "מספר ימים לא תקין (0 עד 3650)": "Invalid number of days (0 to 3650)",
+  "תקופת הניסיון כבר נוצלה": "The free trial has already been used",
+  "התכונה הזאת זמינה במסלול Pro": "This feature is available on Pro",
+  "PRO: התכונה הזאת זמינה במסלול Pro": "This feature is available on Pro",
+  "במסלול החינמי אפשר עד 2 מעקבים מותאמים": "The free plan allows up to 2 custom trackers",
 };

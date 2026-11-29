@@ -41,7 +41,7 @@ class Sheet {
   }
 }
 
-export function createBackend({ openaiReply = 'תשובה לדוגמה', now, loader = false, serverSource } = {}) {
+export function createBackend({ openaiReply = 'תשובה לדוגמה', now, loader = false, serverSource, fetchHandler } = {}) {
   const serverFile = () => serverSource ?? readFileSync(new URL('../../apps-script/server.js', import.meta.url), 'utf8');
   const textFiles = new Map(); // Drive text files by name (the loader's last good copy)
   let githubDown = false;
@@ -126,6 +126,8 @@ export function createBackend({ openaiReply = 'תשובה לדוגמה', now, lo
     UrlFetchApp: {
       fetch: (url, opts = {}) => {
         fetches.push({ url, opts });
+        // tests can stand in for any outside API (e.g. Paddle): return { code, body } or nothing to fall through
+        if (fetchHandler) { const r = fetchHandler(url, opts); if (r) return { getResponseCode: () => r.code ?? 200, getContentText: () => JSON.stringify(r.body ?? {}) }; }
         // self-update: GitHub raw files come from this checkout; the Apps Script API answers with a version
         if (url.startsWith('https://raw.githubusercontent.com/')) {
           if (githubDown) return { getResponseCode: () => 503, getContentText: () => '' };
