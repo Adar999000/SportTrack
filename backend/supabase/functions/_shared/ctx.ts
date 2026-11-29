@@ -230,3 +230,13 @@ export async function photoDataUrl(path: string): Promise<string> {
 }
 
 export const shortId = (n: number) => crypto.randomUUID().replace(/-/g, '').slice(0, n);
+
+/** Every row of a table (PostgREST returns at most 1000 per request), in pages. */
+export async function selectAll<T>(table: string, columns: string, page = 1000): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += page) {
+    const rows = must(await admin().from(table).select(columns).range(from, from + page - 1), table) as T[];
+    out.push(...rows);
+    if (rows.length < page) return out;
+  }
+}

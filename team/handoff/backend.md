@@ -1,6 +1,19 @@
 # Handoff: backend
 
 ## Done
+### T31 — Supabase port kept complete (status: review)
+- Ported to `backend/supabase`: `landing` (public), `adminFunnel` (cached 10 min in `settings`), `setTestAccount`, `surveyStatus`,
+  `submitSurvey`, `dismissSurvey`, `adminFeedback`, plus `createMessage` (for the survey's reply thread). Quest `claimed`/`expiresAt`
+  was already mirrored. Rules live in `_shared/logic.ts` (`funnelFor`, `surveyPick`, `checkSurveyAnswer`, `dismissPatch`, `feedbackSummary`).
+- `schema.sql`: `profiles.test_account`, `profiles.survey` (not user-writable: column grants), `feedback` table (unique user+survey,
+  FK to the reply message, cascade on account deletion, RLS: own rows + admins, writes only via the function),
+  `bump_analytics()` atomic counter (used by `track` and `landing`), index on `analytics_users(user_id, day)`.
+- Export script: `Feedback.csv` tab, `test_account`/`survey` from `extra`.
+- Tests: `tests/supabase-metrics.test.ts` mirrors the GAS tests — the funnel deep-equals `adminFunnel` for 7/30/90 days on two days,
+  survey choice matches `surveyStatus` at every step, stored dismiss state equals the server's, answer errors match, `feedbackSummary`
+  deep-equals `adminFeedback` (incl. `messageId`). Also checked on local Postgres 16: schema re-run, feedback RLS, column grants,
+  `bump_analytics`, and the export round-trip with a survey answer + reply thread + snooze + test flag. `deno check`/`lint` clean.
+
 ### Batch for server 6.10.0 (SERVER_VERSION bumped once): T22, T21, T13, T26 (status: review)
 - **T22 `adminFunnel(days)`** (admin): spec §3 shape, counts only, cached 10 min per period+day. New admin action
   `setTestAccount(userId, on)` sets `extra.testAccount` (excluded like admins; clears today's funnel cache).
