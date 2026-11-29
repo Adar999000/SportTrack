@@ -174,7 +174,7 @@ function openViewer(groups: Group[], gi: number, onClose: () => void): void {
       h('button', { class: 'sv-tap sv-prev', type: 'button', 'aria-label': t('הקודם'), onclick: () => go(-1) }),
       h('button', { class: 'sv-tap sv-next', type: 'button', 'aria-label': t('הבא'), onclick: () => go(1) }));
     const five = h('button', { class: 'sv-five' + (p.liked ? ' on' : ''), type: 'button', 'aria-pressed': String(p.liked), 'aria-label': t('כיף! (היי פייב)') },
-      h('span', { 'aria-hidden': 'true' }, '🙌'), ' ', p.mine ? String(p.likes) : p.liked ? t('נשלח') : t('היי פייב'));
+      icon('thumb', 18), ' ', p.mine ? String(p.likes) : p.liked ? t('נשלח') : t('היי פייב'));
     five.addEventListener('click', async () => {
       if (p.mine) return;
       try {
@@ -200,12 +200,12 @@ function openViewer(groups: Group[], gi: number, onClose: () => void): void {
     const replies = p.mine && p.comments.length ? h('button', { class: 'sv-views', type: 'button', onclick: () => {
       pause();
       openSheet(tr`תגובות (${p.comments.length})`, h('ul', { class: 'plain-list sv-replies' }, p.comments.map((c) => h('li', null, h('b', null, c.name), ': ', c.text))));
-    } }, '💬 ', String(p.comments.length)) : '';
+    } }, icon('message', 16), ' ', String(p.comments.length)) : '';
     foot.replaceChildren(p.mine ? '' : reply, five, replies,
       p.mine ? h('button', { class: 'sv-views', type: 'button', onclick: () => {
         pause();
         openSheet(tr`צפו ${d.viewCount ?? 0}`, h('div', { class: 'stack' }, (d.viewers ?? []).length ? h('ul', { class: 'plain-list' }, (d.viewers ?? []).map((n) => h('li', null, n))) : h('p', { class: 'muted' }, t('עוד אף אחד.'))));
-      } }, '👁 ', String(d.viewCount ?? 0)) : '',
+      } }, icon('eye', 16), ' ', String(d.viewCount ?? 0)) : '',
       p.mine ? confirmButton(t('מחיקה'), t('בטוח?'), async () => {
         try { await call('deletePost', { id: p.id }); g.items.splice(ii, 1); toast(t('נמחק')); if (!g.items.length) groups.splice(gi, 1); ii--; go(1); } catch (e: any) { toast(e.message); }
       }, 'sv-del') : '');
@@ -265,7 +265,7 @@ export function openStoryComposer(preset?: StoryData, onPosted?: () => void, gal
   text.addEventListener('input', draw);
   const workouts = listWorkouts().slice(0, 6);
   const achievements = availableAchievements().slice(0, 6);
-  const tpls: [StoryData['tpl'], string, string][] = [['photo', '🖼️', 'מהגלריה'], ['rings', '⭕', 'היום שלי'], ['workout', '🏃', 'אימון'], ['achievement', '🏆', 'הישג'], ['text', 'Aa', 'טקסט']];
+  const tpls: [StoryData['tpl'], string, string][] = [['photo', 'image', 'מהגלריה'], ['rings', 'ring', 'היום שלי'], ['workout', 'stats', 'אימון'], ['achievement', 'trophy', 'הישג'], ['text', '', 'טקסט']];
   const tplBar = h('div', { class: 'chips story-tpls', role: 'radiogroup', 'aria-label': t('סוג') });
   const setTpl = (k: StoryData['tpl']) => {
     const bg = d.bg;
@@ -280,7 +280,7 @@ export function openStoryComposer(preset?: StoryData, onPosted?: () => void, gal
     drawTpls(); drawExtra(); draw();
   };
   const drawTpls = () => tplBar.replaceChildren(...tpls.map(([k, e, label]) =>
-    h('button', { type: 'button', class: 'chip', role: 'radio', 'aria-checked': String(d.tpl === k), onclick: () => setTpl(k) }, h('span', { 'aria-hidden': 'true' }, e), ' ', t(label))));
+    h('button', { type: 'button', class: 'chip', role: 'radio', 'aria-checked': String(d.tpl === k), onclick: () => setTpl(k) }, e ? icon(e, 16) : h('span', { 'aria-hidden': 'true' }, 'Aa'), ' ', t(label))));
   const drawExtra = () => {
     if (d.tpl === 'workout') {
       extra.replaceChildren(h('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('איזה אימון') }, workouts.map((w) =>
@@ -299,7 +299,7 @@ export function openStoryComposer(preset?: StoryData, onPosted?: () => void, gal
           const files = await pickImages(5);
           if (!files.length) return;
           try { queue = []; for (const f of files) queue.push(await fileToDataUrl(f, 1080)); photo = queue[0]; drawExtra(); draw(); } catch (e: any) { toast(e.message); }
-        } }, '🖼️ ', queue.length ? t('בחירה מחדש מהגלריה') : t('בחירה מהגלריה (עד 5)')),
+        } }, icon('image', 18), ' ', queue.length ? t('בחירה מחדש מהגלריה') : t('בחירה מהגלריה (עד 5)')),
         queue.length > 1 ? h('div', { class: 'story-queue', role: 'radiogroup', 'aria-label': t('התמונות שנבחרו') }, queue.map((src, i) => h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(photo === src), 'aria-label': tr`תמונה ${i + 1}`,
           onclick: () => { photo = src; drawExtra(); draw(); },
@@ -363,7 +363,7 @@ export function storiesBar(): HTMLElement {
       const files = await pickImages(5);
       if (!files.length) return;
       try { const srcs: string[] = []; for (const f of files) srcs.push(await fileToDataUrl(f, 1080)); openStoryComposer(undefined, load, srcs); } catch (e: any) { toast(e.message); }
-    } }, h('span', { class: 'sb-ring sb-gallery', 'aria-hidden': 'true' }, '🖼️'), h('span', { class: 'sb-name' }, t('גלריה'))));
+    } }, h('span', { class: 'sb-ring sb-gallery', 'aria-hidden': 'true' }, icon('image', 24)), h('span', { class: 'sb-name' }, t('גלריה'))));
     row.replaceChildren(
       mine ? bubble(mine, groups.indexOf(mine)) : bubble(null, -1),
       galleryBtn,

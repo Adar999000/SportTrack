@@ -8,6 +8,7 @@ import { NOTE_EVENT_NAME } from '../nudges';
 import { track } from '../analytics';
 import { lang, t } from '../i18n';
 import { formatShort } from '../dates';
+import { icon } from './icons';
 
 interface Msg { role: 'user' | 'assistant'; content: string; done?: string[]; undo?: () => void; undone?: boolean }
 export type Scope = 'me' | 'all' | 'user' | 'guest';
@@ -38,7 +39,7 @@ function micButton(input: HTMLTextAreaElement): HTMLElement | null {
   let rec: any = null;
   let base = '';
   const btn = h('button', { class: 'btn mic-btn', type: 'button', 'aria-label': t('הקלטה קולית'), 'aria-pressed': 'false', title: t('דברו, והטקסט יופיע כאן') },
-    h('span', { class: 'mic-dot', 'aria-hidden': 'true' }), h('span', { class: 'mic-label' }, '🎙')) as HTMLButtonElement;
+    h('span', { class: 'mic-dot', 'aria-hidden': 'true' }), h('span', { class: 'mic-label' }, icon('mic', 18))) as HTMLButtonElement;
   const status = h('span', { class: 'sr-only', 'aria-live': 'polite' });
   const stop = () => { try { rec?.stop(); } catch { /* ignore */ } };
   const setOn = (on: boolean) => {

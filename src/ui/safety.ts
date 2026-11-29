@@ -3,16 +3,17 @@ import { t, tr } from '../i18n';
 import { call } from '../api';
 import { confirmButton, h, toast } from './dom';
 import { track } from '../analytics';
+import { icon } from './icons';
 
 export function reportButton(postId: string, after: () => void, label = t('דווח על תוכן לא הולם')): HTMLElement {
   return h('button', { class: 'btn', type: 'button', onclick: async () => {
     try { await call('reportPost', { id: postId }); toast(t('תודה, הדיווח נשלח למנהל')); track('safety:report'); after(); } catch (e: any) { toast(e.message); }
-  } }, '🚩 ', label);
+  } }, icon('flag', 18), ' ', label);
 }
 
 /** Two-tap block: their posts, stories, comments and chat messages disappear for you (and yours for them). */
 export function blockButton(userId: string, name: string, after: () => void): HTMLElement {
-  return confirmButton('🚫 ' + tr`חסימת ${name}`, t('הקש שוב לחסימה'), async () => {
+  return confirmButton([icon('block', 18), document.createTextNode(' ' + tr`חסימת ${name}`)], t('הקש שוב לחסימה'), async () => {
     try { await call('blockUser', { userId, on: true }); toast(tr`${name} נחסם/ה. לא תראו יותר תוכן אחד של השני.`); track('safety:block'); after(); } catch (e: any) { toast(e.message); }
   }, 'btn btn-danger');
 }

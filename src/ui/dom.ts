@@ -85,10 +85,12 @@ export function fmtKg(n: number | null | undefined, digits = 1): string {
  * A button that asks for a second tap instead of a browser confirm() dialog
  * (which embedded viewers block).
  */
-export function confirmButton(label: string, confirmLabel: string, onConfirm: () => void, cls = 'btn'): HTMLButtonElement {
+export function confirmButton(label: string | Node[], confirmLabel: string, onConfirm: () => void, cls = 'btn'): HTMLButtonElement {
   let armed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const b = h('button', { class: cls, type: 'button' }, label);
+  const show = () => (typeof label === 'string' ? b.replaceChildren(label) : b.replaceChildren(...label.map((n) => n.cloneNode(true))));
+  const b = h('button', { class: cls, type: 'button' });
+  show();
   b.addEventListener('click', () => {
     if (armed) {
       clearTimeout(timer);
@@ -100,7 +102,7 @@ export function confirmButton(label: string, confirmLabel: string, onConfirm: ()
     b.classList.add('is-armed');
     timer = setTimeout(() => {
       armed = false;
-      b.textContent = label;
+      show();
       b.classList.remove('is-armed');
     }, 4000);
   });

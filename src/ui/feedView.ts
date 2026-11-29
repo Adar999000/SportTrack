@@ -7,7 +7,7 @@ import { fileToDataUrl, pickImages } from '../image';
 import { levelLabel } from '../rewards';
 import { formatShort } from '../dates';
 import { avatar } from './avatar';
-import { logo } from './icons';
+import { logo, icon } from './icons';
 import { confirmButton, h, openSheet, toast } from './dom';
 import { HASH, navigate } from './router';
 import { duelsTab } from './duelsView';
@@ -56,14 +56,21 @@ function postGallery(ids: string[]): HTMLElement {
   return h('div', { class: 'post-gallery' }, track, dots, h('span', { class: 'gallery-count' }, `${ids.length} 📷`));
 }
 
+/** Outline heart, filled when liked. */
+function heartIcon(on: boolean): SVGSVGElement {
+  const el = icon('heart', 18);
+  if (on) el.style.fill = 'currentColor';
+  return el;
+}
+
 function postCard(p: Post, reload: () => void): HTMLElement {
   const likeBtn = h('button', { class: 'post-act' + (p.liked ? ' on' : ''), type: 'button', 'aria-pressed': String(p.liked), 'aria-label': tr`אהבתי (${p.likes})` },
-    p.liked ? '❤️' : '🤍', ' ', String(p.likes));
+    heartIcon(p.liked), ' ', String(p.likes));
   likeBtn.addEventListener('click', async () => {
     try {
       const r = await call<{ likes: number; liked: boolean }>('likePost', { id: p.id });
       p.likes = r.likes; p.liked = r.liked; if (r.liked) track('post:like');
-      likeBtn.replaceChildren(r.liked ? '❤️' : '🤍', ' ', String(r.likes));
+      likeBtn.replaceChildren(heartIcon(r.liked), ' ', String(r.likes));
       likeBtn.classList.toggle('on', r.liked); likeBtn.setAttribute('aria-pressed', String(r.liked));
       if (r.liked) likeBtn.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 300 });
     } catch (e: any) { toast(e.message); }
@@ -88,7 +95,7 @@ function postCard(p: Post, reload: () => void): HTMLElement {
   drawComments();
   const more = () => {
     const close = openSheet(t('אפשרויות'), h('div', { class: 'stack' },
-      p.kind === 'achievement' && p.mine && h('button', { class: 'btn', type: 'button', onclick: () => { close(); shareOutside(p.data as Achievement); } }, '📤 ', t('שתף לרשתות')),
+      p.kind === 'achievement' && p.mine && h('button', { class: 'btn', type: 'button', onclick: () => { close(); shareOutside(p.data as Achievement); } }, icon('share', 18), ' ', t('שתף לרשתות')),
       (p.mine || isAdmin()) && confirmButton(t('מחק פוסט'), t('הקש שוב למחיקה'), async () => {
         try { await call('deletePost', { id: p.id }); close(); toast(t('הפוסט נמחק')); reload(); } catch (e: any) { toast(e.message); }
       }, 'btn btn-danger'),
@@ -100,8 +107,8 @@ function postCard(p: Post, reload: () => void): HTMLElement {
     h('header', { class: 'post-head' },
       p.author.team ? h('span', { class: 'team-avatar', 'aria-hidden': 'true' }, logo(42)) : avatar(p.author.name, p.author.photoId, 42, p.author.frame),
       h('div', { class: 'post-who' },
-        h('strong', null, p.author.name, p.author.team ? h('span', { class: 'team-badge' }, '✓ ', t('רשמי')) : ''),
-        h('span', { class: 'muted small' }, p.author.team ? '' : tr`רמה ${p.author.level} · ${levelLabel(p.author.levelName)} · `, ago(p.at), ' · ', p.visibility === 'friends' ? '👥' : '🌍'),
+        h('strong', null, p.author.name, p.author.team ? h('span', { class: 'team-badge' }, icon('check', 12), ' ', t('רשמי')) : ''),
+        h('span', { class: 'muted small' }, p.author.team ? '' : tr`רמה ${p.author.level} · ${levelLabel(p.author.levelName)} · `, ago(p.at), ' · ', icon(p.visibility === 'friends' ? 'feed' : 'globe', 14)),
       ),
       h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': t('אפשרויות'), onclick: more }, '⋯'),
     ),
@@ -115,7 +122,7 @@ function postCard(p: Post, reload: () => void): HTMLElement {
       : p.data?.photos?.length > 1 ? postGallery(p.data.photos as string[]) : p.photoId && postPhoto(p.photoId),
     h('footer', { class: 'post-actions' },
       likeBtn,
-      h('button', { class: 'post-act', type: 'button', 'aria-label': tr`תגובות (${p.comments.length})`, onclick: () => { comments.hidden = !comments.hidden; if (!comments.hidden) (comments.querySelector('input') as HTMLInputElement)?.focus(); } }, '💬 ', String(p.comments.length)),
+      h('button', { class: 'post-act', type: 'button', 'aria-label': tr`תגובות (${p.comments.length})`, onclick: () => { comments.hidden = !comments.hidden; if (!comments.hidden) (comments.querySelector('input') as HTMLInputElement)?.focus(); } }, icon('message', 18), ' ', String(p.comments.length)),
     ),
     comments,
   );
@@ -168,8 +175,8 @@ function meetupCard(p: Post): HTMLElement {
     h('div', { class: 'ev-body' },
       h('strong', null, `${ic} ${m.title}`),
       h('span', { class: 'muted small' }, `${t(typeName)} · ${when.toLocaleDateString(undefined, { weekday: 'long' })} ${when.toTimeString().slice(0, 5)}`),
-      m.location ? h('a', { class: 'link-btn small', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.location), target: '_blank', rel: 'noopener noreferrer' }, '📍 ', m.location) : '',
-      h('div', { class: 'meetup-actions' }, btn, !past && h('button', { class: 'btn', type: 'button', onclick: () => icsFile(m) }, '🗓 ', t('ליומן'))),
+      m.location ? h('a', { class: 'link-btn small', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.location), target: '_blank', rel: 'noopener noreferrer' }, icon('pin', 16), ' ', m.location) : '',
+      h('div', { class: 'meetup-actions' }, btn, !past && h('button', { class: 'btn', type: 'button', onclick: () => icsFile(m) }, icon('week', 18), ' ', t('ליומן'))),
     ));
 }
 
@@ -231,9 +238,9 @@ function composer(onPosted: () => void): HTMLElement {
         const files = await pickImages(4 - photos.length); if (!files.length) return;
         try { for (const f of files) photos.push(await fileToDataUrl(f)); drawThumbs(); }
         catch (ex: any) { toast(ex.message); }
-      } }, '🖼️ ', t('תמונות')),
-      h('button', { class: 'btn', type: 'button', onclick: () => openShareAchievement(onPosted) }, '🏅 ', t('הישג')),
-      h('button', { class: 'btn', type: 'button', onclick: () => meetupForm(onPosted) }, '📅 ', t('מפגש')),
+      } }, icon('image', 18), ' ', t('תמונות')),
+      h('button', { class: 'btn', type: 'button', onclick: () => openShareAchievement(onPosted) }, icon('trophy', 18), ' ', t('הישג')),
+      h('button', { class: 'btn', type: 'button', onclick: () => meetupForm(onPosted) }, icon('week', 18), ' ', t('מפגש')),
       isAdmin() && h('label', { class: 'team-toggle' }, h('input', { type: 'checkbox', id: 'as-team' }), ' ', t('בשם הצוות')),
       vis,
       post,

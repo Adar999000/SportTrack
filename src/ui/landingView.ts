@@ -41,7 +41,7 @@ function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
       h('button', { class: 'btn', type: 'button', onclick: () => go('login') }, t('כניסה')),
       h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go('signup') }, t('הרשמה'))),
   );
-  const burger = h('button', { class: 'icon-btn btn-on-band burger', type: 'button', 'aria-label': t('תפריט'), 'aria-expanded': 'false', 'aria-controls': 'landing-menu' }, '☰');
+  const burger = h('button', { class: 'icon-btn btn-on-band burger', type: 'button', 'aria-label': t('תפריט'), 'aria-expanded': 'false', 'aria-controls': 'landing-menu' }, icon('menu', 22));
   burger.addEventListener('click', () => { menu.hidden = !menu.hidden; burger.setAttribute('aria-expanded', String(!menu.hidden)); });
   return h('header', { class: 'landing-head' },
     h('a', { class: 'landing-brand', href: '#' }, logo(34), h('span', null, t('משמעת אישית'))),
@@ -65,7 +65,7 @@ function demoVideo(): HTMLElement {
     'aria-label': t('סרטון קצר: סימון ארוחה, מסך ההתקדמות וסטורי של אימון') }, h('source', { src: 'demo.mp4', type: 'video/mp4' })) as HTMLVideoElement;
   v.muted = true; v.setAttribute('muted', '');
   const btn = h('button', { class: 'demo-toggle', type: 'button' });
-  const draw = () => { btn.textContent = v.paused ? '▶ ' + t('הפעלה') : '❚❚ ' + t('השהיה'); btn.setAttribute('aria-pressed', String(!v.paused)); };
+  const draw = () => { btn.replaceChildren(icon(v.paused ? 'play' : 'pause', 16), ' ', v.paused ? t('הפעלה') : t('השהיה')); btn.setAttribute('aria-pressed', String(!v.paused)); };
   let userPaused = reduce;
   btn.addEventListener('click', () => { if (v.paused) { userPaused = false; v.play().catch(() => {}); } else { userPaused = true; v.pause(); } });
   v.addEventListener('play', draw); v.addEventListener('pause', draw);
@@ -143,8 +143,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
             todayMock(demoLive), demoLive,
             h('div', { class: 'mock-story' }, h('span', { class: 'mock-story-ring' }, '🏃'), h('span', null, t('סטורי לדוגמה: 8.1 ק"מ')), h('span', { class: 'mock-five' }, '🙌')),
           ),
-          h('span', { class: 'float-chip chip-a', 'aria-hidden': 'true' }, '🔥 ', t('רצף 5 ימים')),
-          h('span', { class: 'float-chip chip-b', 'aria-hidden': 'true' }, '🏆 ', t('ליגת זהב · מקום 2')),
+          h('span', { class: 'float-chip chip-a', 'aria-hidden': 'true' }, icon('flame', 14), ' ', t('רצף 5 ימים')),
+          h('span', { class: 'float-chip chip-b', 'aria-hidden': 'true' }, icon('trophy', 14), ' ', t('ליגת זהב · מקום 2')),
         ),
       ),
     ),

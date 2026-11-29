@@ -3,7 +3,7 @@ import { currentUser } from '../session';
 import { BADGES, getRewards, leaderboard, levelLabel, refreshRewards, rewardsError, spend, wearFrame, type Leader, type Rewards } from '../rewards';
 import { avatar } from './avatar';
 import { confirmButton, countUp, h, openSheet, toast } from './dom';
-import { aiMark } from './icons';
+import { aiMark, icon } from './icons';
 import { HASH, navigate } from './router';
 import { t, tr } from '../i18n';
 import { ACCENTS, BG_THEMES, FRAMES, SKINS } from '../types';
@@ -147,7 +147,7 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
     if (!c) return;
     const removable = using && kind !== 'color' && kind !== 'mascot';
     const action = c.locked
-      ? h('button', { class: 'btn btn-buy', type: 'button', disabled: true }, '🔒 ', tr`נפתח ברמה ${c.minLevel}`)
+      ? h('button', { class: 'btn btn-buy', type: 'button', disabled: true }, icon('lock', 16), ' ', tr`נפתח ברמה ${c.minLevel}`)
       : c.owned
       ? h('button', { class: using ? 'btn btn-using' : 'btn btn-use', type: 'button', disabled: using && !removable, 'aria-pressed': using ? 'true' : undefined,
           onclick: async () => { try { await use(); toast(removable ? t('הוסר') : t('הופעל')); redraw(); } catch (e: any) { toast(e.message); } } },
@@ -176,7 +176,7 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       () => updateSettings(using ? { effects: false } : { effects: true, effectKind: id }), () => burst(true, id));
   });
 
-  const CATS: [Cat, string, string][] = [['all', '🛍️', 'הכל'], ['skin', '🎨', 'סקינים'], ['levels', '🔒', 'לפי רמה'], ['useful', '🧊', 'שימושי'], ['mascot', '🦁', 'דמויות'], ['acc', '✨', 'סטייל לעוזר'], ['color', '🎨', 'צבעים'], ['bg', '🖼️', 'רקעים'], ['frame', '🖼', 'מסגרות'], ['effect', '🎉', 'אפקטים']];
+  const CATS: [Cat, string, string][] = [['all', 'bag', 'הכל'], ['skin', 'palette', 'סקינים'], ['levels', 'lock', 'לפי רמה'], ['useful', 'star', 'שימושי'], ['mascot', 'smile', 'דמויות'], ['acc', 'sparkle', 'סטייל לעוזר'], ['color', 'palette', 'צבעים'], ['bg', 'image', 'רקעים'], ['frame', 'ring', 'מסגרות'], ['effect', 'sparkle', 'אפקטים']];
   const grid = h('div', { class: 'shop' });
   const tabs = h('div', { class: 'shop-tabs', role: 'group', 'aria-label': t('קטגוריות') });
   const affordable = h('input', { type: 'checkbox', id: 'shop-afford', checked: shopOnlyAffordable }) as HTMLInputElement;
@@ -187,21 +187,20 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       .sort((a, b) => (shopCat === 'levels' ? (a.minLevel ?? 0) - (b.minLevel ?? 0) || a.price - b.price : 0));
     grid.replaceChildren(...(list.length ? list.map((p) => h('div', { class: 'shop-item' + (p.owned ? ' owned' : '') + (p.using ? ' using' : '') + (p.locked ? ' locked-item' : '') },
       h('div', { class: 'shop-art' }, p.preview,
-        p.locked ? h('span', { class: 'ribbon lvl' }, '🔒 ', tr`רמה ${p.minLevel}`) : !p.owned && (p.minLevel ?? 0) > 0 ? h('span', { class: 'ribbon lvl-open' }, tr`רמה ${p.minLevel}`) :
-        !p.owned && NEW_ITEMS.has(p.cat) ? h('span', { class: 'ribbon' }, t('חדש')) : !p.owned && POPULAR.has(p.key) ? h('span', { class: 'ribbon hot' }, '🔥 ' + t('פופולרי')) : '',
+        p.locked ? h('span', { class: 'ribbon lvl' }, icon('lock', 12), ' ', tr`רמה ${p.minLevel}`) : !p.owned && (p.minLevel ?? 0) > 0 ? h('span', { class: 'ribbon lvl-open' }, tr`רמה ${p.minLevel}`) :
+        !p.owned && NEW_ITEMS.has(p.cat) ? h('span', { class: 'ribbon' }, t('חדש')) : !p.owned && POPULAR.has(p.key) ? h('span', { class: 'ribbon hot' }, icon('flame', 12), ' ', t('פופולרי')) : '',
         p.owned ? h('span', { class: 'owned-tag' }, '✓ ' + t('שלך')) : ''),
       h('strong', null, p.name),
       p.desc ? h('span', { class: 'muted small' }, p.desc) : '',
       p.owned ? '' : priceTag(p.price, p.base),
       p.locked ? h('span', { class: 'muted small' }, tr`עוד ${Math.max(0, (r.levels?.find((l) => l.n === p.minLevel)?.from ?? 0) - r.lifetime).toLocaleString('en-US')} מטבעות לרמה ${p.minLevel}`) : '',
-      h('div', { class: 'shop-btns' }, p.action, p.try ? h('button', { class: 'btn btn-try', type: 'button', onclick: p.try }, '👁 ', t('נסה')) : ''),
+      h('div', { class: 'shop-btns' }, p.action, p.try ? h('button', { class: 'btn btn-try', type: 'button', onclick: p.try }, icon('eye', 18), ' ', t('נסה')) : ''),
     )) : [h('p', { class: 'muted' }, t('אין פריטים כאן כרגע.'))]));
   };
   CATS.forEach(([c, ic, name]) => {
     if (c !== 'all' && c !== 'levels' && !products.some((p) => p.cat === c)) return;
     if (c === 'levels' && !products.some((p) => (p.minLevel ?? 0) > 0)) return;
-    const b = h('button', { type: 'button', 'aria-pressed': String(c === shopCat), onclick: () => { shopCat = c; draw(); } }, t(name));
-    void ic;
+    const b = h('button', { type: 'button', 'aria-pressed': String(c === shopCat), onclick: () => { shopCat = c; draw(); } }, icon(ic, 16), ' ', t(name));
     b.dataset.cat = c;
     tabs.append(b);
   });
@@ -242,7 +241,7 @@ function levelsCard(r: Rewards): HTMLElement {
       h('b', { class: 'lv-n' }, String(l.n)),
       h('span', { class: 'lv-main' }, h('strong', null, t(l.name)), h('span', { class: 'muted small' }, tr`מ-${fmt(l.from)} מטבעות`)),
       h('span', { class: 'lv-perks small' }, l.perks.length ? l.perks.map((p) => t(p)).join(' · ') : (opens(l.n).length ? '' : '—'),
-        opens(l.n).length ? h('span', { class: 'lv-opens' }, '🔓 ', t('נפתחים בחנות: '), opens(l.n).join(', ')) : ''),
+        opens(l.n).length ? h('span', { class: 'lv-opens' }, icon('unlock', 14), ' ', t('נפתחים בחנות: '), opens(l.n).join(', ')) : ''),
     ))),
     h('p', { class: 'hint' }, t('אחרי רמה 15 מקבלים כוכב על כל 10,000 מטבעות נוספים.')),
   );
