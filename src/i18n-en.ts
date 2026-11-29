@@ -2082,4 +2082,6 @@ export const EN: Record<string, string> = {
   "תשובות טקסט אחרונות": "Latest text answers",
   "רוצה מענה": "Wants a reply",
   "פחות מ-5 תשובות: מוצגים הציונים הגולמיים במקום ממוצע": "Fewer than 5 answers: raw scores shown instead of the average",
+  "העוזר חי יותר: התשובה נכתבת מול העיניים, ניצוצות כשהוא מבצע פעולה, וכפתור שליחה שעף": "A livelier assistant: replies type out before your eyes, sparks when it does something, and a send button that flies",
+  "כפתור העוזר קופץ כשמגיעה הודעה חדשה": "The assistant button bounces when a new message arrives",
 };

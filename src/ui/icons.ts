@@ -27,7 +27,6 @@ const P: Record<string, string> = {
   pause: '<path d="M8 5v14M16 5v14"/>',
   watch: '<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.7-3.5h4.6l.7 3.5M9 17.5l.7 3.5h4.6l.7-3.5M12 10v2.2l1.5 1"/>',
   gift: '<rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20M12 8.5C10 8.5 7.500 8 7.500 6S10 4 12 8.5zM12 8.5c2 0 4.500-.5 4.500-2.500S14 4 12 8.5z"/>',
-  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   share: '<path d="M12 15V3.500M7.500 8L12 3.500 16.500 8"/><path d="M5 12v7.500h14V12"/>',
   flag: '<path d="M5 21V4M5 4.500h12l-2 4 2 4H5"/>',
   block: '<circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/>',
@@ -58,6 +57,8 @@ const P: Record<string, string> = {
   walk: '<circle cx="13" cy="4.500" r="2"/><path d="M13 8.500l-2 4 2.500 2.500-.5 5M11 12.500l-3 1.500M13 8.500l2.500 3.500 2.500.500M13.500 15l3 5"/>',
   hike: '<path d="M3 20l6-11 3.500 6 2-3L21 20z"/><path d="M9 9l1.500 2.500"/>',
   bike: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-8h5l3 8M10 8H8M9.500 16l5-8"/>',
+  send: '<path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
 };
 
