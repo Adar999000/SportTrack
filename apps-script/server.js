@@ -745,6 +745,7 @@ function listUsers() {
     return {
       userId: r[U.id], email: r[U.email], name: r[U.name], role: r[U.role],
       createdAt: r[U.created], lastSeen: r[U.seen], photoId: r[U.photo] || null,
+      testAccount: extraOf(r).testAccount === true,
       weeks: mine.length,
       lastWeek: mine.length ? String(mine[mine.length - 1][W.sunday]) : null,
       weightChange: weighed.length > 1 ? Math.round((Number(weighed[weighed.length - 1][W.weight]) - Number(weighed[0][W.weight])) * 10) / 10 : null,
