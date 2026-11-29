@@ -59,8 +59,6 @@ const P: Record<string, string> = {
   walk: '<circle cx="13" cy="4.500" r="2"/><path d="M13 8.500l-2 4 2.500 2.500-.5 5M11 12.500l-3 1.500M13 8.500l2.500 3.500 2.500.500M13.500 15l3 5"/>',
   hike: '<path d="M3 20l6-11 3.500 6 2-3L21 20z"/><path d="M9 9l1.500 2.500"/>',
   bike: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-8h5l3 8M10 8H8M9.500 16l5-8"/>',
-  send: '<path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/>',
-  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };

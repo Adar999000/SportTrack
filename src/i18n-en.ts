@@ -2151,4 +2151,6 @@ export const EN: Record<string, string> = {
   "עד שתי הודעות קצרות ביום בצ׳אט: תזכורת עדינה, סיכום שבוע או ברוכים השבים": "Up to two short notes a day in the chat: a gentle reminder, a weekly summary or a welcome back",
   "ערב טוב {0}. היום הראשון שלך. סימון אחד מספיק כדי להתחיל.": "Good evening {0}. It's your first day. One mark is enough to get started.",
   "שבוע אחד מאחורינו, {0}: {1} אימונים ו-{2} ימים מלאים. מה היה הכי קל השבוע, ומה הכי קשה?": "One week done, {0}: {1} workouts and {2} full days. What was easiest this week, and what was hardest?",
+  "דף הנחיתה זז: חלקים שמופיעים בגלילה, רקע זוהר, מספרים שעולים וכפתור מבריק": "The landing page moves: sections that appear as you scroll, a glowing background, counting numbers and a shining button",
+  "העוזר שולח הודעות עידוד עדינות בזמנים הנכונים, ואפשר לכבות אותן בהגדרות": "The assistant sends gentle encouragement at the right moments, and you can turn it off in Settings",
 };

@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.16.0 (2026-11-29)
+- Design T35 landing motion (scroll-reveal, hero aurora, parallax, count-ups, CTA shimmer; off under reduced motion). Frontend retention notes (`src/retention.ts`) + "הודעות מהעוזר" switch. Backend: listUsers.testAccount, Supabase listUsers + chat/publicChat port. Specs: growth-100 (growth), pro.md (pm). SERVER_VERSION 6.16.0.
+
 ## 6.15.0 (2026-11-29)
 - Lion expression set (10 moods, derived from the Fluent Emoji lion, MIT) in `public/mascots/faces/lion-*.webp`; the lion now uses the full mood system.
 
