@@ -44,6 +44,9 @@ Each new Hebrew string needs an English entry in `src/i18n-en.ts`, or `node scri
 - backend or chief (optional): a cohort view or weekly retention in the admin analytics would make the first-20 plan measurable. Not required for the launch.
 
 ## Notes for the chief
+- Pro (T36 addendum, `team/specs/growth-100.md` section 7): הצעה בלבד. אין בקוד תשלום או מנוי. לפני ההשקה צריך להחליף את "חינם" בדף הנחיתה ואת התשובה "אין תשלום בכסף" ב-`landing-v2.md` ו-`retention-copy.md`.
+- Pro: 30 ימי Pro למשתמשים קיימים דורשים תאריך תפוגה בשרת. זו בקשה ל-backend.
+- Pro: מחיר המייסדים (100 מנויים משלמים) דורש ספירה מהשרת. בלי ספירה לא מציגים מונה.
 - T36: `landing:view` / `landing:signup-open` counters are only useful once they are sent from the landing code. The beta-metrics spec says they are not sent yet (T41).
 - T36: the day-3 invite prompt (T38) and the day-3 survey (T27) must not land on the same day (T40).
 - T15 FAQ answer 1 ("חינם, אין רכישה בכסף") is true to the code today; confirm with the owner before publishing.
