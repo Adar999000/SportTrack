@@ -335,7 +335,7 @@ export function renderAdmin(root: HTMLElement): void {
     const sorted = [...users].sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
     list.replaceChildren(...sorted.map((u) => {
       const change = u.weightChange;
-      return h('button', { class: 'user-row', onclick: () => navigate(HASH.adminUser(u.userId)) },
+      const row = h('button', { class: 'user-row', onclick: () => navigate(HASH.adminUser(u.userId)) },
         avatar(u.name, u.photoId, 44),
         h('span', { class: 'user-main' },
           h('strong', null, u.name, u.role === 'admin' ? t(' · מנהל') : ''),
@@ -347,6 +347,7 @@ export function renderAdmin(root: HTMLElement): void {
           h('span', { class: 'muted small' }, tr`${u.recentWorkouts} אימונים · ${fmtPct(u.recentMealsPct)}`),
         ),
       );
+      return u.role === 'admin' ? row : h('div', { class: 'user-row-wrap' }, row, testToggle(u));
     }));
   };
 
@@ -409,6 +410,23 @@ export function renderAdmin(root: HTMLElement): void {
   call<{ users: AdminUserRow[] }>('listUsers').then(({ users }) => { usersCache = users; draw(users); })
     .catch((e) => list.replaceChildren(h('p', { class: 'form-error' }, e.message)));
   loadInvites();
+}
+
+/** "Test account" switch: such accounts are left out of the funnel and metrics, like admins. */
+function testToggle(u: AdminUserRow): HTMLElement {
+  const b = h('button', { class: 'chip test-toggle', type: 'button', 'aria-pressed': String(!!u.testAccount), 'aria-label': tr`חשבון בדיקה: ${u.name}` }, t('חשבון בדיקה'));
+  b.addEventListener('click', async () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.disabled = true;
+    try {
+      await call('setTestAccount', { userId: u.userId, on });
+      u.testAccount = on;
+      b.setAttribute('aria-pressed', String(on));
+      toast(on ? tr`${u.name} סומן כחשבון בדיקה ולא נספר במדדים` : tr`${u.name} נספר שוב במדדים`);
+    } catch (e: any) { toast(e.message); }
+    b.disabled = false;
+  });
+  return b;
 }
 
 function tile(label: string, value: string) {

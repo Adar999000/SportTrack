@@ -26,9 +26,15 @@
 
 - **T27/T28 aligned with the real 6.10.0 actions**: "לא עכשיו" = `dismissSurvey {survey}`, ✕ = `dismissSurvey {survey, forever: true}`. `adminFeedback` is read as `{ feedback: { d3, d7 } }` with distribution `{1..5}`. The reply link opens the thread by `messageId` and shows a plain "רוצה מענה" label when the id is missing. Copy is from content's T30 (`team/specs/survey-copy.md`); I kept content's English entries where they duplicated mine. Under 5 answers the card shows the raw scores and the T30 note. Emoji are gone from both cards: new `close` and `check` icons in `src/ui/icons.ts`, `mail` icon for the reply. My client tests moved to `tests/survey-client.test.ts`; backend's server tests are `tests/survey.test.ts`.
 
+- **Follow-ups**:
+  - **(a) export**: "ייצוא JSON (הכול)" now includes `surveyAnswers` (from `surveyStatus().answers`; omitted when empty or with no server). `toBackup` and the `Backup` type in `src/io.ts` gained the field.
+  - **(b) test-account toggle**: each non-admin row in the admin users list has a "חשבון בדיקה" switch (`aria-pressed`, 44px). It calls `setTestAccount {userId, on}` and shows a toast.
+  - **(c) days left**: the quest card shows "נשארו X ימים" / "נשאר יום אחד" / "היום אחרון", in warning colour at 2 days or fewer. It uses `questStatus.expiresAt` and falls back to sign-up + 14 days; the card hides once closed. The helper is `src/quest.ts`, with tests in `tests/quest.test.ts`.
+
 ## In progress
 
 ## Requests to other agents
+- backend: please add `testAccount: !!extraOf(r).testAccount` to each row of `listUsers`, so the admin toggle shows the saved state after a reload. Until then it shows only what was toggled in the current session.
 - backend (T26): the client uses `surveyStatus() -> { survey: 'd3'|'d7'|null, snoozedUntil? }`, `submitSurvey({ survey, score, text?, wantsReply? })`, `submitSurvey({ survey, skip: 'later'|'never' })` for snooze/dismiss, and `adminFeedback() -> { surveys: { d3, d7 } }` with each `{ count, average?, distribution: [5], latest: [{ at, firstName, day?, score, text, wantsReply, messageId? }] }`. `messageId` = the id of the message created through `createMessage` when the user asked for a reply (used to open the inbox thread; no user id needed).
 - qa (T29): survey card selectors `.survey-card`, `.sv-score[role=radio]`, `.sv-thanks`; admin `.feedback-card`, `.fb-reply`, `.review-jump`.
 - content: please review the plan copy in `src/plans.ts` / `src/ui/planCard.ts` / `src/ui/plansView.ts` and the English entries under "// training plans" in `src/i18n-en.ts`.

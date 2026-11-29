@@ -2127,4 +2127,12 @@ export const EN: Record<string, string> = {
   "תשובות טקסט אחרונות": "Latest text answers",
   "רוצה מענה": "Wants a reply",
   "פחות מ-5 תשובות: מוצגים הציונים הגולמיים במקום ממוצע": "Fewer than 5 answers: raw scores shown instead of the average",
+  // test account + quest days left
+  "{0} נספר שוב במדדים": "{0} is counted in the metrics again",
+  "{0} סומן כחשבון בדיקה ולא נספר במדדים": "{0} is marked as a test account and left out of the metrics",
+  "חשבון בדיקה": "Test account",
+  "חשבון בדיקה: {0}": "Test account: {0}",
+  "נשארו {0} ימים": "{0} days left",
+  "נשאר יום אחד": "1 day left",
+  "היום אחרון": "Last day today",
 };

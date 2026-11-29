@@ -2044,3 +2044,10 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 .sv-ok { display: inline-flex; vertical-align: -4px; margin-inline-end: 6px; color: var(--v-ink); }
 .sv-close svg { display: block; }
 .sv-ends { margin: 4px 0 0; }
+
+/* ---- admin: test account toggle ---- */
+.user-row-wrap { display: flex; align-items: center; gap: 6px; }
+.user-row-wrap .user-row { flex: 1; min-width: 0; }
+.test-toggle { flex: none; min-height: 44px; font-size: 0.78rem; padding: 4px 10px; }
+.quest-days { margin: 0 0 4px; font-weight: 600; }
+.quest-days.is-soon { color: var(--warn-ink); }
