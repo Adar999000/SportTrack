@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.2.0';
+const SERVER_VERSION = '6.10.0';
 const DEFAULT_MODEL = 'gpt-4o-mini';
 const TOKEN_DAYS = 60;
 const HASH_ROUNDS = 1000; // legacy hashes (read-only; upgraded on next sign-in)
@@ -60,6 +60,7 @@ function route(req) {
   if (a === 'status') return { ok: true, hasUsers: sheet('Users').getLastRow() > 1, serverVersion: SERVER_VERSION };
   if (a === 'requestReset') return requestReset(req);
   if (a === 'confirmReset') return confirmReset(req);
+  if (a === 'landing') return landingHit(req);
   if (a === 'clientError') { let who = null; try { who = req.token ? auth(req.token) : null; } catch (e) { /* signed out */ } return clientError(req, who); }
 
   const me = auth(req.token);
@@ -119,6 +120,12 @@ function route(req) {
     case 'friends': return { friends: friendsList(me) };
     case 'track': return track(me, req.events);
     case 'adminAnalytics': requireAdmin(me); return adminAnalytics(req.days);
+    case 'adminFunnel': requireAdmin(me); return adminFunnel(req.days);
+    case 'surveyStatus': return surveyStatus(me);
+    case 'submitSurvey': return submitSurvey(me, req);
+    case 'dismissSurvey': return dismissSurvey(me, req);
+    case 'adminFeedback': requireAdmin(me); return adminFeedback();
+    case 'setTestAccount': requireAdmin(me); return setTestAccount(me, req);
     case 'serverUpdate': requireAdmin(me); return Object.assign(selfUpdate(), { serverVersion: SERVER_VERSION });
     case 'stravaStatus': return stravaStatus(me);
     case 'stravaAuthUrl': return { url: stravaAuthUrl(me) };
@@ -1292,20 +1299,24 @@ function leaderboard(period) {
 
 /** First-week quest: four things in the first 14 days pay 100 coins once. Checked from the user's own data. */
 const QUEST_PRIZE = 100;
+/** Cells filled on a day: each meal with any mark or text, plus the sport row with any mark (V, X or "-"). 4 = a full day. */
+function dayDone(d) {
+  return ['breakfast', 'lunch', 'dinner'].filter((k) => d[k] || (d.text && d.text[k])).length + (d.sport && d.sport.status ? 1 : 0);
+}
 function questStatus(me) {
   const uid = me.r[U.id];
   const created = Date.parse(String(me.r[U.created])) || 0;
   const weeks = rows('Weeks').filter((r) => r[W.user] === uid).map((r) => parseJSON(r[W.data], null)).filter(Boolean);
   const days = [].concat.apply([], weeks.map((w) => w.days || []));
-  const done = (d) => ['breakfast', 'lunch', 'dinner'].filter((k) => d[k] || (d.text && d.text[k])).length + (d.sport && d.sport.status ? 1 : 0);
   const steps = {
     meal: days.some((d) => ['breakfast', 'lunch', 'dinner'].some((k) => d[k] === 'V')),
     weight: weeks.some((w) => typeof w.startWeight === 'number'),
     sport: days.some((d) => d.sport && d.sport.status === 'V'),
-    full: days.some((d) => done(d) >= 4),
+    full: days.some((d) => d && dayDone(d) >= 4),
   };
   const paid = ledgerRows().some((l) => l[0] === uid && String(l[3]) === 'quest:firstweek');
-  return { steps: steps, paid: paid, open: !paid && Date.now() - created < 14 * 864e5, prize: QUEST_PRIZE };
+  // claimed = paid (name used by the client, T20); expiresAt = end of the 14-day window
+  return { steps: steps, paid: paid, claimed: paid, open: !paid && Date.now() - created < 14 * 864e5, expiresAt: new Date(created + 14 * 864e5).toISOString(), prize: QUEST_PRIZE };
 }
 function claimQuest(me) {
   return withLock(() => {
@@ -1315,7 +1326,7 @@ function claimQuest(me) {
     if (!Object.keys(q.steps).every((k) => q.steps[k])) throw new Error('עוד לא כל המשימות הושלמו');
     appendRows(ledgerSheet(), [[me.r[U.id], new Date().toISOString(), QUEST_PRIZE, 'quest:firstweek', 'משימות השבוע הראשון']]);
     CacheService.getScriptCache().remove('lb-v1');
-    return Object.assign(q, { paid: true, open: false });
+    return Object.assign(q, { paid: true, claimed: true, open: false });
   });
 }
 
@@ -1541,6 +1552,7 @@ function deleteAccount(me, req) {
     deleteRowsWhere(sheet('Invites'), 4, (v) => v === uid);
     deleteRowsWhere(docsSheet(), D.user, (v) => v === uid);
     deleteRowsWhere(duelChatSheet(), DC.user, (v) => v === uid);
+    deleteRowsWhere(feedbackSheet(), FB.user, (v) => v === uid);
     const ash = analyticsSheet();
     allRows(ash, 4).forEach((r, i) => {
       const us = parseJSON(r[AN.users], []) || [];
@@ -2573,6 +2585,260 @@ function adminAnalytics(days) {
   const events = Object.keys(byEvent).map((e) => ({ event: e, count: byEvent[e].count, users: Object.keys(byEvent[e].users).length, count7: byEvent[e].count7, users7: Object.keys(byEvent[e].users7).length }))
     .sort((a, b) => b.count - a.count);
   return { days: days, daily: daily, dau: daily[daily.length - 1].users, wau: uniq(week), mau: uniq(from), totalUsers: rows('Users').length, events: events };
+}
+
+/**
+ * Anonymous landing counters (T21): one per-day count per event name from a fixed allow-list.
+ * No token, user id, IP, cookie or free text is read or stored; unknown names are ignored.
+ * Apps Script can't see the caller's IP, so the limit is a global cap per event per hour (the client
+ * also sends each name at most once per browser session).
+ */
+const LANDING_EVENTS = ['landing:view', 'landing:cta', 'landing:signup-open'];
+const LANDING_HOURLY_CAP = 2000;
+function landingHit(req) {
+  const e = String(req.event || '');
+  if (LANDING_EVENTS.indexOf(e) < 0) return { ok: true };
+  const cache = CacheService.getScriptCache();
+  const hk = 'land-' + e + '-' + new Date().toISOString().slice(0, 13);
+  const n = Number(cache.get(hk)) || 0;
+  if (n >= LANDING_HOURLY_CAP) return { ok: true }; // flood: drop silently
+  cache.put(hk, String(n + 1), 3700);
+  const day = todayStr();
+  withLock(() => {
+    const sh = analyticsSheet();
+    const last = sh.getLastRow();
+    const from = Math.max(2, last - 400);
+    const recent = last >= 2 ? sh.getRange(from, 1, last - from + 1, 4).getValues().map((r) => r.map(cell)) : [];
+    const i = recent.findIndex((r) => String(r[AN.day]) === day && r[AN.event] === e);
+    if (i >= 0) sh.getRange(from + i, AN.count + 1).setValue((Number(recent[i][AN.count]) || 0) + 1);
+    else appendRows(sh, [[day, e, 1, '[]']]);
+  });
+  return { ok: true };
+}
+
+/** The calendar day (Asia/Jerusalem) of an ISO timestamp. */
+function ilDay(iso) {
+  const t = Date.parse(String(iso));
+  return isNaN(t) ? String(iso).slice(0, 10) : Utilities.formatDate(new Date(t), 'Asia/Jerusalem', 'yyyy-MM-dd');
+}
+
+/** Admin, team and flagged test accounts are left out of every cohort count. */
+function isCohortUser(r) { return r[U.role] !== 'admin' && extraOf(r).testAccount !== true; }
+
+/** Any meal/sport mark on a day (V, X or -). */
+function dayHasMark(d) {
+  return !!d && (['breakfast', 'lunch', 'dinner'].some((k) => d[k] || (d.text && d.text[k])) || !!(d.sport && d.sport.status));
+}
+
+const FUNNEL_TTL = 600;
+/**
+ * Sign-up cohort funnel (spec: team/specs/beta-metrics.md §3). Counts only: no names, emails or ids.
+ * The period selects users who signed up in the last `days` days. Day-3/day-7 rates use an "eligible"
+ * denominator (old enough to have had the chance). Cached 10 minutes per period and day.
+ */
+function adminFunnel(days) {
+  days = [7, 30, 90].indexOf(Number(days)) >= 0 ? Number(days) : Math.max(7, Math.min(90, Number(days) || 30));
+  const today = todayStr();
+  const from = addDaysStr(today, -days);
+  const cache = CacheService.getScriptCache();
+  const key = 'funnel-v1-' + days + '-' + today;
+  const hit = parseJSON(cache.get(key), null);
+  if (hit) return hit;
+
+  const cohort = rows('Users').filter(isCohortUser).map((r) => ({ id: r[U.id], r: r, day: ilDay(r[U.created]), at: Date.parse(String(r[U.created])) || 0 }))
+    .filter((u) => u.day >= from && u.day <= today);
+  const ids = {};
+  cohort.forEach((u) => { ids[u.id] = u; });
+
+  // weeks of the cohort: first mark (earliest week with a mark) and any full day
+  const mark = {}, full = {}, firstAt = {};
+  rows('Weeks').forEach((w) => {
+    const u = ids[w[W.user]];
+    if (!u) return;
+    const data = parseJSON(w[W.data], null);
+    if (!data) return;
+    const dd = Array.isArray(data.days) ? data.days : [];
+    if (dd.some(dayHasMark) || typeof data.startWeight === 'number') {
+      mark[u.id] = true;
+      const t = Number(w[W.updated]) || 0;
+      if (t && (!firstAt[u.id] || t < firstAt[u.id])) firstAt[u.id] = t;
+    }
+    if (dd.some((d) => d && dayDone(d) >= 4)) full[u.id] = true;
+  });
+
+  // activity days per user (Analytics distinct users) + anonymous landing counters + invite:share
+  const active = {}, shared = {};
+  const visitors = { landing: 0, signupOpen: 0 };
+  allRows(analyticsSheet(), 4).forEach((r) => {
+    const d = String(r[AN.day]), e = String(r[AN.event]);
+    if (d >= from && d <= today) {
+      if (e === 'landing:view') visitors.landing += Number(r[AN.count]) || 0;
+      if (e === 'landing:signup-open') visitors.signupOpen += Number(r[AN.count]) || 0;
+    }
+    (parseJSON(r[AN.users], []) || []).forEach((uid) => {
+      if (!ids[uid]) return;
+      (active[uid] || (active[uid] = {}))[d] = true;
+      if (e === 'invite:share') shared[uid] = true;
+    });
+  });
+  const converted = {};
+  rows('Users').forEach((r) => { const by = extraOf(r).invitedBy; if (by && ids[by]) converted[by] = true; });
+
+  const within = (u, a, b) => { for (let d = addDaysStr(u.day, a); d <= addDaysStr(u.day, b); d = addDaysStr(d, 1)) if (active[u.id] && active[u.id][d]) return true; return false; };
+  const c = { signedUp: cohort.length, onboarded: 0, firstMark: 0, firstFullDay: 0, day3Eligible: 0, day3Returned: 0, day7Eligible: 0, day7Returned: 0, invitedAny: 0, invitedConverted: 0 };
+  const byWeek = {};
+  const hours = [];
+  cohort.forEach((u) => {
+    const ret7 = addDaysStr(u.day, 8) <= today && within(u, 7, 9);
+    if ((parseJSON(u.r[U.profile], {}) || {}).completed === true) c.onboarded++;
+    if (mark[u.id]) c.firstMark++;
+    if (full[u.id]) c.firstFullDay++;
+    if (addDaysStr(u.day, 4) <= today) { c.day3Eligible++; if (within(u, 3, 4)) c.day3Returned++; }
+    if (addDaysStr(u.day, 8) <= today) { c.day7Eligible++; if (ret7) c.day7Returned++; }
+    if (shared[u.id] || converted[u.id]) c.invitedAny++;
+    if (converted[u.id]) c.invitedConverted++;
+    if (firstAt[u.id] && u.at) hours.push(Math.max(0, (firstAt[u.id] - u.at) / 36e5));
+    const wk = sundayStr(u.day);
+    const b = byWeek[wk] || (byWeek[wk] = { weekStart: wk, signedUp: 0, firstMark: 0, day7Returned: 0 });
+    b.signedUp++; if (mark[u.id]) b.firstMark++; if (ret7) b.day7Returned++;
+  });
+  hours.sort((a, b) => a - b);
+  const median = !hours.length ? null : hours.length % 2 ? hours[(hours.length - 1) / 2] : (hours[hours.length / 2 - 1] + hours[hours.length / 2]) / 2;
+  const out = {
+    days: days, from: from, to: today, visitors: visitors, cohort: c,
+    weeks: Object.keys(byWeek).sort().slice(-8).map((k) => byWeek[k]),
+    medianHoursToFirstMark: median === null ? null : Math.round(median * 10) / 10,
+  };
+  cache.put(key, JSON.stringify(out), FUNNEL_TTL);
+  return out;
+}
+
+/** Mark an account as a test/team account (left out of the funnel). */
+function setTestAccount(me, req) {
+  const u = findUser((r) => r[U.id] === String(req.userId || ''));
+  if (!u) throw new Error('המשתמש לא נמצא');
+  setExtra(u, { testAccount: !!req.on });
+  const c = CacheService.getScriptCache();
+  [7, 30, 90].forEach((d) => c.remove('funnel-v1-' + d + '-' + todayStr()));
+  audit(me.r[U.id], 'test_account', u.r[U.id] + ' ' + !!req.on);
+  return { ok: true };
+}
+
+// ------------------------------------------------------------------ beta micro-survey (T26, spec team/specs/beta-feedback.md)
+
+const FB = { user: 0, at: 1, survey: 2, score: 3, text: 4, reply: 5 };
+function feedbackSheet() { return lazySheet('Feedback', ['userId', 'at', 'survey', 'score', 'text', 'wantsReply']); }
+const SURVEYS = {
+  d3: { from: 3, to: 9, subject: 'משוב יום 3' },
+  d7: { from: 7, to: 14, subject: 'משוב יום 7' },
+};
+const SURVEY_SNOOZE_DAYS = 2;
+const SURVEY_MAX_SNOOZES = 2;
+
+/** Days since sign-up, by Israel calendar days. */
+function ageDays(r) {
+  const a = ilDay(r[U.created]).split('-').map(Number), b = todayStr().split('-').map(Number);
+  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5);
+}
+
+/** Distinct days the user appears in Analytics (opened the app / used a feature). */
+function activeDays(uid) {
+  const days = {};
+  allRows(analyticsSheet(), 4).forEach((r) => { if ((parseJSON(r[AN.users], []) || []).indexOf(uid) >= 0) days[String(r[AN.day])] = true; });
+  return Object.keys(days).length;
+}
+
+/** Per-user survey state in Users.extra.survey: { d3: { state, snoozes, until, at }, d7: ... }. */
+function surveyState(r) { return extraOf(r).survey || {}; }
+function setSurveyState(me, id, patch) {
+  const all = surveyState(me.r);
+  all[id] = Object.assign({}, all[id] || {}, patch, { at: new Date().toISOString() });
+  setExtra(me, { survey: all });
+}
+
+/** Which survey (if any) to show now: rules of spec 1.2. Also the user's own answers (for their data export). */
+function surveyStatus(me) {
+  const uid = me.r[U.id];
+  const st = surveyState(me.r);
+  const answers = allRows(feedbackSheet(), 6).filter((r) => r[FB.user] === uid)
+    .map((r) => ({ survey: r[FB.survey], at: r[FB.at], score: Number(r[FB.score]), text: String(r[FB.text] || ''), wantsReply: String(r[FB.reply]) === '1' }));
+  const out = { survey: null, snoozedUntil: null, answers: answers };
+  if (me.r[U.role] === 'admin') return out;
+  const age = ageDays(me.r);
+  const closed = (id) => ['answered', 'dismissed', 'closed'].indexOf((st[id] || {}).state) >= 0 || age > SURVEYS[id].to;
+  let pick = null;
+  if (!closed('d3') && age >= SURVEYS.d3.from) pick = 'd3';
+  else if (closed('d3') && !closed('d7') && age >= SURVEYS.d7.from) {
+    // never within 24 h of the previous survey's answer/dismissal
+    const prev = Date.parse((st.d3 || {}).at || '') || 0;
+    if (Date.now() - prev >= 864e5) pick = 'd7';
+  }
+  if (!pick) return out;
+  const until = (st[pick] || {}).until;
+  if (until && Date.parse(until) > Date.now()) return Object.assign(out, { snoozedUntil: until });
+  if (activeDays(uid) < 2) return out; // never really started: covered by the funnel instead
+  return Object.assign(out, { survey: pick });
+}
+
+function submitSurvey(me, req) {
+  const id = String(req.survey || '');
+  if (!SURVEYS[id]) throw new Error('סקר לא מוכר');
+  const score = Number(req.score);
+  if (!(score >= 1 && score <= 5 && Math.round(score) === score)) throw new Error('נא לבחור ציון בין 1 ל-5');
+  const text = String(req.text || '').trim();
+  if (text.length > 500) throw new Error('הטקסט ארוך מדי (עד 500 תווים)');
+  if (ageDays(me.r) < SURVEYS[id].from) throw new Error('הסקר עוד לא פתוח');
+  const wantsReply = !!req.wantsReply && !!text;
+  return withLock(() => {
+    const uid = me.r[U.id];
+    if (allRows(feedbackSheet(), 6).some((r) => r[FB.user] === uid && r[FB.survey] === id)) return { ok: true, duplicate: true };
+    appendRows(feedbackSheet(), [[uid, new Date().toISOString(), id, score, text, wantsReply ? '1' : '']]);
+    setSurveyState(me, id, { state: 'answered' });
+    // No email for an answer. Only a reply request opens a thread in the existing support inbox.
+    if (wantsReply) createMessage(me, SURVEYS[id].subject, text);
+    return { ok: true };
+  });
+}
+
+/** "לא עכשיו" (snooze 2 days; the second snooze closes it) or "לא להציג שוב" (forever: true). */
+function dismissSurvey(me, req) {
+  const id = String(req.survey || '');
+  if (!SURVEYS[id]) throw new Error('סקר לא מוכר');
+  const cur = surveyState(me.r)[id] || {};
+  if (cur.state === 'answered') return { ok: true };
+  if (req.forever) setSurveyState(me, id, { state: 'dismissed' });
+  else {
+    const snoozes = (Number(cur.snoozes) || 0) + 1;
+    if (snoozes >= SURVEY_MAX_SNOOZES) setSurveyState(me, id, { state: 'closed', snoozes: snoozes, until: null });
+    else setSurveyState(me, id, { state: 'snoozed', snoozes: snoozes, until: new Date(Date.now() + SURVEY_SNOOZE_DAYS * 864e5).toISOString() });
+  }
+  return surveyStatus(me);
+}
+
+/** Aggregates for the admin card: counts, average (5+ answers), 1–5 distribution, latest texts (first name only). */
+function adminFeedback() {
+  const users = {};
+  rows('Users').forEach((r) => { users[r[U.id]] = r; });
+  const out = {};
+  const all = allRows(feedbackSheet(), 6);
+  Object.keys(SURVEYS).forEach((id) => {
+    const list = all.filter((r) => r[FB.survey] === id);
+    const scores = list.map((r) => Number(r[FB.score])).filter((n) => n >= 1 && n <= 5);
+    const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    scores.forEach((n) => { distribution[n]++; });
+    const res = { count: scores.length, distribution: distribution };
+    if (scores.length >= 5) res.average = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10;
+    res.latest = list.filter((r) => String(r[FB.text] || '').trim())
+      .sort((a, b) => String(b[FB.at]).localeCompare(String(a[FB.at])))
+      .slice(0, 20)
+      .map((r) => {
+        const u = users[r[FB.user]];
+        return { firstName: u ? String(u[U.name]).trim().split(/\s+/)[0] : '—', day: u ? Math.max(0, Math.round((Date.parse(String(r[FB.at])) - Date.parse(String(u[U.created]))) / 864e5)) : null,
+          score: Number(r[FB.score]), text: String(r[FB.text]), at: String(r[FB.at]), wantsReply: String(r[FB.reply]) === '1' };
+      });
+    out[id] = res;
+  });
+  return { feedback: out };
 }
 
 // ------------------------------------------------------------------ updates (through the loader in Code.gs)

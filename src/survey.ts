@@ -3,11 +3,11 @@
  * (`surveyStatus`) and keeps answered / snoozed / dismissed state per user (`submitSurvey`), so a second
  * device never asks again. Answers given offline wait in a small queue and are sent when back online.
  *
- * Action contract used here (backend T26):
- *   surveyStatus()  -> { survey: 'd3' | 'd7' | null, snoozedUntil?: string | null }
- *   submitSurvey({ survey, score: 1..5, text?, wantsReply? })      answer
- *   submitSurvey({ survey, skip: 'later' | 'never' })               "לא עכשיו" (snooze 2 days) / "לא להציג שוב"
- *   adminFeedback() -> { surveys: { d3: FeedbackAgg, d7: FeedbackAgg } }   (admin only)
+ * Server actions (backend T26, apps-script/server.js):
+ *   surveyStatus()  -> { survey: 'd3' | 'd7' | null, snoozedUntil, answers }   (answers: the user's own, for the export)
+ *   submitSurvey({ survey, score: 1..5, text?, wantsReply? })                  answer (a repeat is ignored)
+ *   dismissSurvey({ survey, forever? })                                        "לא עכשיו" (2-day snooze) / "לא להציג שוב"
+ *   adminFeedback() -> { feedback: { d3: FeedbackAgg, d7: FeedbackAgg } }      (admin only, no ids or emails)
  * A server without these actions answers "unknown action": the card simply stays hidden.
  */
 import { call, hasBackend, NetworkError } from './api';
@@ -18,11 +18,14 @@ export const TEXT_MAX = 500;
 
 export interface SurveyAnswer { survey: SurveyId; score: number; text?: string; wantsReply?: boolean }
 export interface SurveySkip { survey: SurveyId; skip: 'later' | 'never' }
+/** One of the user's own answers, as `surveyStatus` returns it. */
+export interface OwnAnswer { survey: SurveyId; at: string; score: number; text: string; wantsReply: boolean }
 export type SurveyPayload = SurveyAnswer | SurveySkip;
 
-export interface FeedbackItem { at: string; firstName: string; day?: number; score: number; text: string; wantsReply: boolean; messageId?: string }
-export interface FeedbackAgg { count: number; average?: number | null; distribution: number[]; latest: FeedbackItem[] }
-export interface FeedbackResponse { surveys: Partial<Record<SurveyId, FeedbackAgg>> }
+export interface FeedbackItem { at: string; firstName: string; day?: number | null; score: number; text: string; wantsReply: boolean }
+/** `distribution`: score → count ({1: n, …, 5: n}); an array of 5 is accepted too. */
+export interface FeedbackAgg { count: number; average?: number | null; distribution: Record<string, number> | number[]; latest: FeedbackItem[] }
+export interface FeedbackResponse { feedback: Partial<Record<SurveyId, FeedbackAgg>> }
 
 /** The average is shown only from this many answers (spec §1.4). */
 export const MIN_ANSWERS = 5;
@@ -40,12 +43,15 @@ export function buildAnswer(survey: SurveyId, score: number | null, text: string
 export function shownAverage(a: FeedbackAgg): number | null {
   if (a.count < MIN_ANSWERS) return null;
   if (typeof a.average === 'number') return Math.round(a.average * 10) / 10;
-  const n = a.distribution.reduce((s, x) => s + x, 0);
-  return n ? Math.round((a.distribution.reduce((s, x, i) => s + x * (i + 1), 0) / n) * 10) / 10 : null;
+  const d = dist5(a.distribution);
+  const n = d.reduce((s, x) => s + x, 0);
+  return n ? Math.round((d.reduce((s, x, i) => s + x * (i + 1), 0) / n) * 10) / 10 : null;
 }
 
-/** Distribution as 5 counts (score 1..5), whatever length the server sends. */
-export const dist5 = (d: number[] | undefined) => Array.from({ length: 5 }, (_, i) => Number(d?.[i] ?? 0) || 0);
+/** Distribution as 5 counts (score 1..5), from the server's {1..5} object or an array. */
+export function dist5(d: Record<string, number> | number[] | undefined): number[] {
+  return Array.from({ length: 5 }, (_, i) => Number(Array.isArray(d) ? d[i] : d?.[String(i + 1)]) || 0);
+}
 
 // ---------------------------------------------------------------- status (once per app start)
 
@@ -75,9 +81,13 @@ export const closeSurvey = (userId: string) => { status = { userId, survey: null
 const QKEY = 'outbox-survey';
 let flushing = false;
 
+const send = (p: SurveyPayload) => ('skip' in p
+  ? call('dismissSurvey', { survey: p.survey, ...(p.skip === 'never' ? { forever: true } : {}) })
+  : call('submitSurvey', { ...p }));
+
 /** Send now, or keep for later when offline. A server refusal is dropped (e.g. already answered). */
 export async function sendSurvey(p: SurveyPayload): Promise<'sent' | 'queued' | 'dropped'> {
-  try { await call('submitSurvey', { ...p }); return 'sent'; } catch (e) {
+  try { await send(p); return 'sent'; } catch (e) {
     if (!(e instanceof NetworkError)) return 'dropped';
     try {
       const list = (await kvGet<SurveyPayload[]>(QKEY)) ?? [];
@@ -95,12 +105,18 @@ export async function flushSurveyQueue(): Promise<number> {
   try {
     let list = (await kvGet<SurveyPayload[]>(QKEY)) ?? [];
     for (const p of [...list]) {
-      try { await call('submitSurvey', { ...p }); sent++; } catch (e) { if (e instanceof NetworkError) break; }
+      try { await send(p); sent++; } catch (e) { if (e instanceof NetworkError) break; }
       list = list.filter((x) => x !== p);
       await kvSet(QKEY, list);
     }
   } catch { /* storage unavailable */ } finally { flushing = false; }
   return sent;
+}
+
+/** The user's own answers for the data export ([] without a server or the survey actions). */
+export async function ownAnswers(): Promise<OwnAnswer[]> {
+  if (!hasBackend()) return [];
+  try { return (await call<{ answers?: OwnAnswer[] }>('surveyStatus')).answers ?? []; } catch { return []; }
 }
 
 export function initSurveyQueue(): void {
