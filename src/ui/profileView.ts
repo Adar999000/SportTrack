@@ -18,6 +18,7 @@ import { verifyCard } from './verifyCard';
 import { openAssistant } from './floatingChat';
 import { openAccessibility } from './a11yWidget';
 import { getRewards, levelLabel } from '../rewards';
+import { icon } from './icons';
 
 function age(birth?: string): number | null {
   if (!birth) return null;
@@ -304,7 +305,7 @@ export function renderProfile(root: HTMLElement): void {
       h('summary', null, t('חשבון ואבטחה')),
       h('div', { class: 'stack' },
         h('div', { class: 'muted small', dir: 'ltr' }, u.email),
-        h('button', { class: 'btn', onclick: twoFactorSheet }, (currentUser()?.twoFactor ? '🔒 ' + t('אימות דו-שלבי: פעיל') : t('אימות דו-שלבי: כבוי'))),
+        h('button', { class: 'btn', onclick: twoFactorSheet }, (currentUser()?.twoFactor ? [icon('lock', 18), ' ', t('אימות דו-שלבי: פעיל')] : t('אימות דו-שלבי: כבוי'))),
         h('button', { class: 'btn', onclick: changePasswordSheet }, t('שינוי סיסמה')),
         confirmButton(t('התנתקות מכל המכשירים'), t('הקש שוב: כל המכשירים האחרים ינותקו'), async () => {
           try { const r2 = await call<{ token: string }>('logoutAll'); await replaceToken(r2.token); toast(t('כל המכשירים האחרים נותקו')); } catch (e: any) { toast(e.message); }

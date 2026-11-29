@@ -7,6 +7,7 @@ import { h, toast } from './dom';
 import { celebrate } from './celebrate';
 import { HASH } from './router';
 import { track } from '../analytics';
+import { icon } from './icons';
 
 /** Rest-day "do it today anyway" choice, for this visit only. */
 let anywayOn = '';
@@ -51,7 +52,7 @@ export function planCard(): HTMLElement | '' {
 
   let body: (HTMLElement | string)[];
   if (st.state === 'finished') {
-    body = [h('p', { class: 'plan-headline' }, '🎉 ', t('סיימת את כל האימונים בתוכנית!')),
+    body = [h('p', { class: 'plan-headline' }, t('סיימת את כל האימונים בתוכנית!')),
       h('a', { class: 'btn btn-primary plan-btn', href: HASH.plans }, t('לבחור תוכנית חדשה'))];
   } else if (st.state === 'doneToday') {
     body = [h('p', { class: 'plan-headline' }, h('span', { class: 'plan-ok', 'aria-hidden': 'true' }, '✓ '), t('האימון של היום בוצע')),
@@ -69,7 +70,7 @@ export function planCard(): HTMLElement | '' {
       h('p', { class: 'plan-sub muted small' }, tr`האימון של היום · כ-${s.minutes} דק׳`),
       h('ol', { class: 'plan-steps' }, s.steps.map((x) => h('li', null, x))),
       h('div', { class: 'plan-actions' },
-        s.kind === 'run' ? h('a', { class: 'btn btn-primary plan-btn', href: HASH.workout() }, h('span', { 'aria-hidden': 'true' }, '▶ '), t('התחל אימון עם GPS')) : '',
+        s.kind === 'run' ? h('a', { class: 'btn btn-primary plan-btn', href: HASH.workout() }, icon('play', 18), ' ', t('התחל אימון עם GPS')) : '',
         done),
       s.kind === 'run' ? h('p', { class: 'hint' }, t('אחרי הריצה חוזרים לכאן ומסמנים שסיימת.')) : '',
     ];

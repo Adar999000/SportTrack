@@ -99,6 +99,8 @@ async function watchSheet() {
 }
 
 /** "Recorded workouts" card for the Progress screen. */
+const WORKOUT_ICON: Record<string, string> = { run: 'run', walk: 'walk', hike: 'hike', bike: 'bike' };
+
 export function workoutsCard(): HTMLElement {
   const list = listWorkouts();
   const totalKm = list.reduce((s, w) => s + w.distanceM, 0) / 1000;
@@ -106,8 +108,8 @@ export function workoutsCard(): HTMLElement {
     h('div', { class: 'tracker-head' },
       h('h2', { class: 'card-title' }, t('אימונים מתועדים')),
       h('div', { class: 'wo-head-btns' },
-        h('button', { class: 'btn', type: 'button', onclick: watchSheet }, '⌚ ', t('שעון חכם')),
-        h('a', { class: 'btn btn-primary', href: HASH.workout() }, '▶ ', t('אימון חדש'))),
+        h('button', { class: 'btn', type: 'button', onclick: watchSheet }, icon('watch', 18), ' ', t('שעון חכם')),
+        h('a', { class: 'btn btn-primary', href: HASH.workout() }, icon('play', 18), ' ', t('אימון חדש'))),
     ),
     list.length ? h('p', { class: 'muted small' }, tr`${list.length} אימונים · ${totalKm.toFixed(1)} ק"מ בסך הכל`) : h('p', { class: 'hint' }, t('מתחילים אימון, והטלפון מודד מרחק, זמן, קצב ומסלול על המפה.')),
     h('div', { class: 'wo-list' }, list.slice(0, 12).map((w) => {
@@ -176,12 +178,12 @@ function renderRecorder(root: HTMLElement) {
     stats.replaceChildren(statTiles(type, s?.distanceM ?? 0, s?.movingS ?? 0));
     types.replaceChildren(...(Object.keys(WORKOUT_TYPES) as WorkoutType[]).map((k) => h('button', {
       class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(k === type), disabled: !!s,
-      onclick: () => { type = k; draw(); } }, `${WORKOUT_TYPES[k].icon} ${t(WORKOUT_TYPES[k].name)}`)));
+      onclick: () => { type = k; draw(); } }, icon(WORKOUT_ICON[k] ?? 'run', 18), ' ', t(WORKOUT_TYPES[k].name))));
     controls.replaceChildren(...(!s
-      ? [h('button', { class: 'btn btn-primary wo-go', type: 'button', onclick: start }, '▶ ', t('התחל'))]
+      ? [h('button', { class: 'btn btn-primary wo-go', type: 'button', onclick: start }, icon('play', 18), ' ', t('התחל'))]
       : [
-          s.paused ? h('button', { class: 'btn btn-primary', type: 'button', onclick: resume }, '▶ ', t('המשך'))
-            : h('button', { class: 'btn', type: 'button', onclick: pause }, '⏸ ', t('השהה')),
+          s.paused ? h('button', { class: 'btn btn-primary', type: 'button', onclick: resume }, icon('play', 18), ' ', t('המשך'))
+            : h('button', { class: 'btn', type: 'button', onclick: pause }, icon('pause', 18), ' ', t('השהה')),
           confirmButton('■ ' + t('סיים ושמור'), t('הקש שוב לשמירה'), finish, 'btn btn-buy'),
           confirmButton(t('בטל'), t('הקש שוב: האימון לא יישמר'), discard, 'btn btn-danger'),
         ]));
