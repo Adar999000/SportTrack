@@ -181,7 +181,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
             h('button', { class: 'btn btn-lg btn-on-band', type: 'button', onclick: () => go('login') }, t('יש לי חשבון')),
           ),
           h('ul', { class: 'hero-points' },
-            h('li', null, '✓ ', t('חינם')), h('li', null, '✓ ', t('עובד גם בלי אינטרנט')), h('li', null, '✓ ', t('עברית ואנגלית')), h('li', null, '✓ ', t('נגיש'))),
+            h('li', { 'data-only': 'free' }, '✓ ', t('חינם')), h('li', { 'data-only': 'pro', hidden: true }, '✓ ', t('חינם להתחלה')), h('li', null, '✓ ', t('עובד גם בלי אינטרנט')), h('li', null, '✓ ', t('עברית ואנגלית')), h('li', null, '✓ ', t('נגיש'))),
         ),
         h('div', { class: 'hero-visual' },
           h('p', { class: 'mock-label' }, t('דוגמה: כך נראה מסך היום')),
@@ -316,7 +316,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   if (hasBackend()) {
     call<{ config: ProInfo }>('siteConfig').then(({ config }) => {
       if (config?.proEnabled !== true || !page.isConnected) return;
-      page.querySelectorAll<HTMLElement>('.faq-item[data-only]').forEach((el) => { el.hidden = el.dataset.only !== 'pro'; });
+      // FAQ items and hero points tagged 'pro' / 'free' (T56)
+      page.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== 'pro'; });
       const sec = pricingSection(go, config.prices ?? FALLBACK_PRICES);
       page.querySelector('.quote')?.before(sec);
       reveal?.(sec);

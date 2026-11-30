@@ -71,6 +71,11 @@
 
 - **T55 evening-aware Today**: the greeting and "next up" logic moved to `src/today.ts` (tests in `tests/today.test.ts`). From 21:00, an empty morning and noon gives "לסגור את היום: מסמנים מה היה" (never breakfast). Otherwise it suggests the latest missing item (dinner, then sport), then "close the day". The greeting says "לילה טוב" from 21:00, which matches the close-the-day line.
 
+- **Pro cancel**: "ביטול מנוי" on #pro for Paddle subscribers. A second tap confirms and calls `cancelSubscription`; `plan.cancelAt` then shows "בוטל, פעיל עד X" on #pro and in Settings.
+- **T56 (my parts)**:
+  - The hero "✓ חינם" is tagged `data-only="free"`, with a hidden `data-only="pro"` "✓ חינם להתחלה". The release's siteConfig toggle now covers every `[data-only]`, not only FAQ items.
+  - At ≤600px the two floating chips sit in a row under the mock phone, the phone parallax is off, and the phone keeps a 60px gutter on the side of the fixed accessibility button. At 390×844 nothing overlaps the demo tiles, at the top or after scrolling (measured), and there is no horizontal scroll. Screenshot: `team/handoff/t56-landing-390.png`.
+
 ## In progress
 
 ## Requests to other agents

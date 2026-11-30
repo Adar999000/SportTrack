@@ -2360,3 +2360,15 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 /* ---- data location card (T52) ---- */
 .data-list { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
 .data-card .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+
+/* ---- landing at phone width (T56): no floating element over the demo tiles ---- */
+@media (max-width: 600px) {
+  /* the two chips sit in a row under the phone instead of floating over it */
+  .hero-visual { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .hero-visual .mock-label, .hero-visual .phone { flex-basis: 100%; }
+  .hero-visual .float-chip { position: static; animation: none; }
+  /* keep a column free for the fixed accessibility button (inline-start side) */
+  body.is-landing .hero-visual .phone { margin-inline-start: 60px; width: auto; }
+  /* no phone parallax here: it would slide over the chip row */
+  .landing-motion .hero-visual .phone { translate: none; }
+}

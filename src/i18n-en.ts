@@ -2385,4 +2385,6 @@ export const EN: Record<string, string> = {
   "המנוי בוטל": "Subscription cancelled",
   "המנוי בוטל. Pro פעיל עד {0}": "Subscription cancelled. Pro is active until {0}",
   "הקש/י שוב לביטול המנוי": "Tap again to cancel the subscription",
+  // landing hero (T56)
+  "חינם להתחלה": "Free to start",
 };
