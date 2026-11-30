@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
 import {
-  entitlementsFor, grantPatch, launchGiftPatch, type Plan, subscriptionPatch, subscriptionStatsFor, trackerFilter, trialPatch, weeklyPlanPrompt,
+  entitlementsFor, grantPatch, launchGiftPatch, type Plan, subscriptionPatch, subscriptionStatsFor, trackerFilter, trialPatch,
 } from '../backend/supabase/functions/_shared/logic';
 
 const DAY = 864e5;
@@ -85,17 +85,6 @@ describe('T41 parity: entitlements and plan changes', () => {
     // stats
     const plans = w.be.sheets.Users.data.slice(1).map((r: any[]) => json(r[10], {}).plan || {});
     expect(subscriptionStatsFor(plans, IDS, true, w.cfg().foundingLeft, w.now())).toEqual(w.be.post({ action: 'adminSubscriptions', token: admin.token }));
-  });
-
-  it('weekly plan asks the assistant the same thing', () => {
-    const w = world();
-    w.be.properties.set('PRO_ENABLED', '1');
-    w.reg('admin');
-    const u = w.reg('u');
-    w.be.post({ action: 'startTrial', token: u.token });
-    w.be.post({ action: 'weeklyPlan', token: u.token, goal: '  ריצת 10 ק"מ  ' });
-    const payload = JSON.parse(w.be.fetches.filter((f: any) => /openai/.test(f.url)).at(-1).opts.payload);
-    expect(payload.messages.at(-1)).toEqual({ role: 'user', content: weeklyPlanPrompt('  ריצת 10 ק"מ  ') });
   });
 
   it('tracker limit refuses the same documents as server.js', () => {

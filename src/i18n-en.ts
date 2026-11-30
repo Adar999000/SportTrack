@@ -2394,4 +2394,7 @@ export const EN: Record<string, string> = {
   // migration (server message, T62)
   "דף הנחיתה מסודר יותר בטלפון": "A tidier landing page on phones",
   "תשתית: המעבר לשרת שמחזיק קהל גדול מוכן במלואו": "Infrastructure: the move to a server for large audiences is fully ready",
+  // Pro features (server messages, T63)
+  "אפשר לבנות את התוכנית מחדש עד פעמיים בשבוע": "You can rebuild the plan up to twice a week",
+  "לא הצלחנו לבנות תוכנית כרגע. נסו שוב בעוד רגע.": "We couldn't build a plan right now. Please try again in a moment.",
 };
