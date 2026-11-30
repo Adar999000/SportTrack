@@ -2166,4 +2166,9 @@ export const EN: Record<string, string> = {
   "במסלול החינמי אפשר עד 2 מעקבים מותאמים": "The free plan allows up to 2 custom trackers",
   "תשתית: מערכת מנויים מוכנה בשרת (כבויה עד ההשקה, שום דבר לא משתנה בינתיים)": "Infrastructure: a subscription system is ready on the server (off until launch, nothing changes yet)",
   "תיקונים קטנים בתשתית המנויים": "Small fixes in the subscription infrastructure",
+  // account deletion / cancel / mail capacity (server messages, T54, T60)
+  "אין מנוי פעיל לביטול": "There is no active subscription to cancel",
+  "לא הצלחנו לבטל את המנוי כרגע, ולכן החשבון לא נמחק. נסו שוב בעוד כמה דקות.": "We couldn't cancel your subscription right now, so the account was not deleted. Please try again in a few minutes.",
+  "לא הצלחנו לבטל את המנוי כרגע. נסו שוב בעוד כמה דקות.": "We couldn't cancel the subscription right now. Please try again in a few minutes.",
+  "לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.": "We couldn't send the code right now (today's e-mail quota is used up). Please try again in an hour.",
 };
