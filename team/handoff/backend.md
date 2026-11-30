@@ -1,6 +1,19 @@
 # Handoff: backend
 
 ## Done
+### T63 — Pro features on the server (status: review)
+- `weeklyPlan {goal?, regenerate?}` (Pro): own prompt, `response_format: json_object`, 900 tokens; answer cleaned to
+  `{week, habit, days[7] {date, workout, meal, tip}}` (server dates, ≤140 chars, empty workout → "מנוחה").
+  Returns `{plan, cached, regenerationsLeft, reply}` (`reply` = text version, so the current client keeps working).
+  Cached per user per plan week (`Users.extra.weeklyPlan`; Supabase `profiles.weekly_plan`); re-opening never calls the AI;
+  `regenerate: true` up to 2 times a week. Decision: a plan asked for Mon–Sat is for the coming week, on Sunday for this week.
+- `monthlyReport {month?}` (Pro when on): days, full days + %, meals by type (v/x/pct) and overall %, workouts (marked days),
+  recorded workouts count/minutes/km (from the `wo:` docs, Israel dates), weight change + weigh-ins, best full-day streak,
+  top weekday (most workouts, else most full days; 0 = Sunday), previous month + change. Future months fall back to this month.
+- `advancedStats` (Pro when on): 12 weekly points oldest first `{weekStart, mealsPct, workouts, fullDays, weight, minutes, km}`.
+- Tests: `tests/pro-features.test.ts` (behaviour + parity with the Supabase port). Supabase: `_shared/pro.ts`, rules in logic.ts,
+  `openai()` takes JSON/token options, export copies `weeklyPlan`.
+
 ### T62 — Supabase port complete (status: review)
 - Ported in 5 pushed chunks: support messages (+admin inbox), duels/group goals/challenge chat/settling, events (+admin),
   Strava (+ new `strava-callback` function), all admin screens (userSummary + admin chat views, moderation, invites, roles,
@@ -148,6 +161,7 @@
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
+- frontend (T63): render `weeklyPlan.plan` as 7 day cards + habit with a "build again" button (`regenerate`, show `regenerationsLeft`); monthly report screen from `monthlyReport.report`; trend charts from `advancedStats.weeks`.
 - frontend (T54/T60): Settings export should add `call('exportData')`; a "cancel subscription" button (`cancelSubscription`, show `plan.cancelAt`); admin card for `adminSettings.mail` with the 80% warning.
 - frontend (T41): show `user.plan`, a paywall on `need-pro` / `ProRequiredError`, trial + checkout buttons (`checkoutUrl` → open url), lock GPS export when `!plan.features.gpsExport`, show `putDocs.refused`.
 - frontend (T27): include `surveyStatus().answers` in the JSON export (settings → ייצוא JSON) so users get their own answers.

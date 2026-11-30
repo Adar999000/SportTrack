@@ -21,14 +21,14 @@ type Msg = { role: string; content: string; tool_calls?: unknown[]; tool_call_id
 const day = () => new Date().toISOString().slice(0, 10);
 const spendKey = () => 'AI_SPEND_' + new Date().toISOString().slice(0, 7);
 
-function apiKey(): string {
+export function apiKey(): string {
   const k = env('OPENAI_API_KEY');
   if (!k) fail('הבוט עדיין לא הוגדר (חסר מפתח OpenAI)');
   return k;
 }
 
 /** One chat completion, counted against the monthly budget (openai). */
-async function openai(key: string, messages: Msg[], tools: unknown[] | null) {
+export async function openai(key: string, messages: Msg[], tools: unknown[] | null, opts?: { json?: boolean; maxTokens?: number }) {
   const budget = Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(env('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET;
   if ((await getSetting<number>(spendKey(), 0)) >= budget) fail('העוזר הגיע לתקציב החודשי שלו ויחזור בתחילת החודש הבא.');
   const payload: Record<string, unknown> = {
@@ -38,6 +38,8 @@ async function openai(key: string, messages: Msg[], tools: unknown[] | null) {
     temperature: CHAT_TEMPERATURE,
   };
   if (tools && tools.length) payload.tools = tools;
+  if (opts?.json) payload.response_format = { type: 'json_object' };
+  if (opts?.maxTokens) payload.max_tokens = opts.maxTokens;
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
