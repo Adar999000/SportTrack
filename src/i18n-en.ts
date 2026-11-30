@@ -2192,4 +2192,5 @@ export const EN: Record<string, string> = {
   "כל הדמויות והאפקטים בזמן המנוי": "All characters and effects while subscribed",
   "נסו 14 ימים בחינם": "Try 14 days free",
   "תשלום מאובטח דרך Paddle": "Secure payment through Paddle",
+  "צילומי מסך ותמונת שיתוף חדשים, עם האריה והעוזר": "New screenshots and share image, with the lion and the assistant",
 };
