@@ -2329,7 +2329,6 @@ export const EN: Record<string, string> = {
   "קודי אימות במייל: הודעה ברורה כשהמכסה היומית נגמרת": "E-mail codes: a clear message when the daily quota runs out",
   "מחיקת חשבון מבטלת גם מנוי פעיל": "Deleting your account also cancels an active subscription",
   "הכנות אחרונות להשקת פרו: מחירים מהשרת בדף הנחיתה, ביטול מנוי עד סוף התקופה": "Final prep for the Pro launch: server prices on the landing page, cancel keeps Pro until the period ends",
-  "תיקונים קטנים בתשתית המנויים": "Small fixes in the subscription infrastructure",
   // data location (T52)
   "{0} שינויים ממתינים לסנכרון": "{0} changes waiting to sync",
   "איפה הנתונים שלי": "Where my data is",
