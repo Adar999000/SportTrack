@@ -1,4 +1,6 @@
-import { upsell } from './upsell';
+import { HASH } from './router';
+import { aiLimitText } from './upsell';
+import { isPro, proOn } from '../plan';
 import { call } from '../api';
 import { kvGet, kvSet } from '../db';
 import { applyActions, type AgentAction } from '../actions';
@@ -12,7 +14,7 @@ import { track } from '../analytics';
 import { lang, t } from '../i18n';
 import { formatShort } from '../dates';
 
-interface Msg { role: 'user' | 'assistant'; content: string; done?: string[]; undo?: () => void; undone?: boolean }
+interface Msg { role: 'user' | 'assistant'; content: string; done?: string[]; undo?: () => void; undone?: boolean; /** M2: the daily AI limit, with the Pro link */ pro?: boolean }
 export type Scope = 'me' | 'all' | 'user' | 'guest';
 
 const SUGGESTIONS: Record<Scope, string[]> = {
@@ -104,6 +106,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     if (m.undo && !m.undone) {
       b.append(h('button', { class: 'link-btn undo-btn', type: 'button', onclick: () => { m.undo!(); m.undone = true; toast(t('הפעולה בוטלה')); draw(); } }, t('ביטול הפעולה')));
     } else if (m.undone) b.append(h('div', { class: 'muted small' }, t('בוטל')));
+    if (m.pro && proOn() && !isPro()) b.append(h('a', { class: 'link-btn pro-or-link', href: HASH.pro, onclick: () => track('pro:prompt:M2') }, icon('crown', 14), ' ', t('לשדרוג ל-Pro')));
     return b;
   };
   const draw = () => {
@@ -179,8 +182,9 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
       messages.push(msg);
       kvSet(key, messages.slice(-40).map(({ undo: _u, ...rest }) => rest)).catch(() => {});
     } catch (e: any) {
-      messages.push({ role: 'assistant', content: `⚠ ${e.message}` });
-      if (/מגבלת ההודעות היומית|daily limit/i.test(String(e.message))) setTimeout(() => upsell('ai'), 600);
+      // M2 (spec pro.md §4): at the daily limit, the three options inline instead of the error. No popup.
+      const limit = /מגבלת ההודעות היומית|daily limit/i.test(String(e.message)) ? aiLimitText() : null;
+      messages.push(limit ? { role: 'assistant', content: limit, pro: true } : { role: 'assistant', content: `⚠ ${e.message}` });
     }
     send.disabled = false;
     typeNext = true;

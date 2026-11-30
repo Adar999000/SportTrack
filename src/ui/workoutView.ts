@@ -1,7 +1,7 @@
 import { download } from '../io';
 import { gpxFileName, toGpx } from '../gpx';
 import { isPro, proOn } from '../plan';
-import { upsell, proBadge } from './upsell';
+import { lockLine, proBadge } from './upsell';
 import { t, tr } from '../i18n';
 import { formatShort } from '../dates';
 import { confirmButton, h, openSheet, toast } from './dom';
@@ -158,8 +158,9 @@ function renderDetail(root: HTMLElement, w: Workout) {
       splits.length && w.type !== 'bike' ? h('div', null, h('h3', { class: 'section-title' }, t('לפי קילומטר')),
         h('div', { class: 'wo-splits' }, splits.map((s, i) => h('div', { class: 'wo-split' }, h('span', null, tr`ק"מ ${i + 1}`), h('b', null, fmtDuration(s)))))) : '',
       hasBackend() ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openStoryComposer(workoutStory(w)) }, icon('story'), ' ', t('שיתוף כסטורי')) : '',
-      proOn() && w.points.length > 1 ? h('button', { class: 'btn', type: 'button', onclick: () => {
-        if (!isPro()) { upsell('gpx', { hard: true }); return; }
+      proOn() && w.points.length > 1 ? h('button', { class: 'btn', type: 'button', onclick: (ev: Event) => {
+        const btn = ev.currentTarget as HTMLElement;
+        if (!isPro()) { if (!btn.nextElementSibling?.classList.contains('pro-lock')) btn.after(lockLine('M5')); return; }
         download(gpxFileName(w.start), toGpx({ name: w.name || t(ty.name), type: w.type, start: w.start, points: w.points }), 'application/gpx+xml');
         track('workout:gpx');
       } }, icon('download'), ' ', t('ייצוא GPX'), isPro() ? '' : [' ', proBadge()]) : '',

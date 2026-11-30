@@ -31,6 +31,15 @@ function serverStatus(userId: string): { paid: boolean; open: boolean; expiresAt
 }
 const done = (d: Day) => (['breakfast', 'lunch', 'dinner'] as const).filter((k) => d[k] || d.text?.[k]).length + (d.sport.status ? 1 : 0);
 
+/** The first-week quest is over for this user: claimed (server) or past its end date. */
+export function questClosed(): boolean {
+  const u = currentUser();
+  if (!u) return false;
+  const s = status?.userId === u.userId ? status : null;
+  if (s && (s.paid || !s.open)) return true;
+  return questDaysLeft(u.createdAt, s?.expiresAt) < 0;
+}
+
 /** Scroll to the control a quest step needs and focus it, with a short highlight. */
 function focusControl(selector: string): void {
   const el = document.querySelector<HTMLElement>(selector);

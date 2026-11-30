@@ -1,3 +1,4 @@
+import { initNeedPro, monthlyReportTeaser } from './ui/upsell';
 import { initSurveyQueue } from './survey';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
@@ -205,7 +206,7 @@ function render() {
     case 'stats': {
       const a = h('div', { class: 'stack' }), b = h('div', { class: 'stack' });
       renderStats(a); renderHistory(b);
-      main.replaceChildren(progressBento(), workoutsCard(), a, b);
+      main.replaceChildren(monthlyReportTeaser(), progressBento(), workoutsCard(), a, b);
       break;
     }
     case 'settings': renderSettings(main); break;
@@ -401,6 +402,7 @@ async function boot() {
   initPeeks();
   initOutbox();
   initSurveyQueue();
+  initNeedPro();
   initErrorReporting();
   addEventListener('need-verify', () => { if (parseRoute(location.hash).name !== 'profile') setTimeout(() => navigate(HASH.profile), 1200); });
   addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 4), { passive: true });

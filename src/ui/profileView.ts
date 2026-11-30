@@ -1,4 +1,4 @@
-import { isPro, proOn } from '../plan';
+import { isPro, planKind, proOn } from '../plan';
 import { proBadge } from './upsell';
 import { track } from '../analytics';
 import { mascot } from './mascot';
@@ -267,7 +267,7 @@ export function renderProfile(root: HTMLElement): void {
   const go = (hash: string) => () => navigate(hash);
   root.replaceChildren(
     h('section', { class: 'card profile-head' },
-      h('span', { class: 'avatar-wrap' }, avatar(u.name, u.photoId, 72, r?.frame ?? ''), isPro() ? proBadge('on-avatar') : ''),
+      h('span', { class: 'avatar-wrap' }, avatar(u.name, u.photoId, 72, r?.frame ?? ''), isPro() ? proBadge('on-avatar', planKind() === 'gift') : ''),
       h('div', { class: 'profile-id' },
         h('h2', null, u.name),
         r ? h('div', { class: 'muted small' }, tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`) : h('div', { class: 'muted', dir: 'ltr' }, u.email),

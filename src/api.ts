@@ -24,8 +24,8 @@ export interface User {
   profile: UserProfile;
   twoFactor?: boolean;
   emailVerified?: boolean;
-  /** Pro entitlements (T41); missing = Pro is off on this server. */
-  pro?: Entitlements;
+  /** Plan entitlements (T41, `entitlements()` on the server); `enabled: false` = Pro is off. */
+  plan?: Entitlements;
 }
 
 export interface AdminUserRow extends Omit<User, 'profile'> {

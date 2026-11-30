@@ -1,5 +1,5 @@
 import { isPro, proOn } from '../plan';
-import { upsell } from './upsell';
+import { openProPage } from './upsell';
 import { addDays, formatShort, sundayOf, todayISO } from '../dates';
 import { currentUser } from '../session';
 import { BADGES, getRewards, leaderboard, levelLabel, refreshRewards, rewardsError, spend, wearFrame, type Leader, type Rewards } from '../rewards';
@@ -158,7 +158,7 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
           removable ? t('בשימוש · הסר') : using ? '✓ ' + t('בשימוש') : t('הפעל'))
       : proMascot
       ? h('div', { class: 'stack pro-or' }, buyBtn(c.price, () => spend('cosmetic', { kind, id })),
-          h('button', { class: 'link-btn pro-or-link', type: 'button', onclick: () => upsell('mascot', { tap: true }) }, icon('crown', 14), ' ', t('או כל הדמויות ב-Pro')))
+          h('button', { class: 'link-btn pro-or-link', type: 'button', onclick: openProPage }, icon('crown', 14), ' ', t('או כל הדמויות ב-Pro')))
       : buyBtn(c.price, () => spend('cosmetic', { kind, id }));
     products.push({ cat, key: `${kind}:${id}`, name, preview, price: c.price, base: c.base, owned: c.owned, using, action, try: c.owned ? undefined : tryFn, minLevel: c.minLevel, locked: c.locked });
   };
