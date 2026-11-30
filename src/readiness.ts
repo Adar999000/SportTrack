@@ -50,7 +50,7 @@ export function readinessChecks(s: ReadinessInput): Check[] {
   const hookFix = t('ב-Paddle ← Developer tools ← Notifications: כתובת ה-webhook היא כתובת השרת (web app). ודאו ש-PADDLE_API_KEY שייך לאותה סביבה.');
   if (ok) out.push({ id: 'webhook', label: t('Webhook מ-Paddle'), state: 'ok', detail: tr`אומת לאחרונה ${fmtDate(r.webhookLastOkAt!)}` });
   else if (seen) out.push({ id: 'webhook', label: t('Webhook מ-Paddle'), state: 'bad', detail: tr`מגיע (${fmtDate(r.webhookLastSeenAt!)}) אבל עוד לא אומת מול Paddle`, fix: hookFix });
-  else out.push({ id: 'webhook', label: t('Webhook מ-Paddle'), state: r.paddleApiKey ? 'warn' : 'unknown', detail: t('עוד לא הגיע webhook'), fix: r.paddleApiKey ? hookFix : undefined });
+  else { const expect = r.proEnabled || r.paddleApiKey; out.push({ id: 'webhook', label: t('Webhook מ-Paddle'), state: expect ? 'warn' : 'unknown', detail: t('עוד לא הגיע webhook'), fix: expect ? hookFix : undefined }); }
 
   out.push(r.openaiKey
     ? { id: 'openai', label: t('מפתח OpenAI'), state: 'ok', detail: tr`מוגדר · מודל ${r.model}` }

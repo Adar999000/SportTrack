@@ -2442,3 +2442,13 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .rd-ok .rd-state { color: var(--v-ink); }
 .rd-warn .rd-state { color: var(--warn-ink); }
 .rd-fix { font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---- #pro comparison at phone width: feature names readable (QA screens/pro/06) ---- */
+.pro-table { table-layout: fixed; width: 100%; white-space: normal; }
+.pro-table th[scope="row"] { width: 46%; min-width: 0; line-height: 1.35; }
+.pro-table thead th:first-child { width: 46%; }
+.pro-table td { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; font-size: 0.85rem; }
+@media (max-width: 480px) {
+  .pro-table th, .pro-table td { padding: 8px 6px; }
+  .pro-table th[scope="row"] { font-size: 0.85rem; }
+}
