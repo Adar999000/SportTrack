@@ -97,7 +97,9 @@ async function signIn(p, u) {
 const browser = await chromium.launch();
 await seed();
 const vps = [['390', { width: 390, height: 844 }, true], ['1280', { width: 1280, height: 800 }, false]];
-for (const [vpName, vp, mobile] of vps) for (const scheme of ['light', 'dark']) for (const lang of ['he', 'en']) {
+// E2E_QUICK=1: only 390 px light (he + en) for a fast re-check
+for (const [vpName, vp, mobile] of vps.filter(() => true)) for (const scheme of ['light', 'dark']) for (const lang of ['he', 'en']) {
+  if (process.env.E2E_QUICK && (vpName !== '390' || scheme !== 'light')) continue;
   // signed out
   {
     const combo = `${vpName}/${scheme}/${lang}/out`;
