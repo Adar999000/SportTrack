@@ -2377,3 +2377,8 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .menu-group { padding: 10px 6px 6px; }
 .menu-group .menu-list { padding: 0; }
 .menu-group-title { margin: 0 10px 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+
+/* ---- store first-run (T58) ---- */
+.shop-tabs-more { margin-top: -4px; }
+.shop-more-btn { font-weight: 700; }
+.ribbon.pro-ribbon { padding: 0; background: none; box-shadow: none; text-decoration: none; min-height: 24px; display: inline-flex; align-items: center; }

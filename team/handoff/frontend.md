@@ -78,6 +78,11 @@
 
 - **T57 "אני" tab** (`src/ui/profileView.ts`): four labelled groups, each a `section` with an `h2` and `aria-labelledby`: קהילה וחנות (community, store, invite friends), הכלים שלי (training plans, goals, AI assistant, music), עזרה (bug/idea, accessibility, about), הגדרות (settings, admin). When Pro is on, a "התוכנית שלי" row comes first with the plan state (free / trial days / gift / active / cancelled until). Every item is one tap away; DOM order matches the visual order.
 
+- **T58 store first-run** (`src/ui/rewardsView.ts`):
+  - The opening-bonus note shows only when the user has weeks dated before signing up, and is reworded without admin jargon.
+  - Category tabs: הכל / סקינים / שימושי / דמויות plus "עוד" (`aria-expanded`), which reveals the rest. Pressed state works across both rows.
+  - With Pro on, unowned characters and assistant accessories ("auras") show a Pro badge that links to #pro (M6, no popup), plus the "או כל הדמויות/הסטייל ב-Pro" link. Pro users own them all.
+
 ## In progress
 
 ## Requests to other agents

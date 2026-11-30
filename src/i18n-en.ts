@@ -2394,4 +2394,10 @@ export const EN: Record<string, string> = {
   "משמעת פרו · המנוי פעיל": "Mishmaat Pro · active",
   "עזרה": "Help",
   "קהילה וחנות": "Community and store",
+  // store first-run (T58)
+  "השבועות שמילאת לפני ההרשמה נספרים כבונוס פתיחה, עד 500 מטבעות.": "Weeks you filled in before signing up count as an opening bonus, up to 500 coins.",
+  "עוד": "More",
+  "עוד קטגוריות": "More categories",
+  "או כל הסטייל ב-Pro": "Or every style with Pro",
+  "{0}: כלול ב-Pro, לפרטים": "{0}: included in Pro, see details",
 };
