@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
-import { adminAnalyticsFor, adminChatContext, adminErrorsFor, chatSystemPrompt, siteConfigPatch, TOOLS_GUIDE, userSummaryFor, type UserSummary, type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
+import { TEAM_DRIP, TEAM_IMAGE_POSTS, TEAM_WELCOME_POSTS, adminAnalyticsFor, adminChatContext, adminErrorsFor, chatSystemPrompt, siteConfigPatch, TOOLS_GUIDE, userSummaryFor, type UserSummary, type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
 
 const NOW = '2026-12-09T10:00:00Z';
 
@@ -194,5 +194,24 @@ describe('T62: admin screens', () => {
     const port = siteConfigPatch({}, ok);
     expect(gas.config).toMatchObject(port.config);
     expect([gas.ai.budget, gas.verifyPosting]).toEqual([port.aiBudget, port.verifyPosting]);
+  });
+});
+
+describe('T62: team posts', () => {
+  it('seeds the same welcome posts, image series and content calendar as Apps Script', () => {
+    let t = Date.parse('2026-12-01T10:00:00Z');
+    const w = world(() => t);
+    w.be.properties.delete('TEAM_DRIP_N'); // the mock turns the calendar off by default
+    const u = w.reg('u');
+    const texts = () => w.be.sheets.Posts.data.slice(1).filter((r: any[]) => r[1] === 'team').map((r: any[]) => [r[5], json(r[6], {}).image || null]);
+    w.be.post({ action: 'feed', token: u.token });
+    t += 4 * 864e5; w.be.post({ action: 'feed', token: u.token });
+    const expected = [
+      ...TEAM_IMAGE_POSTS.map((x) => [x[1], 'team/' + x[0] + '.webp']),
+      [TEAM_DRIP[0][1], 'team/' + TEAM_DRIP[0][0] + '.webp'],
+      ...TEAM_WELCOME_POSTS.map((x) => [x, null]),
+      [TEAM_DRIP[1][1], 'team/' + TEAM_DRIP[1][0] + '.webp'],
+    ];
+    expect(texts()).toEqual(expected);
   });
 });
