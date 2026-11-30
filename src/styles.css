@@ -1980,6 +1980,9 @@ a.btn-primary.plan-btn { color: var(--accent-ink); }
 .pass-box .input { flex: 1; padding-inline-end: 72px; }
 .pass-eye { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); min-height: 44px; min-width: 60px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font-weight: 600; text-decoration: underline; }
 .pass-eye:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the password field is always LTR, so reserve the side where the show/hide button sits (it follows the page direction) */
+html[dir="rtl"] .pass-box .input { padding-left: 76px; }
+html[dir="ltr"] .pass-box .input { padding-right: 76px; }
 [dir="ltr"] .pass-box .input { padding-inline-end: 72px; }
 .invite-toggle { min-height: 44px; padding-inline: 0; }
 .input[aria-invalid="true"] { border-color: var(--x-ink); }

@@ -22,3 +22,7 @@ No horizontal overflow, no page errors and no unnamed controls on any screen/vie
 ## Still to do
 - Lighthouse for the signed-in app shell (Today/feed/settings): the automated run through a logged-in Chrome hung in this sandbox; needs another approach (Lighthouse user-flow API).
 - (done) Pro e2e: `tests/e2e/pro.e2e.mjs`, 7 tests with `PRO_ENABLED=1` (run.mjs starts the mock with `MOCK_PRO=1` for this file): free plan limits, API refuses the 3rd tracker (`PRO:`), upgrade line in the UI, AI-limit message with upgrade link, #pro page, trial start, limits lifted, trial can't restart. Paddle checkout/cancel not covered (no sandbox keys).
+
+## T59 additions
+6. **Fixed: Pro reminder cards vanished on re-render** (`src/ui/upsell.ts`). A proactive card (gift ends in 7 days / tomorrow, trial day 12/14, monthly report teaser) was logged as "shown" when it was created; any later re-render of Today (sync, survey state) then found "already shown this week", returned the small status line instead, and the card was gone for good. Found by `tests/e2e/timeline.e2e.mjs` (day 23 and 29). Fix: remember cards already on screen in this session (`shownThisSession`), release on dismiss.
+7. **Fixed: sign-up/login password field, the typed characters ran under the "הצגה" (show) button** in Hebrew (the input is LTR, the button sits at the start edge of the RTL page). Seen in `team/screens/04-signup-consent-error.jpg`. `src/styles.css`: padding on the side of the button.

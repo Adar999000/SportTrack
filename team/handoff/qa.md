@@ -25,3 +25,9 @@
 ## Notes for the chief
 - No app bugs found in T4 flows.
 - Test notes: the first registered user is the admin with two-step sign-in (the suite reads the code from `/__mails`); admin is exempt from email verification. A single tap on a week-grid cell is delayed ~300 ms (tap vs double-tap), so tests wait before reading the mark.
+
+## T59 done
+- `tests/e2e/timeline.e2e.mjs`: one existing user through mock-clock days 0, 3 (+snooze to day 5), 7, 12, 14, 15, 22, 23, 29, 31: survey windows, quest expiry (claim refused at 14), launch-gift 30 days and its reminders in the UI (client clock set to the same day), gift end. New mock helpers: `GET /__advance?days=N`, `GET /__prop?name=&value=`.
+- `npm run screens`: 20 screenshots at 390x844 in `team/screens/` (README lists them); on demand, not CI.
+- 2 bugs found and fixed (see qa-bugs.md items 6, 7).
+- Still open: stats target-size at 390px EN (item 5).

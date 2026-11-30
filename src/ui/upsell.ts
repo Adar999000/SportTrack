@@ -67,12 +67,16 @@ async function startTrialNow(): Promise<boolean> {
 
 // ---------------------------------------------------------------- proactive cards (M1, M4, M8, gift reminders)
 
+/** Cards already put on screen in this app session: a re-render of Today must not lose them (showing is logged on creation, which would make `mayShowProactive` refuse the second render). */
+const shownThisSession = new Set<string>();
+const mayShow = (log: ReturnType<typeof loadPromptLog>, key: string) => shownThisSession.has(key) || mayShowProactive(log, key);
+
 function proactiveCard(moment: Moment, key: string, title: string, body: (HTMLElement | string)[], primary: HTMLElement): HTMLElement {
   const u = currentUser()!;
-  savePromptLog(u.userId, noteShown(loadPromptLog(u.userId), key));
+  if (!shownThisSession.has(key)) { shownThisSession.add(key); savePromptLog(u.userId, noteShown(loadPromptLog(u.userId), key)); }
   track('pro:prompt:' + moment);
   const card = h('section', { class: 'card pro-card', 'aria-labelledby': 'pro-card-h' });
-  const dismiss = () => { savePromptLog(u.userId, noteDismissed(loadPromptLog(u.userId))); track('pro:prompt-dismiss'); card.remove(); };
+  const dismiss = () => { shownThisSession.delete(key); savePromptLog(u.userId, noteDismissed(loadPromptLog(u.userId))); track('pro:prompt-dismiss'); card.remove(); };
   card.append(
     h('div', { class: 'row-between' },
       h('h2', { class: 'card-title', id: 'pro-card-h' }, icon('crown', 18), ' ', title),
@@ -91,7 +95,7 @@ function todayProactive(): HTMLElement | '' {
   const kind = planKind(e);
   const left = daysLeft(e);
   const end = e.until ? formatShort(String(e.until).slice(0, 10)) : '';
-  const may = (key: string) => mayShowProactive(log, key);
+  const may = (key: string) => mayShow(log, key);
 
   // M8: trial day 12 (2 days left) and day 14 (last day)
   if (kind === 'trial' && left !== null) {
@@ -151,7 +155,7 @@ export function monthlyReportTeaser(): HTMLElement | '' {
   const u = currentUser();
   if (!u || !proOn() || isPro() || allWeeks().length < 4) return '';
   const key = 'M4:' + todayISO().slice(0, 7);
-  if (!mayShowProactive(loadPromptLog(u.userId), key)) return '';
+  if (!mayShow(loadPromptLog(u.userId), key)) return '';
   const go = h('a', { class: 'btn btn-primary', href: HASH.pro }, t('לפרטים'));
   return proactiveCard('M4', key, t('הדוח החודשי שלכם מוכן: מתנה בפרו'), [
     h('div', { class: 'pro-report-preview', 'aria-hidden': 'true' }, ...[0, 1, 2].map(() => h('span'))),
