@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.24.0 (2026-11-30)
+- Frontend T56: free/pro hero claims via data-only, 390px layout without overlap. QA: Pro e2e (7 tests, 36 total). Backend T62: Supabase port complete (admin, events, Strava callback, team posts), migratePhotos admin action, runbook go-live checklist. SERVER_VERSION 6.24.0.
+
 ## 6.23.0 (2026-11-30)
 - Frontend: 2-tap Pro cancel with cancelAt state. QA T43 bug bash fixes (a11y, i18n) and landing Lighthouse 97/100/100. Backend T62 chunks 2–3: Supabase duels, events, Strava (all user-facing actions ported).
 

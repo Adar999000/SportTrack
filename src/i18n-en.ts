@@ -2391,4 +2391,7 @@ export const EN: Record<string, string> = {
   "דף הנחיתה מהיר ונגיש יותר": "A faster, more accessible landing page",
   // landing hero (T56)
   "חינם להתחלה": "Free to start",
+  // migration (server message, T62)
+  "דף הנחיתה מסודר יותר בטלפון": "A tidier landing page on phones",
+  "תשתית: המעבר לשרת שמחזיק קהל גדול מוכן במלואו": "Infrastructure: the move to a server for large audiences is fully ready",
 };
