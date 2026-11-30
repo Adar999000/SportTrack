@@ -6,7 +6,7 @@ import { canStartTrial, daysLeft, DEFAULTS, entitlements, isPro, planKind, price
 import { isUnknownAction } from '../survey';
 import { formatShort } from '../dates';
 import { track } from '../analytics';
-import { h, toast } from './dom';
+import { confirmButton, h, toast } from './dom';
 import { icon } from './icons';
 import { HASH } from './router';
 import { proBadge } from './upsell';
@@ -99,8 +99,23 @@ async function checkout(btn: HTMLButtonElement) {
   } catch (e: any) { toast(isUnknownAction(e) ? t('Pro עוד לא זמין. נסו שוב בקרוב.') : e.message); btn.disabled = false; }
 }
 
+function cancelButton(redraw: () => void): HTMLElement {
+  const b = confirmButton(t('ביטול מנוי'), t('הקש/י שוב לביטול המנוי'), async () => {
+    b.disabled = true;
+    try {
+      const r = await call<{ plan: Entitlements }>('cancelSubscription');
+      const u = currentUser();
+      if (u) await setUser({ ...u, plan: r.plan });
+      track('pro:cancel');
+      toast(r.plan.cancelAt ? tr`המנוי בוטל. Pro פעיל עד ${formatShort(String(r.plan.cancelAt).slice(0, 10))}` : t('המנוי בוטל'));
+      redraw();
+    } catch (err: any) { toast(isUnknownAction(err) ? t('Pro עוד לא זמין. נסו שוב בקרוב.') : err.message); b.disabled = false; }
+  }, 'btn btn-danger pro-cancel');
+  return h('div', { class: 'stack' }, b, h('p', { class: 'hint' }, t('Pro נשאר פעיל עד סוף התקופה ששולמה. בלי חיוב נוסף.')));
+}
+
 /** The current plan: trial / gift days, paid status, and how to cancel. */
-function stateCard(): HTMLElement | '' {
+function stateCard(redraw: () => void): HTMLElement | '' {
   const e = entitlements();
   const kind = planKind(e);
   if (!proOn(e) || kind === 'free') return '';
@@ -111,9 +126,14 @@ function stateCard(): HTMLElement | '' {
   else if (kind === 'gift') lines.push(h('p', null, tr`Pro במתנה עד ${end}.`, ' ', t('אחרי זה כל מה שיצרתם נשאר שלכם.')));
   else {
     if (e.status === 'past_due') lines.push(h('p', { class: 'form-error' }, t('התשלום לא עבר'), '. ', t('אפשר לעדכן את אמצעי התשלום בכל עת.')));
-    lines.push(h('p', null, e.until ? tr`המנוי פעיל עד ${end}, ומתחדש אוטומטית.` : t('המנוי פעיל')));
+    if (e.cancelAt) {
+      lines.push(h('p', { class: 'pro-canceled' }, tr`בוטל, פעיל עד ${formatShort(String(e.cancelAt).slice(0, 10))}`, '. ', t('אחר כך חוזרים לחינם, ומה שיצרתם נשאר שלכם.')));
+    } else {
+      lines.push(h('p', null, e.until ? tr`המנוי פעיל עד ${end}, ומתחדש אוטומטית.` : t('המנוי פעיל')));
+      // cancel in the same place as subscribe: two taps, no loops (spec pro.md §5)
+      if (e.source === 'paddle') lines.push(cancelButton(redraw));
+    }
     if (e.manageUrl && /^https:\/\//.test(e.manageUrl)) lines.push(h('a', { class: 'btn', href: e.manageUrl, target: '_blank', rel: 'noopener' }, t('ניהול המנוי והחשבוניות')));
-    else if (e.source === 'paddle') lines.push(h('p', { class: 'hint' }, t('ביטול המנוי יתווסף כאן לפני ההשקה. עד אז אפשר לבטל דרך "פנייה למנהל" במסך "אני".')));
   }
   return h('section', { class: 'card stack pro-state', 'aria-labelledby': 'pro-state-h' },
     h('h2', { class: 'card-title', id: 'pro-state-h' }, proBadge('', kind === 'gift'), ' ',
@@ -156,7 +176,7 @@ export function renderPro(main: HTMLElement): void {
     main.replaceChildren(
       h('h1', { class: 'page-title' }, icon('crown', 26), ' ', t('משמעת פרו')),
       h('p', { class: 'muted' }, t('הליבה נשארת חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים.')),
-      stateCard(),
+      stateCard(draw),
       h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, t('מה כלול ב-Pro')), matrix()),
       kind === 'pro' && isPro() ? '' : buy,
       faq(),

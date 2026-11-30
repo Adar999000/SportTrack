@@ -2377,4 +2377,12 @@ export const EN: Record<string, string> = {
 
   "תקנון ומדיניות פרטיות מעודכנים לקראת מנויים": "Terms and privacy policy updated ahead of subscriptions",
   "תיקוני תרגום ובדיקות נוספות": "Translation fixes and more tests",
+  // 2-tap cancel
+  "Pro נשאר פעיל עד סוף התקופה ששולמה. בלי חיוב נוסף.": "Pro stays active until the end of the paid period. No further charge.",
+  "אחר כך חוזרים לחינם, ומה שיצרתם נשאר שלכם.": "After that you're back on free, and what you created stays yours.",
+  "בוטל, פעיל עד {0}": "Cancelled, active until {0}",
+  "ביטול מנוי": "Cancel subscription",
+  "המנוי בוטל": "Subscription cancelled",
+  "המנוי בוטל. Pro פעיל עד {0}": "Subscription cancelled. Pro is active until {0}",
+  "הקש/י שוב לביטול המנוי": "Tap again to cancel the subscription",
 };

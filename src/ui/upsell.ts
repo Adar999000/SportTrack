@@ -167,7 +167,7 @@ export function proSettingsRow(): HTMLElement | '' {
   if (!proOn(e)) return '';
   const kind = planKind(e);
   const left = daysLeft(e);
-  const state = kind === 'pro' ? t('המנוי פעיל') : kind === 'trial' ? t('ניסיון Pro: נשארו {days} ימים', { days: left ?? 0 })
+  const state = kind === 'pro' ? (e.cancelAt ? tr`בוטל, פעיל עד ${formatShort(String(e.cancelAt).slice(0, 10))}` : t('המנוי פעיל')) : kind === 'trial' ? t('ניסיון Pro: נשארו {days} ימים', { days: left ?? 0 })
     : kind === 'gift' ? tr`Pro במתנה: נשארו ${left ?? 0} ימים` : t('התוכנית החינמית');
   return h('section', { class: 'card pro-settings' },
     h('h2', { class: 'card-title' }, icon('crown', 18), ' ', t('משמעת פרו')),
