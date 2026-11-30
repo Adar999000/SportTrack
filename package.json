@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "build:artifact": "vite build --mode artifact && node scripts/build-artifact.mjs",
     "e2e": "node tests/e2e/run.mjs --trace off",
-    "screens": "node tests/e2e/run.mjs --screens"
+    "screens": "node tests/e2e/run.mjs --screens",
+    "screens:pro": "node tests/e2e/run.mjs --screens-pro"
   },
   "dependencies": {
     "@types/leaflet": "^1.9.12",
