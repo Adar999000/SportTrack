@@ -63,6 +63,7 @@ function route(req) {
   if (a === 'requestReset') return requestReset(req);
   if (a === 'confirmReset') return confirmReset(req);
   if (a === 'landing') return landingHit(req);
+  if (a === 'paddleWebhook' || (!a && req.event_type && req.data)) return paddleWebhook(req);
   if (a === 'clientError') { let who = null; try { who = req.token ? auth(req.token) : null; } catch (e) { /* signed out */ } return clientError(req, who); }
 
   const me = auth(req.token);
@@ -123,6 +124,12 @@ function route(req) {
     case 'track': return track(me, req.events);
     case 'adminAnalytics': requireAdmin(me); return adminAnalytics(req.days);
     case 'adminFunnel': requireAdmin(me); return adminFunnel(req.days);
+    case 'plan': return { plan: entitlements(me) };
+    case 'startTrial': return startTrial(me);
+    case 'checkoutUrl': return checkoutUrl(me, req);
+    case 'weeklyPlan': return weeklyPlan(me, req);
+    case 'adminGrantPro': requireAdmin(me); return adminGrantPro(me, req);
+    case 'adminSubscriptions': requireAdmin(me); return subscriptionStats();
     case 'surveyStatus': return surveyStatus(me);
     case 'submitSurvey': return submitSurvey(me, req);
     case 'dismissSurvey': return dismissSurvey(me, req);
@@ -307,6 +314,7 @@ function publicUser(u) {
     profile: parseJSON(u.r[U.profile], {}),
     twoFactor: twoFactorOn(u.r),
     emailVerified: emailVerified(u.r),
+    plan: entitlements(u),
   };
 }
 
@@ -1498,6 +1506,7 @@ function adminSettings() {
     backups: listBackups().slice(0, 5),
     mail: mailStatus(),
     verifyPosting: verifyRequired(),
+    subscriptions: subscriptionStats(),
   };
 }
 
@@ -1664,7 +1673,7 @@ function userContext(userRow, weeks, detailWeeks) {
 function chat(me, req) {
   const key = props().getProperty('OPENAI_API_KEY');
   if (!key) throw new Error('הבוט עדיין לא הוגדר (חסר מפתח OpenAI)');
-  const limit = (Number(props().getProperty('CHAT_DAILY_LIMIT')) || 20) + (function () {
+  const limit = chatBaseLimit(me) + (function () {
     try { return perksFor(rewardsFor(me.r).level.n).chatBonus; } catch (e) { return 0; }
   })();
   const globalLimit = Number(props().getProperty('CHAT_GLOBAL_DAILY_LIMIT')) || 150;
@@ -1898,6 +1907,11 @@ function putDocs(me, docs) {
     const sh = docsSheet();
     const all = allRows(sh, 4);
     const uid = me.r[U.id];
+    // Free plan (when subscriptions are on): at most FREE_TRACKERS custom trackers. Existing ones keep syncing.
+    const maxTrackers = entitlements(me).limits.trackers;
+    const liveDefs = {};
+    all.forEach((r) => { if (r[D.user] === uid && /^t:[^:]+:def$/.test(String(r[D.id])) && r[D.json]) liveDefs[String(r[D.id])] = true; });
+    const refused = [];
     const index = {};
     let count = 0;
     all.forEach((r, i) => { if (r[D.user] === uid) { index[String(r[D.id])] = i; count++; } });
@@ -1909,6 +1923,10 @@ function putDocs(me, docs) {
       const json = d.data === null || d.data === undefined ? '' : JSON.stringify(d.data);
       if (json.length > DOC_MAX) return;
       const at = Number(d.updatedAt) || Date.now();
+      if (maxTrackers !== null && /^t:[^:]+:def$/.test(id) && json && !liveDefs[id]) {
+        if (Object.keys(liveDefs).length >= maxTrackers) { refused.push(id); return; }
+        liveDefs[id] = true;
+      }
       const i = index[id];
       if (i === undefined) {
         if (count + appends.length >= DOCS_PER_USER) return;
@@ -1917,10 +1935,11 @@ function putDocs(me, docs) {
       } else if (Number(all[i][D.updated]) < at) {
         sh.getRange(i + 2, 3, 1, 2).setValues([[at, json]]);
         accepted++;
+        if (!json) delete liveDefs[id]; // a deleted tracker frees its place
       }
     });
     appendRows(sh, appends);
-    return { accepted: accepted };
+    return refused.length ? { accepted: accepted, refused: refused, reason: 'PRO: במסלול החינמי אפשר עד 2 מעקבים מותאמים' } : { accepted: accepted };
   });
 }
 
@@ -2731,6 +2750,232 @@ function setTestAccount(me, req) {
   [7, 30, 90].forEach((d) => c.remove('funnel-v1-' + d + '-' + todayStr()));
   audit(me.r[U.id], 'test_account', u.r[U.id] + ' ' + !!req.on);
   return { ok: true };
+}
+
+// ------------------------------------------------------------------ subscriptions (T41): free / pro via Paddle Billing
+
+/**
+ * Everything is off until the owner sets the Script property PRO_ENABLED = '1'. Until then every user keeps
+ * today's limits and nothing about plans is shown or enforced.
+ * Config (Script properties only, never in code): PRO_ENABLED, PADDLE_API_KEY, PADDLE_ENV (sandbox|live),
+ * PADDLE_PRICE_MONTHLY, PADDLE_PRICE_YEARLY, PADDLE_PRICE_FOUNDING; optional CHAT_FREE_LIMIT, CHAT_PRO_LIMIT.
+ * Users.extra.plan = { tier: 'free'|'pro', until, source: 'trial'|'paddle'|'admin'|'launch', trialUsed,
+ *                      subscriptionId, status, priceId, launchGranted, updatedAt }.
+ */
+const TRIAL_DAYS = 14;
+const LAUNCH_GIFT_DAYS = 30;
+const PAST_DUE_GRACE_DAYS = 3;
+const FOUNDING_SEATS = 100;
+const FREE_TRACKERS = 2;
+const PLAN_PRICES_ILS = { monthly: 19.9, yearly: 149, founding: 9.9 }; // shown and used for MRR; the charge itself is Paddle's price
+const SUB = { at: 0, user: 1, event: 2, status: 3, plan: 4, until: 5, source: 6, ref: 7 };
+function subscriptionsSheet() { return lazySheet('Subscriptions', ['at', 'userId', 'event', 'status', 'plan', 'until', 'source', 'ref']); }
+function subLog(uid, event, plan, ref) {
+  try { appendRows(subscriptionsSheet(), [[new Date().toISOString(), uid, event, plan.status || '', plan.priceKind || '', plan.until || '', plan.source || '', String(ref || '').slice(0, 120)]]); } catch (e) { /* log only */ }
+}
+
+function proEnabled() { return props().getProperty('PRO_ENABLED') === '1'; }
+
+/** When subscriptions were switched on (set on first use); accounts created before it get the launch gift. */
+function proLaunch() {
+  let t = props().getProperty('PRO_LAUNCH');
+  if (!t) { t = new Date().toISOString(); props().setProperty('PRO_LAUNCH', t); }
+  return t;
+}
+
+function planOf(r) { return extraOf(r).plan || {}; }
+function setPlan(u, patch) { const plan = Object.assign({}, planOf(u.r), patch, { updatedAt: new Date().toISOString() }); setExtra(u, { plan: plan }); return plan; }
+function isPro(plan) { return plan.tier === 'pro' && !!plan.until && Date.parse(plan.until) > Date.now(); }
+function addDaysIso(fromIso, days) { return new Date(Math.max(Date.now(), Date.parse(fromIso || '') || 0) + days * 864e5).toISOString(); }
+
+/** Existing users get 30 days of Pro once, the first time they're seen after subscriptions are switched on. */
+function grantLaunchGift(u) {
+  const plan = planOf(u.r);
+  if (plan.launchGranted || String(u.r[U.created]) >= proLaunch()) return plan;
+  const until = new Date(Date.parse(proLaunch()) + LAUNCH_GIFT_DAYS * 864e5).toISOString();
+  const better = !isPro(plan) || Date.parse(plan.until) < Date.parse(until);
+  const next = setPlan(u, better ? { tier: 'pro', until: until, source: 'launch', launchGranted: true } : { launchGranted: true });
+  if (better) subLog(u.r[U.id], 'launch_gift', next, '');
+  return next;
+}
+
+/** What this user may use. Returned in login/me (`user.plan`) and by the `plan` action. */
+function entitlements(u) {
+  if (!proEnabled()) {
+    return { enabled: false, tier: 'pro', pro: true, until: null, source: null, trialAvailable: false,
+      limits: { chatDaily: Number(props().getProperty('CHAT_DAILY_LIMIT')) || 20, trackers: null }, features: { weeklyPlan: true, gpsExport: true } };
+  }
+  const plan = grantLaunchGift(u);
+  const pro = isPro(plan) || u.r[U.role] === 'admin';
+  return {
+    enabled: true, tier: pro ? 'pro' : 'free', pro: pro, until: isPro(plan) ? plan.until : null, source: isPro(plan) ? plan.source : null,
+    status: plan.status || null, trialAvailable: !plan.trialUsed && !isPro(plan),
+    limits: { chatDaily: chatLimitFor(pro), trackers: pro ? null : FREE_TRACKERS },
+    features: { weeklyPlan: pro, gpsExport: pro },
+    prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft() > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: foundingLeft(), currency: 'ILS' },
+  };
+}
+function chatLimitFor(pro) { return pro ? (Number(props().getProperty('CHAT_PRO_LIMIT')) || 60) : (Number(props().getProperty('CHAT_FREE_LIMIT')) || 5); }
+function chatBaseLimit(me) { return entitlements(me).limits.chatDaily; }
+
+/** Pro-only features answer "PRO: ..." (the client shows the upgrade offer). */
+function requirePro(me) {
+  if (!entitlements(me).pro) throw new Error('PRO: התכונה הזאת זמינה במסלול Pro');
+}
+
+function startTrial(me) {
+  if (!proEnabled()) throw new Error('המסלולים עוד לא פתוחים');
+  return withLock(() => {
+    const u = findUser((r) => r[U.id] === me.r[U.id]);
+    const plan = planOf(u.r);
+    if (plan.trialUsed) throw new Error('תקופת הניסיון כבר נוצלה');
+    if (isPro(plan)) throw new Error('כבר יש לך Pro');
+    const next = setPlan(u, { tier: 'pro', until: addDaysIso('', TRIAL_DAYS), source: 'trial', trialUsed: true, status: 'trialing' });
+    subLog(u.r[U.id], 'trial_started', next, '');
+    audit(u.r[U.id], 'trial_started', '');
+    return { plan: entitlements(u) };
+  });
+}
+
+// ----- Paddle API (server-side only; the key never leaves Script properties)
+
+function paddleBase() { return props().getProperty('PADDLE_ENV') === 'live' ? 'https://api.paddle.com' : 'https://sandbox-api.paddle.com'; }
+function paddle(method, path, body) {
+  const key = props().getProperty('PADDLE_API_KEY');
+  if (!key) throw new Error('התשלומים עוד לא הוגדרו');
+  const opts = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + key }, contentType: 'application/json' };
+  if (body) opts.payload = JSON.stringify(body);
+  const res = UrlFetchApp.fetch(paddleBase() + path, opts);
+  const out = parseJSON(res.getContentText(), {}) || {};
+  return { code: res.getResponseCode(), data: out.data || null, error: out.error || null };
+}
+
+function priceIds() {
+  return { monthly: props().getProperty('PADDLE_PRICE_MONTHLY') || '', yearly: props().getProperty('PADDLE_PRICE_YEARLY') || '', founding: props().getProperty('PADDLE_PRICE_FOUNDING') || '' };
+}
+function priceKind(priceId) { const p = priceIds(); return Object.keys(p).filter((k) => p[k] && p[k] === priceId)[0] || ''; }
+
+/** Founding seats left: the first FOUNDING_SEATS people who ever activated the founding price. */
+function foundingLeft() {
+  const seen = {};
+  allRows(subscriptionsSheet(), 8).forEach((r) => { if (r[SUB.plan] === 'founding' && r[SUB.event] === 'activated') seen[r[SUB.user]] = true; });
+  return Math.max(0, FOUNDING_SEATS - Object.keys(seen).length);
+}
+
+/** A Paddle checkout link for this user (a draft transaction whose custom_data carries the user id). */
+function checkoutUrl(me, req) {
+  if (!proEnabled()) throw new Error('המסלולים עוד לא פתוחים');
+  const kind = ['monthly', 'yearly', 'founding'].indexOf(req.plan) >= 0 ? req.plan : 'monthly';
+  if (kind === 'founding' && foundingLeft() <= 0) throw new Error('המקומות במחיר המייסדים נגמרו');
+  const priceId = priceIds()[kind];
+  if (!priceId) throw new Error('התשלומים עוד לא הוגדרו');
+  dailyCount('checkout-' + me.r[U.id], 20, 'יותר מדי ניסיונות תשלום היום. נסו שוב מחר.');
+  const r = paddle('post', '/transactions', { items: [{ price_id: priceId, quantity: 1 }], custom_data: { userId: me.r[U.id] }, collection_mode: 'automatic' });
+  const url = r.data && r.data.checkout && r.data.checkout.url;
+  if (r.code >= 300 || !url) throw new Error('לא הצלחנו לפתוח את דף התשלום. נסו שוב בעוד רגע.');
+  audit(me.r[U.id], 'checkout_open', kind);
+  return { url: url, plan: kind };
+}
+
+/**
+ * Paddle webhook. Apps Script can't read headers, so the signature can't be checked: the body is used only
+ * for the object id. The real state is fetched from the Paddle API with our key, and only that is trusted.
+ * Idempotent: applying the same fetched state twice changes nothing and logs nothing.
+ */
+function paddleWebhook(req) {
+  const cache = CacheService.getScriptCache();
+  const hk = 'paddle-hook-' + new Date().toISOString().slice(0, 13);
+  const n = Number(cache.get(hk)) || 0;
+  if (n >= 600) return { ok: false };
+  cache.put(hk, String(n + 1), 3700);
+  const type = String(req.event_type || '');
+  const id = String((req.data && req.data.id) || req.id || '');
+  if (!/^(sub|txn)_[a-z0-9]{10,40}$/.test(id)) return { ok: false };
+  let subId = id;
+  if (id.indexOf('txn_') === 0) {
+    const t = paddle('get', '/transactions/' + id);
+    if (t.code !== 200 || !t.data || !t.data.subscription_id) return { ok: false };
+    subId = t.data.subscription_id;
+  }
+  const s = paddle('get', '/subscriptions/' + subId);
+  if (s.code !== 200 || !s.data) return { ok: false };
+  return withLock(() => applySubscription(s.data, type));
+}
+
+/** Apply a subscription object fetched from Paddle to its owner (custom_data.userId). */
+function applySubscription(sub, type) {
+  const uid = String((sub.custom_data && sub.custom_data.userId) || '');
+  const u = uid && findUser((r) => r[U.id] === uid);
+  if (!u) return { ok: false };
+  const plan = planOf(u.r);
+  const item = (sub.items || [])[0] || {};
+  const priceId = (item.price && item.price.id) || item.price_id || '';
+  const kind = priceKind(priceId);
+  if (!kind) return { ok: false }; // not one of our prices
+  const status = String(sub.status || '');
+  const periodEnd = sub.current_billing_period && sub.current_billing_period.ends_at;
+  let until = plan.until || null;
+  let tier = 'pro';
+  if (status === 'active' || status === 'trialing') until = periodEnd || until;
+  else if (status === 'past_due') until = periodEnd ? new Date(Date.parse(periodEnd) + PAST_DUE_GRACE_DAYS * 864e5).toISOString() : until;
+  else if (status === 'canceled' || status === 'paused') {
+    // access ends when Paddle says it ended (or now); a running trial/gift that lasts longer is kept
+    const ended = sub.canceled_at || sub.paused_at || new Date().toISOString();
+    if (plan.source === 'paddle' && plan.subscriptionId === sub.id) { until = ended; tier = Date.parse(ended) > Date.now() ? 'pro' : 'free'; }
+    else return { ok: true, unchanged: true };
+  } else return { ok: true, unchanged: true };
+  const next = { tier: tier, until: until, source: 'paddle', subscriptionId: sub.id, status: status, priceId: priceId, priceKind: kind };
+  const same = ['tier', 'until', 'source', 'subscriptionId', 'status', 'priceId'].every((k) => String(plan[k] || '') === String(next[k] || ''));
+  if (same) return { ok: true, unchanged: true };
+  const saved = setPlan(u, next);
+  const event = status === 'canceled' ? 'canceled' : status === 'past_due' ? 'past_due' : plan.subscriptionId === sub.id && plan.status === status ? 'updated' : 'activated';
+  subLog(uid, event, Object.assign({}, saved, { priceKind: kind }), sub.id + ' ' + type);
+  CacheService.getScriptCache().remove('lb-v1');
+  return { ok: true };
+}
+
+/** Admin: give (or with days = 0, end) Pro by hand. */
+function adminGrantPro(me, req) {
+  const days = Math.round(Number(req.days));
+  if (!(days >= 0 && days <= 3650)) throw new Error('מספר ימים לא תקין (0 עד 3650)');
+  return withLock(() => {
+    const u = findUser((r) => r[U.id] === String(req.userId || ''));
+    if (!u) throw new Error('המשתמש לא נמצא');
+    const cur = planOf(u.r);
+    const next = days === 0 ? setPlan(u, { tier: 'free', until: new Date().toISOString(), source: 'admin' })
+      : setPlan(u, { tier: 'pro', until: addDaysIso(isPro(cur) ? cur.until : '', days), source: 'admin' });
+    subLog(u.r[U.id], days === 0 ? 'admin_revoke' : 'admin_grant', next, me.r[U.id] + ' ' + days + 'd');
+    audit(me.r[U.id], 'grant_pro', u.r[U.id] + ' ' + days);
+    return { ok: true, until: next.until, tier: isPro(next) ? 'pro' : 'free' };
+  });
+}
+
+/** Counts and MRR for the admin overview (no names). */
+function subscriptionStats() {
+  const out = { enabled: proEnabled(), pro: 0, paying: 0, trial: 0, launch: 0, admin: 0, pastDue: 0, byPlan: { monthly: 0, yearly: 0, founding: 0 }, mrr: 0, currency: 'ILS', foundingLeft: foundingLeft() };
+  rows('Users').forEach((r) => {
+    const p = planOf(r);
+    if (!isPro(p)) return;
+    out.pro++;
+    if (p.source === 'paddle' && ['active', 'past_due'].indexOf(p.status) >= 0) {
+      out.paying++;
+      if (p.status === 'past_due') out.pastDue++;
+      const k = p.priceKind || priceKind(p.priceId);
+      if (out.byPlan[k] !== undefined) out.byPlan[k]++;
+      out.mrr += k === 'yearly' ? PLAN_PRICES_ILS.yearly / 12 : PLAN_PRICES_ILS[k] || 0;
+    } else if (p.source === 'trial') out.trial++;
+    else if (p.source === 'launch') out.launch++;
+    else if (p.source === 'admin') out.admin++;
+  });
+  out.mrr = Math.round(out.mrr * 100) / 100;
+  return out;
+}
+
+/** A simple weekly workout + habits plan from the assistant (Pro). Counts as one assistant message. */
+function weeklyPlan(me, req) {
+  requirePro(me);
+  const goal = String(req.goal || '').trim().slice(0, 200);
+  return chat(me, { messages: [{ role: 'user', content: 'בנה לי תוכנית שבועית פשוטה לשבוע הבא (ראשון עד שבת): אימונים לפי הימים, רעיון לארוחה בריאה ביום, והרגל אחד לשבוע. התאם לנתונים שלי' + (goal ? ' ולמטרה: ' + goal : '') + '. רשימה קצרה, בלי הקדמות.' }] });
 }
 
 // ------------------------------------------------------------------ beta micro-survey (T26, spec team/specs/beta-feedback.md)
