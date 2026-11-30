@@ -14,6 +14,8 @@ import * as auth from '../_shared/auth.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
 import * as duels from '../_shared/duels.ts';
+import * as events from '../_shared/events.ts';
+import * as strava from '../_shared/strava.ts';
 import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
@@ -83,6 +85,14 @@ const PRIVATE: Record<string, Private> = {
   leaveDuel: duels.leaveDuel,
   duelChat: duels.duelChat,
   duelSay: duels.duelSay,
+  events: (me) => events.listEvents(me),
+  suggestEvent: events.suggestEvent,
+  adminEvents: (me) => events.adminEvents(me),
+  setEventStatus: events.setEventStatus,
+  stravaStatus: (me) => strava.stravaStatus(me),
+  stravaAuthUrl: (me) => strava.stravaAuthUrl(me),
+  stravaImport: strava.stravaImport,
+  stravaDisconnect: (me) => strava.stravaDisconnect(me),
   contactAdmin: support.contactAdmin,
   myMessages: (me) => support.myMessages(me),
   unreadCount: (me) => support.unreadCount(me),
@@ -159,15 +169,11 @@ const PRIVATE: Record<string, Private> = {
  * uses one shows a message instead of breaking. Port them area by area (docs/SCALING.md step 3).
  */
 export const NOT_PORTED = [
-  // TODO events: events, suggestEvent, adminEvents, setEventStatus
-  'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
   // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
   'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
   'auditLog', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
-  // TODO Strava OAuth (callback becomes its own function `strava-callback`)
-  'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',
   // Apps Script only, no Supabase equivalent: backupNow (Supabase backups), serverUpdate (deploys via CLI)
   'backupNow', 'serverUpdate',
 ];

@@ -1199,3 +1199,42 @@ export function planDuel(req: Record<string, any>, today = todayStr()) {
   const start = req.startToday === false ? addDaysStr(today, 1) : today;
   return { metric, title, start, end: addDaysStr(start, days - 1) };
 }
+
+// ------------------------------------------------------------------ competitions & events (T62)
+
+export interface EventIn { id: string; title: string; date: string; location: string; type: string; url: string; details: string; status: string; by: string | null }
+export const eventOutFor = (r: EventIn, uid = '') =>
+  ({ id: r.id, title: r.title, date: String(r.date), location: r.location, type: r.type, url: r.url, details: r.details, status: r.status, mine: !!uid && r.by === uid });
+
+/** What a user sees (listEvents): approved upcoming events and their own pending suggestions, by date. */
+export function listEventsFor(rows: EventIn[], uid: string, today = todayStr()) {
+  return rows.filter((r) => (r.status === 'approved' && String(r.date) >= today) || (r.by === uid && r.status === 'pending'))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map((r) => eventOutFor(r, uid));
+}
+
+/** Validate a suggestion (suggestEvent); admins' events are approved at once. */
+export function planEvent(req: Record<string, any>, isAdmin: boolean, today = todayStr()) {
+  const title = String(req.title || '').trim().slice(0, 120);
+  const date = String(req.date || '');
+  const url = String(req.url || '').trim();
+  if (!title) throw new Error('נא לכתוב שם לתחרות');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) throw new Error('נא לבחור תאריך עתידי');
+  if (url && !/^https:\/\/[^\s]{3,300}$/.test(url)) throw new Error('הקישור צריך להתחיל ב-https://');
+  return {
+    title, date, location: String(req.location || '').trim().slice(0, 120), type: EVENT_TYPES.indexOf(req.type) >= 0 ? String(req.type) : 'other',
+    url, details: String(req.details || '').trim().slice(0, 1000), status: isAdmin ? 'approved' : 'pending',
+  };
+}
+
+// ------------------------------------------------------------------ Strava (T62)
+
+export const STRAVA_TYPES: Record<string, string> = { Run: 'run', TrailRun: 'run', VirtualRun: 'run', Walk: 'walk', Hike: 'hike', Ride: 'bike', VirtualRide: 'bike', EBikeRide: 'bike', GravelRide: 'bike', MountainBikeRide: 'bike' };
+
+/** Recent activities as the app stores them (stravaImport). */
+export function stravaActivities(list: any[]) {
+  return (Array.isArray(list) ? list : []).filter((a) => STRAVA_TYPES[a.sport_type || a.type]).map((a) => ({
+    id: 's' + a.id, type: STRAVA_TYPES[a.sport_type || a.type], name: String(a.name || '').slice(0, 80), start: Date.parse(a.start_date),
+    durationS: Number(a.moving_time) || 0, distanceM: Math.round(Number(a.distance) || 0), polyline: (a.map && a.map.summary_polyline) || '',
+  }));
+}

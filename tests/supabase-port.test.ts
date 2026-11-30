@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
-import { type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
+import { type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
 
 const NOW = '2026-12-09T10:00:00Z';
 
@@ -100,5 +100,40 @@ describe('T62: duels', () => {
     }
     const g = w.be.post({ action: 'createDuel', token: a.token, metric: 'healthy', team: true, target: 30, days: 40, startToday: false }).duel;
     expect(planDuel({ metric: 'healthy', team: true, target: 30, days: 40, startToday: false }, '2026-12-09')).toEqual({ metric: 'team:healthy:30', title: g.title, start: g.start, end: g.end });
+  });
+});
+
+describe('T62: events and Strava', () => {
+  it('lists and validates events like Apps Script', () => {
+    const w = world();
+    const u = w.reg('u');
+    const ev = (t: string, p: object) => w.be.post({ action: 'suggestEvent', token: t, ...p });
+    ev(w.admin.token, { title: 'מרתון', date: '2027-01-10', type: 'run', url: 'https://x.example/m' });
+    ev(u.token, { title: 'טריאתלון', date: '2026-12-20', type: 'triathlon', location: 'אילת' });
+    ev(w.reg('v').token, { title: 'של מישהו אחר', date: '2026-12-25' });
+    const rows: EventIn[] = w.be.sheets.Events.data.slice(1).map((r: any[]) => ({ id: r[0], title: r[1], date: String(r[2]), location: r[3], type: r[4], url: r[5], details: r[6], status: r[7], by: r[8] }));
+    expect(listEventsFor(rows, u.user.userId, '2026-12-09')).toEqual(w.be.post({ action: 'events', token: u.token }).events);
+    for (const req of [{ title: '' }, { title: 'x', date: '2020-01-01' }, { title: 'x', date: '2026-12-30', url: 'http://no' }]) {
+      const gasErr = ev(u.token, req).error;
+      expect(() => planEvent(req, false, '2026-12-09')).toThrow(gasErr);
+    }
+    expect(planEvent({ title: ' x ', date: '2026-12-30', type: 'bogus' }, true, '2026-12-09')).toMatchObject({ title: 'x', type: 'other', status: 'approved' });
+  });
+
+  it('maps Strava activities exactly like stravaImport', () => {
+    const w = world();
+    const u = w.reg('u');
+    // connect through the mock's OAuth stub, then import (the mock returns a run and a yoga session)
+    w.be.properties.set('STRAVA_CLIENT_ID', 'id'); w.be.properties.set('STRAVA_CLIENT_SECRET', 'secret');
+    const url = w.be.post({ action: 'stravaAuthUrl', token: u.token }).url;
+    const state = decodeURIComponent(/state=([^&]+)/.exec(url)![1]);
+    w.be.get({ state, code: 'abc' });
+    const gas = w.be.post({ action: 'stravaImport', token: u.token }).activities;
+    const raw = [
+      { id: 11, name: 'ריצת בוקר', sport_type: 'Run', start_date: '2026-11-20T05:00:00Z', moving_time: 1800, distance: 5012.3, map: { summary_polyline: '_p~iF~ps|U_ulLnnqC' } },
+      { id: 12, name: 'יוגה', sport_type: 'Yoga', start_date: '2026-11-21T05:00:00Z', moving_time: 1200, distance: 0, map: {} },
+    ];
+    expect(stravaActivities(raw)).toEqual(gas);
+    expect(gas).toHaveLength(1);
   });
 });
