@@ -32,7 +32,8 @@ describe('launch readiness (client)', () => {
     expect(byId(readinessChecks(input()), 'webhook').state).toBe('ok');
     expect(byId(readinessChecks(input({ webhookLastOkAt: null })), 'webhook').state).toBe('bad');
     expect(byId(readinessChecks(input({ webhookLastOkAt: null, webhookLastSeenAt: null })), 'webhook').state).toBe('warn');
-    expect(byId(readinessChecks(input({ webhookLastOkAt: null, webhookLastSeenAt: null, paddleApiKey: false })), 'webhook').state).toBe('unknown');
+    expect(byId(readinessChecks(input({ webhookLastOkAt: null, webhookLastSeenAt: null, paddleApiKey: false })), 'webhook').state).toBe('warn'); // Pro on
+    expect(byId(readinessChecks(input({ webhookLastOkAt: null, webhookLastSeenAt: null, paddleApiKey: false, proEnabled: false })), 'webhook').state).toBe('unknown');
   });
 
   it('warnings: sandbox, budget near the cap, launch mode off; an old backup is red', () => {

@@ -124,6 +124,10 @@
   - New "Webhook מ-Paddle" row: verified = green; arrived but never verified = red, with the fix (webhook URL and key environment); none yet = warning when a key is set.
   - My tests moved to `tests/readiness-client.test.ts`; backend's are `tests/readiness.test.ts`.
 
+- **T68 follow-up + #pro table**:
+  - The webhook row now also warns when Pro is on and no webhook has ever arrived (it used to warn only when a Paddle key was set).
+  - The #pro comparison table uses a fixed layout: the feature column takes 46%, and cells wrap with a smaller font at phone width. At 390px, feature names take 1–3 lines (was 4–5) with no horizontal scroll (QA screens/pro/06).
+
 ## In progress
 
 ## Requests to other agents
