@@ -2487,7 +2487,6 @@ export const EN: Record<string, string> = {
   "צפו במסך Pro": "Viewed the Pro page",
   "רגע": "Moment",
   "תזכורות ניסיון ומתנה": "Trial and gift reminders",
-  "מוכנות להשקה: מכסת העוזר לפי התקציב, מצב השקה בלי אימות מייל ל-48 שעות": "Launch readiness: assistant cap follows the budget, launch mode without e-mail verification for 48 hours",
   // launch mode (T67)
   "בימים הראשונים אפשר לפרסם גם בלי אימות מייל. נבקש לאמת בהמשך.": "In your first days you can post without verifying your email. We'll ask you to verify later.",
   "חשבונות ב-{0} השעות הראשונות מפרסמים בלי אימות מייל ולא מקבלים מייל אימות, כדי לחסוך מיילים ביום ההשקה. קודי כניסה ואיפוס נשלחים כרגיל.": "Accounts in their first {0} hours can post without verifying their email and get no verification mail, to save mail on launch day. Sign-in and reset codes are sent as usual.",
