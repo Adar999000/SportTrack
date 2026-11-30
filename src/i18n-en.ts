@@ -2301,4 +2301,5 @@ export const EN: Record<string, string> = {
   "תשלום מאובטח דרך Paddle": "Secure payment through Paddle",
   "תשלום של {0} לחודש, מתחדש כל חודש עד ביטול.": "{0} a month, renews every month until cancelled.",
   "תשלום של {0} לשנה, מתחדש כל שנה עד ביטול.": "{0} a year, renews every year until cancelled.",
+  "תיקונים קטנים בתשתית המנויים": "Small fixes in the subscription infrastructure",
 };

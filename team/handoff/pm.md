@@ -8,15 +8,20 @@
 
 - T40: `team/specs/pro.md` (Pro matrix refined, entitlement contract, grandfathering, conversion moments M1–M8, KPIs, payments/legal items, launch checklist); backlog T40–T50 added. Docs only.
 
+- Launch audit: `team/specs/launch-audit.md` (walked the app as a new user in the mock at 390×844; 14 findings ranked by "would a stranger pay ₪19.90"); top 10 as T51–T60 in the backlog. Docs only.
+
 ## In progress
 - Nothing.
 
 ## Requests to other agents
-- frontend: T43, T45, T46 (Pro), T27, T28 (survey), T20 (client events, use `questStatus`), T23 (Funnel card), plus T8–T12, T14.
-- backend: T41, T42, T44, T47 (Pro), T26 (survey server), T21 (anonymous landing counters), T22 (`adminFunnel`), T13.
-- qa: T48, T29, T24, T17.
+- content: T53 (data-safety wording).
+- frontend: T52, T55, T56, T57, T58 (launch audit), T43, T45, T46 (Pro), T27, T28 (survey), T20 (client events, use `questStatus`), T23 (Funnel card), plus T8–T12, T14.
+- backend: T54, T60 (launch audit), T41, T42, T44, T47 (Pro), T26 (survey server), T21 (anonymous landing counters), T22 (`adminFunnel`), T13.
+- qa: T51, T59 (launch audit), T48, T29, T24, T17.
 
 ## Notes for the chief
+- Launch audit headline: a stranger cannot pay yet (no price, no Pro page, no checkout; T41–T50 are all todo) and the landing FAQ at `landingView.ts:236` still says "אין מנוי ואין תשלום". Settings tells signed-in users their data is stored "only on this device", which is wrong. Both need fixing before Pro goes live (T56, T52).
+- Not walked: Pro page (absent), day-3 survey live (needs 3-day-old account; T59), Progress tab, real e-mail codes, GPS. Official team posts show "1–3 min ago" in the mock; please check real timestamps in production (A13).
 - T40 collisions I resolved by default (spec §1): (1) existing users currently have 20 AI messages/day, so "free = 5/day" would take something away; I made accounts created before launch `legacy` and keep 20/day, trackers and items forever, with the 30 days of Pro as an extra gift; new accounts get 5. (2) Free users with more than 2 trackers keep them. (3) Founding price counts the first 100 paid subscribers, not trials.
 - Blockers outside code: payment provider/merchant account, tax invoices, and legal review of terms, cancellation and refund wording (spec §7). Nothing should be chargeable before those exist; T44 is flag-gated.
 - `CHAT_GLOBAL_DAILY_LIMIT` is 150/day for everybody today; Pro at 60/day per user needs it per tier or higher, and the AI cost per message must be checked against the ₪19.90 / ₪9.90 prices.

@@ -78,6 +78,16 @@ describe('launch gift and trial', () => {
     expect(w.log().filter((r: any[]) => r[2] === 'launch_gift')).toHaveLength(1);
   });
 
+  it('an existing user who asks for a trial first gets the launch gift and keeps the trial', () => {
+    const w = world({ enabled: false });
+    const old = w.reg('old');
+    w.at(1); w.enable();
+    expect(w.be.post({ action: 'startTrial', token: old.token }).error).toMatch(/כבר יש לך Pro/);
+    expect(w.plan(old.token)).toMatchObject({ pro: true, source: 'launch', trialAvailable: false });
+    w.at(32);
+    expect(w.plan(old.token)).toMatchObject({ pro: false, trialAvailable: true });
+  });
+
   it('a trial is 14 days and only once', () => {
     const w = world();
     const u = w.reg('u');

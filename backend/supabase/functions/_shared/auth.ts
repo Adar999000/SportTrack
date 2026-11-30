@@ -10,16 +10,17 @@
  */
 import {
   admin, adminEmails, anon, audit, bump, checkCode, clearCounter, dailyCount, dropCode, fail, getCode, getSetting, loadProfile, type Me, must, peekCounter,
-  type Profile, publicUser, putCode, type Req, savePhoto, sendMail, twoFactorOn,
+  type Profile, putCode, type Req, savePhoto, sendMail, twoFactorOn,
 } from './ctx.ts';
 import {
   checkLegacyPassword, cleanProfile, LOCK_MINUTES, LOGIN_MAX_FAILS, maskEmail, normEmail, parseJSON, passwordProblem, RESET_MAX_TRIES,
   RESET_MINUTES, sixDigits, validEmail,
 } from './logic.ts';
+import { userWithPlan } from './billing.ts';
 
 interface Session { access_token: string; refresh_token: string }
 
-const out = (s: Session, p: Profile) => ({ token: s.access_token, refresh: s.refresh_token, user: publicUser(p) });
+const out = async (s: Session, p: Profile) => ({ token: s.access_token, refresh: s.refresh_token, user: await userWithPlan(p) });
 
 async function signIn(email: string, password: string): Promise<Session | null> {
   const { data, error } = await anon().auth.signInWithPassword({ email, password });
@@ -208,7 +209,7 @@ export async function setTwoFactor(me: Me, req: Req) {
   if (!(await passwordSession(me.p.email, String(req.password || '')))) fail('הסיסמה שגויה');
   must(await admin().from('profiles').update({ two_factor: !!req.enabled }).eq('id', me.id), 'profile');
   await audit(me.id, req.enabled ? '2fa_on' : '2fa_off', '');
-  return { user: publicUser({ ...me.p, two_factor: !!req.enabled }) };
+  return { user: await userWithPlan({ ...me.p, two_factor: !!req.enabled }) };
 }
 
 // ------------------------------------------------------------------ email verification
@@ -234,7 +235,7 @@ export async function verifyEmail(me: Me, req: Req) {
   if (!(await checkCode(rec!, String(req.code || ''), 6))) fail('הקוד לא נכון');
   must(await admin().from('profiles').update({ email_verified: true }).eq('id', me.id), 'profile');
   await audit(me.id, 'email_verified', '');
-  return { user: publicUser({ ...me.p, email_verified: true }) };
+  return { user: await userWithPlan({ ...me.p, email_verified: true }) };
 }
 
 // ------------------------------------------------------------------ profile
@@ -246,7 +247,7 @@ export async function updateProfile(me: Me, req: Req) {
   if (req.photo !== undefined) patch.photo_path = (await savePhoto(req.photo || null, me.id + '/profile-' + crypto.randomUUID().slice(0, 8) + '.jpg', me.p.photo_path)) || null;
   // The caller's own client: RLS + column grants allow exactly these columns on their own row.
   if (Object.keys(patch).length) must(await me.db.from('profiles').update(patch).eq('id', me.id), 'profile');
-  return { user: publicUser((await loadProfile(admin(), me.id))!) };
+  return { user: await userWithPlan((await loadProfile(admin(), me.id))!) };
 }
 
 /** Permanently delete the caller's account and all their data (password required). */
