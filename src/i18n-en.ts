@@ -2391,4 +2391,6 @@ export const EN: Record<string, string> = {
   "חינם להתחלה": "Free to start",
   // migration (server message, T62)
   "חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט": "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are missing from the script properties",
+  "דף הנחיתה מסודר יותר בטלפון": "A tidier landing page on phones",
+  "תשתית: המעבר לשרת שמחזיק קהל גדול מוכן במלואו": "Infrastructure: the move to a server for large audiences is fully ready",
 };
