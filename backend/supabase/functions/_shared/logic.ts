@@ -949,7 +949,7 @@ export const PLAN_PRICES_ILS: Record<string, number> = { monthly: 19.9, yearly: 
 
 export interface Plan {
   tier?: 'free' | 'pro'; until?: string | null; source?: string; trialUsed?: boolean; subscriptionId?: string; status?: string;
-  priceId?: string; priceKind?: string; launchGranted?: boolean; updatedAt?: string;
+  priceId?: string; priceKind?: string; launchGranted?: boolean; updatedAt?: string; cancelAt?: string | null;
 }
 export interface PlanConfig { enabled: boolean; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
 export type PriceIds = Record<'monthly' | 'yearly' | 'founding', string>;
@@ -975,7 +975,7 @@ export function entitlementsFor(p: Plan, role: string, cfg: PlanConfig, now = Da
   const pro = own || role === 'admin';
   return {
     enabled: true, tier: pro ? 'pro' : 'free', pro, until: own ? p.until : null, source: own ? p.source : null,
-    status: p.status || null, trialAvailable: !p.trialUsed && !own,
+    status: p.status || null, cancelAt: own && p.cancelAt ? p.cancelAt : null, trialAvailable: !p.trialUsed && !own,
     limits: { chatDaily: pro ? (cfg.chatPro || 60) : (cfg.chatFree || 5), trackers: pro ? null : FREE_TRACKERS },
     features: { weeklyPlan: pro, gpsExport: pro },
     prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: cfg.foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: cfg.foundingLeft, currency: 'ILS' },
@@ -1019,8 +1019,10 @@ export function subscriptionPatch(p: Plan, sub: Record<string, any>, ids: PriceI
     if (p.source === 'paddle' && p.subscriptionId === sub.id) { until = ended; tier = Date.parse(ended) > now ? 'pro' : 'free'; }
     else return { kind: 'unchanged' };
   } else return { kind: 'unchanged' };
-  const next: Plan = { tier, until, source: 'paddle', subscriptionId: sub.id, status, priceId, priceKind: kind };
-  const same = (['tier', 'until', 'source', 'subscriptionId', 'status', 'priceId'] as (keyof Plan)[]).every((k) => String(p[k] || '') === String(next[k] || ''));
+  const sc = sub.scheduled_change;
+  const next: Plan = { tier, until, source: 'paddle', subscriptionId: sub.id, status, priceId, priceKind: kind,
+    cancelAt: sc && sc.action === 'cancel' && sc.effective_at ? sc.effective_at : null };
+  const same = (['tier', 'until', 'source', 'subscriptionId', 'status', 'priceId', 'cancelAt'] as (keyof Plan)[]).every((k) => String(p[k] || '') === String(next[k] || ''));
   if (same) return { kind: 'unchanged' };
   const event = status === 'canceled' ? 'canceled' : status === 'past_due' ? 'past_due' : p.subscriptionId === sub.id && p.status === status ? 'updated' : 'activated';
   return { kind: 'apply', patch: next, event };
@@ -1069,3 +1071,7 @@ export function trackerFilter(docs: { id?: string; data?: unknown }[], live: Set
   });
   return { docs: keep, refused };
 }
+
+/** Paddle states in which a subscription can still renew or be resumed (cancel it before deleting the account). */
+export const hasLiveSubscription = (p: Plan) =>
+  p.source === 'paddle' && !!p.subscriptionId && ['active', 'past_due', 'trialing', 'paused'].indexOf(p.status || '') >= 0;

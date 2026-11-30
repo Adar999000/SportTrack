@@ -2335,4 +2335,9 @@ export const EN: Record<string, string> = {
   "תשלום מאובטח דרך Paddle": "Secure payment through Paddle",
   "תשלום של {0} לחודש, מתחדש כל חודש עד ביטול.": "{0} a month, renews every month until cancelled.",
   "תשלום של {0} לשנה, מתחדש כל שנה עד ביטול.": "{0} a year, renews every year until cancelled.",
+  // account deletion / cancel / mail capacity (server messages, T54, T60)
+  "אין מנוי פעיל לביטול": "There is no active subscription to cancel",
+  "לא הצלחנו לבטל את המנוי כרגע, ולכן החשבון לא נמחק. נסו שוב בעוד כמה דקות.": "We couldn't cancel your subscription right now, so the account was not deleted. Please try again in a few minutes.",
+  "לא הצלחנו לבטל את המנוי כרגע. נסו שוב בעוד כמה דקות.": "We couldn't cancel the subscription right now. Please try again in a few minutes.",
+  "לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.": "We couldn't send the code right now (today's e-mail quota is used up). Please try again in an hour.",
 };
