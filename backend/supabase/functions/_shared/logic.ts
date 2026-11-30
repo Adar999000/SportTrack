@@ -1238,3 +1238,116 @@ export function stravaActivities(list: any[]) {
     durationS: Number(a.moving_time) || 0, distanceM: Math.round(Number(a.distance) || 0), polyline: (a.map && a.map.summary_polyline) || '',
   }));
 }
+
+// ------------------------------------------------------------------ admin screens (T62)
+
+/** Monthly aggregates for one user (userSummary): no daily entries, notes or absolute weight. */
+export function userSummaryFor(u: { id: string; name: string; email: string; photoId: string | null; createdAt: string; lastSeen: string; historyApproved: boolean },
+  weeksIn: ListWeekIn[], rw: { level: Level; balance: number }) {
+  const weeks = weeksIn.slice().sort((a, b) => String(a.sunday).localeCompare(String(b.sunday)));
+  const by: Record<string, ListWeekIn[]> = {};
+  weeks.forEach((w) => (by[String(w.sunday).slice(0, 7)] ||= []).push(w));
+  const nums = (g: ListWeekIn[]) => g.map((w) => w.weight).filter((x): x is number => x !== null && x !== undefined).map(Number);
+  const months = Object.keys(by).sort().map((k) => {
+    const g = by[k];
+    const wts = nums(g);
+    return {
+      month: k, weeks: g.length,
+      workoutsPerWeek: Math.round((g.reduce((s, w) => s + (Number(w.workouts) || 0), 0) / g.length) * 10) / 10,
+      mealsPct: avgRound(g.map((w) => w.mealsPct).filter((x): x is number => x !== null && x !== undefined)),
+      weightChange: wts.length > 1 ? Math.round((wts[wts.length - 1] - wts[0]) * 10) / 10 : null,
+    };
+  });
+  const wts = nums(weeks);
+  const total = weeks.reduce((s, w) => s + (Number(w.workouts) || 0), 0);
+  return {
+    userId: u.id, name: u.name, email: u.email, photoId: u.photoId || null, createdAt: u.createdAt, lastSeen: u.lastSeen,
+    weeks: weeks.length,
+    firstWeek: weeks.length ? String(weeks[0].sunday) : null,
+    lastWeek: weeks.length ? String(weeks[weeks.length - 1].sunday) : null,
+    totalWorkouts: total,
+    workoutsPerWeek: weeks.length ? Math.round((total / weeks.length) * 10) / 10 : null,
+    mealsPct: avgRound(weeks.map((w) => w.mealsPct).filter((x): x is number => x !== null && x !== undefined)),
+    weightChange: wts.length > 1 ? Math.round((wts[wts.length - 1] - wts[0]) * 10) / 10 : null,
+    level: rw.level.n, levelName: rw.level.name, coins: rw.balance,
+    historyApproved: u.historyApproved,
+    months,
+  };
+}
+export type UserSummary = ReturnType<typeof userSummaryFor>;
+
+/** Text about another user for the admin's assistant: aggregates only (summaryContext). */
+export function summaryContextFor(s: UserSummary): string {
+  return [
+    '### ' + s.name,
+    s.weeks + ' שבועות במעקב (' + (s.firstWeek || '-') + ' עד ' + (s.lastWeek || '-') + '), נכנס לאחרונה ' + String(s.lastSeen).slice(0, 10),
+    'אימונים בשבוע בממוצע ' + s.workoutsPerWeek + ', ארוחות בריאות ' + (s.mealsPct === null ? '?' : s.mealsPct + '%') +
+      ', שינוי משקל מההתחלה ' + (s.weightChange === null ? 'אין נתון' : s.weightChange + ' ק"ג') + ', רמה ' + s.level,
+    'לפי חודש: ' + s.months.slice(-6).map((m) => m.month + ' אימונים/שבוע ' + m.workoutsPerWeek + ' ארוחות ' + (m.mealsPct === null ? '?' : m.mealsPct + '%') +
+      (m.weightChange === null ? '' : ' משקל ' + (m.weightChange > 0 ? '+' : '') + m.weightChange)).join('; '),
+  ].join('\n');
+}
+
+/** The admin assistant's context for "all users" or one user (chat with scope). */
+export const adminChatContext = (summaries: UserSummary[], one: boolean) =>
+  (one ? 'אתה עוזר למנהל האפליקציה. יש לך רק סיכום סטטיסטי על המשתמש:\n\n' : 'אתה עוזר למנהל האפליקציה. יש לך רק סיכומים סטטיסטיים על המשתמשים:\n\n') +
+  summaries.map(summaryContextFor).join('\n\n');
+
+export interface ErrorRow { at: string; version: string; screen: string; message: string; stack: string; agent: string; userId: string | null }
+/** Client errors of the last 14 days grouped by message (adminErrors). */
+export function adminErrorsFor(rows: ErrorRow[], now = Date.now()) {
+  const since = new Date(now - 14 * 864e5).toISOString();
+  const groups: Record<string, any> = {};
+  rows.filter((r) => String(r.at) >= since).forEach((r) => {
+    const k = String(r.message);
+    const g = groups[k] ||= { message: k, count: 0, last: '', versions: {}, screens: {}, users: {}, stack: String(r.stack), agent: String(r.agent) };
+    g.count++; if (String(r.at) > g.last) g.last = String(r.at);
+    g.versions[r.version] = 1; g.screens[r.screen] = 1; if (r.userId) g.users[r.userId] = 1;
+  });
+  return { errors: Object.values(groups).map((g: any) => Object.assign(g, { versions: Object.keys(g.versions), screens: Object.keys(g.screens), users: Object.keys(g.users).length }))
+    .sort((a: any, b: any) => b.last.localeCompare(a.last)).slice(0, 50) };
+}
+
+/** Daily active users and feature use (adminAnalytics). */
+export function adminAnalyticsFor(rowsIn: AnalyticsRow[], daysIn: unknown, totalUsers: number, today = todayStr()) {
+  const days = Math.max(7, Math.min(90, Number(daysIn) || 30));
+  const from = addDaysStr(today, -(days - 1));
+  const rows = rowsIn.filter((r) => String(r.day) >= from);
+  const byDay: Record<string, { users: Record<string, boolean>; events: number }> = {};
+  const byEvent: Record<string, { count: number; count7: number; users: Record<string, boolean>; users7: Record<string, boolean> }> = {};
+  const week = addDaysStr(today, -6);
+  rows.forEach((r) => {
+    const d = String(r.day), e = String(r.event);
+    const day = byDay[d] ||= { users: {}, events: 0 };
+    r.users.forEach((u) => { day.users[u] = true; });
+    day.events += Number(r.count) || 0;
+    const ev = byEvent[e] ||= { count: 0, count7: 0, users: {}, users7: {} };
+    ev.count += Number(r.count) || 0;
+    r.users.forEach((u) => { ev.users[u] = true; });
+    if (d >= week) { ev.count7 += Number(r.count) || 0; r.users.forEach((u) => { ev.users7[u] = true; }); }
+  });
+  const daily: { day: string; users: number; events: number }[] = [];
+  for (let d = from; d <= today; d = addDaysStr(d, 1)) daily.push({ day: d, users: byDay[d] ? Object.keys(byDay[d].users).length : 0, events: byDay[d] ? byDay[d].events : 0 });
+  const uniq = (f: string) => { const s: Record<string, boolean> = {}; Object.keys(byDay).forEach((d) => { if (d >= f) Object.assign(s, byDay[d].users); }); return Object.keys(s).length; };
+  const events = Object.keys(byEvent).map((e) => ({ event: e, count: byEvent[e].count, users: Object.keys(byEvent[e].users).length, count7: byEvent[e].count7, users7: Object.keys(byEvent[e].users7).length }))
+    .sort((a, b) => b.count - a.count);
+  return { days, daily, dau: daily[daily.length - 1].users, wau: uniq(week), mau: uniq(from), totalUsers, events };
+}
+
+/** Admin site settings (setSiteConfig): the new config, an optional AI budget and posting rule; throws like the server. */
+export function siteConfigPatch(cur: Record<string, string>, req: Record<string, any>) {
+  const c = { ...cur };
+  ['a11yName', 'a11yPhone', 'a11yEmail'].forEach((k) => { if (typeof req[k] === 'string') c[k] = req[k].trim().slice(0, 120); });
+  if (typeof req.spotifyClientId === 'string') {
+    const id = req.spotifyClientId.trim();
+    if (id && !/^[a-f0-9]{32}$/.test(id)) throw new Error('מזהה Spotify צריך להיות 32 תווים (Client ID)');
+    c.spotifyClientId = id;
+  }
+  let aiBudget: number | undefined;
+  if (req.aiBudget !== undefined) {
+    const b = Number(req.aiBudget);
+    if (!(b >= 0 && b <= 1000)) throw new Error('תקציב לא תקין');
+    aiBudget = b;
+  }
+  return { config: c, aiBudget, verifyPosting: typeof req.verifyPosting === 'boolean' ? req.verifyPosting : undefined };
+}
