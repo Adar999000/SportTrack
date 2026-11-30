@@ -1094,3 +1094,21 @@ export function mailStatusFor(left: number, quotaSetting: number, reserve: numbe
   const usedPct = left < 0 ? 0 : Math.round((used / quota) * 100);
   return { left, quota, used, usedPct, reserve, skippedToday, warning: usedPct >= 80, exhausted: left === 0 };
 }
+
+// ------------------------------------------------------------------ support messages (T62)
+
+export interface MsgRow { id: string; key: string; at: string; from: string; subject: string; text: string; status: string } // key = userId or "guest:<email>"
+export const msgOut = (r: MsgRow) => ({ id: r.id, at: r.at, from: r.from, subject: r.subject, text: r.text, status: r.status });
+
+/** Admin inbox: one thread per person (or visitor), newest first (adminInbox). Rows in time order. */
+export function inboxFor(rows: MsgRow[], people: Record<string, { name: string; photoId: string | null }>) {
+  const threads: Record<string, { userId: string; name: string; photoId: string | null; last: ReturnType<typeof msgOut> | null; unread: number; count: number }> = {};
+  rows.forEach((r) => {
+    const p = people[r.key];
+    const t = threads[r.key] ||= { userId: r.key, name: p ? p.name : '?', photoId: p ? p.photoId || null : null, last: null, unread: 0, count: 0 };
+    t.count++;
+    t.last = msgOut(r);
+    if (r.from === 'user' && r.status === 'new') t.unread++;
+  });
+  return Object.values(threads).sort((a, b) => String(b.last!.at).localeCompare(String(a.last!.at)));
+}

@@ -16,6 +16,7 @@ import * as chatBot from '../_shared/chat.ts';
 import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
+import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
 import { todayStr, weeklyPlanPrompt } from '../_shared/logic.ts';
@@ -74,6 +75,12 @@ const PRIVATE: Record<string, Private> = {
   adminGrantPro: billing.adminGrantPro,
   adminSubscriptions: (me) => billing.adminSubscriptions(me),
   cancelSubscription: (me) => billing.cancelSubscription(me),
+  contactAdmin: support.contactAdmin,
+  myMessages: (me) => support.myMessages(me),
+  unreadCount: (me) => support.unreadCount(me),
+  adminInbox: (me) => support.adminInbox(me),
+  adminThread: support.adminThread,
+  adminReply: support.adminReply,
   exportData: (me) => billing.exportData(me),
   adminSettings: async (me) => {
     // Partial port: no Drive backups here (Supabase takes them); config, AI spend, mail capacity (T60), subscriptions.
@@ -148,8 +155,6 @@ export const NOT_PORTED = [
   'duels', 'createDuel', 'respondDuel', 'joinDuel', 'leaveDuel', 'duelChat', 'duelSay',
   // TODO events: events, suggestEvent, adminEvents, setEventStatus
   'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
-  // TODO support messages: contactAdmin, myMessages, unreadCount, adminInbox, adminThread, adminReply
-  'contactAdmin', 'myMessages', 'unreadCount', 'adminInbox', 'adminThread', 'adminReply',
   // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
   'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
