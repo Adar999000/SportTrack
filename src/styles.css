@@ -1672,7 +1672,7 @@ body.scrolled .topbar { box-shadow: 0 1px 0 var(--line); }
 /* ================= v5.6 goals ================= */
 .goal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .goal-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; transition: transform .12s, background .15s; }
-.goal-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.goal-chip[aria-pressed="true"], .goal-chip[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .goal-chip:active { transform: scale(.95); }
 .goal-emoji { font-size: 18px; }
 .howto-cells { display: flex; gap: 8px; justify-content: center; }

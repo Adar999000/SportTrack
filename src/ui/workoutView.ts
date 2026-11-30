@@ -23,7 +23,7 @@ function loadLeaflet(): Promise<L> {
 }
 
 function mapBox(points: [number, number, number][], live = false): { el: HTMLElement; update: (pts: [number, number, number][]) => void } {
-  const el = h('div', { class: 'wo-map', role: 'img', 'aria-label': t('מפת המסלול') });
+  const el = h('div', { class: 'wo-map', role: 'group', 'aria-label': t('מפת המסלול') });
   let line: any = null, dot: any = null, map: any = null;
   const update = (pts: [number, number, number][]) => {
     if (!map || !pts.length) return;

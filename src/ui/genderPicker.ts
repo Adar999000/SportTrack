@@ -8,7 +8,7 @@ export function genderPicker(value: Gender = ''): { el: HTMLElement; value: () =
   const opts: [Gender, string][] = [['male', 'גבר'], ['female', 'אישה'], ['', 'לא לציין']];
   const el = h('div', { class: 'gender-pick', role: 'radiogroup', 'aria-label': t('איך לפנות אליך?') });
   const draw = () => el.replaceChildren(...opts.map(([k, label]) => h('button', {
-    type: 'button', class: 'goal-chip', role: 'radio', 'aria-checked': String(cur === k), 'aria-pressed': String(cur === k),
+    type: 'button', class: 'goal-chip', role: 'radio', 'aria-checked': String(cur === k),
     onclick: () => { cur = k; draw(); },
   }, t(label))));
   draw();
