@@ -2547,4 +2547,5 @@ export const EN: Record<string, string> = {
   "מגיע ({0}) אבל עוד לא אומת מול Paddle": "Arrives ({0}) but not yet verified with Paddle",
   "מוגדר · מודל {0}": "Set · model {0}",
   "עוד לא הגיע webhook": "No webhook has arrived yet",
+  "ניהול: כרטיס \"מוכנות להשקה\" עם 11 בדיקות, ומה לתקן בכל אחת": "Admin: a \"Launch readiness\" card with 11 checks and how to fix each one",
 };

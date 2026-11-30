@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.30.0 (2026-11-30)
+- Backend T69 adminSettings.readiness (secrets as booleans, webhook last seen/ok); frontend T68 launch-readiness card (11 checks with fixes). QA: launch e2e 5/5, Pro screenshot pack (team/screens/pro). SERVER_VERSION 6.30.0.
+
 ## 6.29.0 (2026-11-30)
 - Frontend T46: admin Pro card (adminPro, 7/30/90), Pro events per moment (lowercase allow-list), proactive cards counted once per session; launch-mode admin toggle and verify-card grace.
 
