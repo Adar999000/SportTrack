@@ -5,13 +5,15 @@
  */
 import { kvGet, kvSet } from './db';
 import { currentUser } from './session';
-import { allWeeks, getWeek } from './store';
+import { allWeeks, getSettings, getWeek } from './store';
 import { addDays, dayIndex, sundayOf, todayISO } from './dates';
 import { lunchStreak, workoutsInWeek, workoutWeekStreak } from './stats';
 import { getRewards } from './rewards';
 import { t, tr } from './i18n';
+import { retentionNote } from './retention';
 
-interface NudgeState { day: string; sent: string[]; unread: number }
+/** `ret`: retention notes already sent (key → date); kept across days. */
+interface NudgeState { day: string; sent: string[]; unread: number; ret?: Record<string, string> }
 const NOTE_EVENT = 'mishmaat:assistant-note';
 const listeners = new Set<() => void>();
 export const onNudgeUnread = (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -74,19 +76,44 @@ function compose(slot: 'morning' | 'noon' | 'evening' | 'week'): string | null {
   return null;
 }
 
+/** Sign-up time → local calendar date (YYYY-MM-DD). */
+function toLocalISO(at: string): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return todayISO();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 let lastCheck = 0;
 /** Called on app activity; sends at most one note per part of the day, two per day. */
 export async function checkNudges(): Promise<void> {
   const u = currentUser();
   if (!u || !u.profile?.completed || Date.now() - lastCheck < 5 * 60_000) return;
+  if (getSettings().assistantNotes === false) return; // switched off in settings
   lastCheck = Date.now();
   const s = load();
   const today = todayISO();
   if (s.day !== today) { s.day = today; s.sent = []; }
-  if (s.sent.length >= 2) return;
   const h = new Date().getHours();
   const isSat = new Date().getDay() === 6;
   const slot = isSat && h >= 19 ? 'week' : h >= 7 && h < 11 ? 'morning' : h >= 13 && h < 17 ? 'noon' : h >= 19 && h < 23 ? 'evening' : null;
+
+  // retention notes (spec: team/specs/retention-copy.md) come before the regular part-of-day note
+  const r = getRewards();
+  const frozen = new Set(r?.frozenDays ?? []);
+  const created = u.createdAt ? toLocalISO(u.createdAt) : today;
+  const note = retentionNote({
+    today, hour: h, created, name: u.name?.split(' ')[0] ?? '', weeks: allWeeks(), sent: s.ret ?? {},
+    items: r?.items, frozenDays: r?.frozenDays, streakWithFreeze: frozen.size ? lunchStreak(allWeeks(), today, frozen).current : 0,
+  });
+  if (note && (note.event || s.sent.length < 2)) {
+    s.ret = { ...(s.ret ?? {}), [note.key]: today };
+    if (!note.event) s.sent.push(slot ?? 'ret'); // counts toward the 2 a day and fills this part of the day
+    await deliver(note.text);
+    s.unread = (s.unread || 0) + 1;
+    save(s);
+    return;
+  }
+  if (s.sent.length >= 2) return;
   if (!slot || s.sent.includes(slot)) return;
   const text = compose(slot);
   s.sent.push(slot);

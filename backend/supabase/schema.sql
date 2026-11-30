@@ -55,6 +55,7 @@ create index if not exists profiles_role_idx on public.profiles (role) where rol
 -- Added after T3 (server 6.10.0). ALTER ... IF NOT EXISTS keeps the file re-runnable on an existing project.
 alter table public.profiles add column if not exists test_account boolean not null default false; -- left out of the funnel (setTestAccount)
 alter table public.profiles add column if not exists survey jsonb not null default '{}'::jsonb;    -- beta survey state: { d3: {state, snoozes, until, at}, d7: ... }
+alter table public.profiles add column if not exists plan jsonb not null default '{}'::jsonb;      -- subscription (T41): { tier, until, source, trialUsed, subscriptionId, status, priceId, ... }
 
 -- Old Sheet password hashes, checked once on sign-in and then deleted (see functions/_shared/auth.ts).
 create table if not exists public.legacy_passwords (
@@ -424,6 +425,23 @@ create table if not exists public.feedback (
 create index if not exists feedback_survey_at_idx on public.feedback (survey, at desc);
 
 -- =====================================================================
+-- subscriptions (Subscriptions sheet: at,userId,event,status,plan,until,source,ref) - audit log of plan changes (T41)
+-- The current plan lives in profiles.plan; this table is history (founding seats are counted from it).
+-- =====================================================================
+create table if not exists public.subscriptions (
+  id      bigserial primary key,
+  at      timestamptz not null default now(),
+  user_id uuid references public.profiles (id) on delete set null,
+  event   text not null,          -- trial_started | launch_gift | activated | updated | past_due | canceled | admin_grant | admin_revoke
+  status  text not null default '',
+  plan    text not null default '', -- monthly | yearly | founding
+  until   timestamptz,
+  source  text not null default '',
+  ref     text not null default '' check (length(ref) <= 120)
+);
+create index if not exists subscriptions_founding_idx on public.subscriptions (user_id) where plan = 'founding' and event = 'activated';
+
+-- =====================================================================
 -- invites (Invites sheet: code,createdAt,usedBy,usedAt,createdBy,multi)
 -- =====================================================================
 create table if not exists public.invites (
@@ -538,6 +556,7 @@ alter table public.counters         enable row level security;
 alter table public.auth_codes       enable row level security;
 alter table public.settings         enable row level security;
 alter table public.feedback         enable row level security;
+alter table public.subscriptions    enable row level security;
 -- legacy_passwords, strava_tokens, counters, auth_codes, settings, errors(read), audit(write):
 -- no policy for anon/authenticated = server (service role) only.
 
@@ -681,6 +700,10 @@ select pg_temp.policy('audit_admin_read', 'audit',
 -- feedback: I read my own answers (data export); admins read all (aggregated by adminFeedback). Writes go through the Edge Function.
 select pg_temp.policy('feedback_select', 'feedback',
   $p$create policy feedback_select on public.feedback for select to authenticated using (user_id = auth.uid() or public.is_admin())$p$);
+
+-- subscriptions log: admins read; written only by the Edge Function (plan changes come from Paddle or the server).
+select pg_temp.policy('subscriptions_admin_read', 'subscriptions',
+  $p$create policy subscriptions_admin_read on public.subscriptions for select to authenticated using (public.is_admin())$p$);
 
 -- invites: my own codes; admins all.
 select pg_temp.policy('invites_select', 'invites',

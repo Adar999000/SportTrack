@@ -2205,8 +2205,7 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .swatch.locked::after { width: 1.1rem; height: 1.1rem; inset: 0; margin: auto; color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.7)); }
 .mascot-opt.locked::after { width: 1rem; height: 1rem; color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.7)); }
 
-/* =====================================================================
-   PRO visual language (T45). Tokens + components; the app screens (T42) reuse these classes.
+/* ==============================================================   PRO visual language (T45). Tokens + components; the app screens (T42) reuse these classes.
    Gold is reserved for Pro: never use --pro* for ordinary UI.
    ===================================================================== */
 :root {

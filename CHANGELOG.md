@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.17.1 (2026-11-30)
+- Backend T41 step 3: launch gift before first trial for existing users; Supabase billing mirror (plans, subscriptions table, RLS, parity tests, optional Paddle-Signature check). SERVER_VERSION 6.17.1.
+
+## 6.17.0 (2026-11-30)
+- Backend T41: plans and entitlements, startTrial, checkoutUrl (Paddle), paddleWebhook verified by API fetch, adminGrantPro, Subscriptions sheet, MRR, tier limits; all inert until PRO_ENABLED='1'; 12 tests with a mocked Paddle API. QA: survey card + offline queue e2e. SERVER_VERSION 6.17.0.
+
+## 6.16.0 (2026-11-29)
+- Design T35 landing motion (scroll-reveal, hero aurora, parallax, count-ups, CTA shimmer; off under reduced motion). Frontend retention notes (`src/retention.ts`) + "הודעות מהעוזר" switch. Backend: listUsers.testAccount, Supabase listUsers + chat/publicChat port. Specs: growth-100 (growth), pro.md (pm). SERVER_VERSION 6.16.0.
+
+## 6.15.0 (2026-11-29)
+- Lion expression set (10 moods, derived from the Fluent Emoji lion, MIT) in `public/mascots/faces/lion-*.webp`; the lion now uses the full mood system.
+
 ## 6.14.0 (2026-11-29)
 - Assistant: new coach persona and scope (small talk answered warmly with one data-based suggestion; workouts, meals, sleep, motivation, habits; medical topics referred to a professional; unrelated topics declined in one friendly line), 12-message history, 500-token replies, temperature 0.7, Israel day/hour in context. Default model gpt-4.1-mini with per-model price table for the budget (OPENAI_MODEL still overrides). Visitor assistant greets warmly. Default character back to the lion. SERVER_VERSION 6.14.0.
 

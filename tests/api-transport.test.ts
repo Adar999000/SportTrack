@@ -1,6 +1,6 @@
 /** The transport switch in src/api.ts: Apps Script by default, Supabase only with VITE_BACKEND=supabase. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthError, backendKind, call, getToken, hasBackend, NetworkError, setToken } from '../src/api';
+import { AuthError, backendKind, call, getToken, hasBackend, NetworkError, ProRequiredError, setToken } from '../src/api';
 
 type Sent = { url: string; init: RequestInit };
 let sent: Sent[] = [];
@@ -35,6 +35,16 @@ describe('default transport (Apps Script)', () => {
     expect(sent[0].init.method).toBe('POST');
     expect(sent[0].init.headers).toBeUndefined(); // "simple" request: no CORS preflight
     expect(body()).toEqual({ action: 'me', token: 'tok' });
+  });
+
+  it('turns "PRO: ..." into ProRequiredError and a need-pro event', async () => {
+    const seen = vi.fn();
+    vi.stubGlobal('dispatchEvent', seen);
+    serve({ error: 'PRO: התכונה הזאת זמינה במסלול Pro' });
+    const e = await call('weeklyPlan').catch((x) => x);
+    expect(e).toBeInstanceOf(ProRequiredError);
+    expect(e.message).not.toMatch(/^PRO:/);
+    expect(seen.mock.calls[0][0].type).toBe('need-pro');
   });
 
   it('maps server and network errors as before', async () => {
