@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
+import { proKpisFor, todayStr, trackAllowed } from '../backend/supabase/functions/_shared/logic';
 
 const DAY = 864e5;
 const T0 = Date.parse('2026-11-01T10:00:00Z');
@@ -100,5 +101,40 @@ describe('adminPro', () => {
     expect(k7).toMatchObject({ days: 7, trialStarts: 0, activeUsers: 0, cancels: 1 });
     w.track(users[1].token, { 'pro:view': 1 });
     expect(w.be.post({ action: 'adminPro', token: w.admin.token, days: 7 }).proViewers).toBe(0); // cached
+  });
+});
+
+describe('T66 parity: the Supabase port gives the same', () => {
+  const json = (v: unknown, fb: any) => { try { return v ? JSON.parse(String(v)) : fb; } catch { return fb; } };
+
+  it('allow-list', () => {
+    for (const k of ['pro:view', 'pro:prompt:m8', 'pro:prompt-dismiss:m2', 'pro:paid', 'onboarding:done', 'screen:week']) expect(trackAllowed(k)).toBe(true);
+    for (const k of ['pro:prompt:m0', 'pro:prompt:m9', 'pro:x', 'pro:prompt-dismiss:m9']) expect(trackAllowed(k)).toBe(false);
+  });
+
+  it('adminPro KPIs for 7/30/90 days', () => {
+    const w = world();
+    const users = ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => w.reg(k));
+    const [a, b, c, , e, f] = users;
+    w.at(1);
+    for (const x of users.slice(0, 5)) w.track(x.token, { 'screen:today': 1, 'pro:prompt:m1': 1 });
+    w.track(a.token, { 'pro:prompt-dismiss:m1': 1 }); w.track(b.token, { 'pro:prompt-dismiss': 1 });
+    w.track(c.token, { 'pro:view': 1, 'pro:prompt:m7': 1 }); w.track(e.token, { 'pro:prompt:m4': 2 });
+    w.at(2); for (const x of [a, c, e, f]) w.be.post({ action: 'startTrial', token: x.token });
+    w.at(6); w.pay(a, 'sub_aaaaaaaaaaa1');
+    w.at(17); w.pay(e, 'sub_eeeeeeeeeee1', { status: 'past_due' });
+    w.at(25);
+    Object.assign(w.subs.sub_aaaaaaaaaaa1, { status: 'canceled', canceled_at: new Date(w.now()).toISOString() });
+    w.be.post({ event_type: 'subscription.canceled', data: { id: 'sub_aaaaaaaaaaa1' } });
+    for (const d of [29, 38]) {
+      w.at(d);
+      const today = todayStr(new Date(w.now()));
+      const cohort: Record<string, boolean> = {};
+      w.be.sheets.Users.data.slice(1).forEach((r: any[]) => { if (r[3] !== 'admin' && json(r[10], {}).testAccount !== true) cohort[r[0]] = true; });
+      const analytics = w.be.sheets.Analytics.data.slice(1).map((r: any[]) => ({ day: String(r[0]), event: String(r[1]), count: Number(r[2]), users: json(r[3], []) }));
+      const log = w.be.sheets.Subscriptions.data.slice(1).map((r: any[]) => ({ at: String(r[0]), userId: String(r[1]), event: String(r[2]) }));
+      const subs = w.be.post({ action: 'adminSubscriptions', token: w.admin.token });
+      for (const days of [7, 30, 90]) expect(proKpisFor(analytics, log, cohort, subs, days, today)).toEqual(w.be.post({ action: 'adminPro', token: w.admin.token, days }));
+    }
   });
 });

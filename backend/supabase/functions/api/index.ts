@@ -23,7 +23,7 @@ import * as pro from '../_shared/pro.ts';
 import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { todayStr } from '../_shared/logic.ts';
+import { todayStr, trackAllowed } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -80,6 +80,7 @@ const PRIVATE: Record<string, Private> = {
   advancedStats: (me) => pro.advancedStats(me),
   adminGrantPro: billing.adminGrantPro,
   adminSubscriptions: (me) => billing.adminSubscriptions(me),
+  adminPro: billing.adminPro,
   cancelSubscription: (me) => billing.cancelSubscription(me),
   duels: (me) => duels.myDuels(me),
   createDuel: duels.createDuel,
@@ -216,7 +217,7 @@ async function clientError(req: Req, me: Me | null) {
 async function track(me: Me, events: unknown) {
   if (!events || typeof events !== 'object') return { ok: true };
   const ev = events as Record<string, unknown>;
-  const keys = Object.keys(ev).filter((k) => /^[a-z0-9:_\-]{1,40}$/.test(k)).slice(0, 60);
+  const keys = Object.keys(ev).filter((k) => /^[a-z0-9:_\-]{1,40}$/.test(k) && trackAllowed(k)).slice(0, 60);
   if (!keys.length) return { ok: true };
   const day = todayStr();
   const db = admin();
