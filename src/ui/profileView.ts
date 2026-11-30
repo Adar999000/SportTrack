@@ -200,7 +200,7 @@ function twoFactorSheet() {
   const close = openSheet(t('אימות דו-שלבי'), body);
 }
 
-function deleteAccountSheet() {
+export function deleteAccountSheet() {
   const err = h('p', { class: 'form-error', role: 'alert', hidden: true });
   const pass = h('input', { id: 'del-pass', class: 'input', type: 'password', autocomplete: 'current-password' });
   const confirmWord = t('מחיקה');

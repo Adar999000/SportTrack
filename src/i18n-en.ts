@@ -2302,4 +2302,16 @@ export const EN: Record<string, string> = {
   "תשלום של {0} לחודש, מתחדש כל חודש עד ביטול.": "{0} a month, renews every month until cancelled.",
   "תשלום של {0} לשנה, מתחדש כל שנה עד ביטול.": "{0} a year, renews every year until cancelled.",
   "תיקונים קטנים בתשתית המנויים": "Small fixes in the subscription infrastructure",
+  // data location (T52)
+  "{0} שינויים ממתינים לסנכרון": "{0} changes waiting to sync",
+  "איפה הנתונים שלי": "Where my data is",
+  "בחשבון שלך, בכל מכשיר:": "In your account, on every device:",
+  "בשרת של האפליקציה:": "On the app's server:",
+  "גיליון Google של מנהל האפליקציה, ותמונות בגוגל דרייב שלו. המנהל רואה רק סיכומים, לא הערות או תמונות.": "A Google Sheet owned by the app admin, and photos in their Google Drive. The admin sees only summaries, not notes or photos.",
+  "הגדרות התצוגה, השיחות עם העוזר ומה שעוד לא סונכרן.": "Display settings, your chats with the assistant, and anything not synced yet.",
+  "הטבלה, המשקל וההערות, המעקבים, תוכניות האימון, האימונים והפרופיל.": "The table, weight and notes, trackers, training plans, workouts and your profile.",
+  "הכל מסונכרן": "Everything is synced",
+  "הנתונים מסתנכרנים לחשבון שלך. אפשר גם לייצא גיבוי לקובץ.": "Your data syncs to your account. You can also export a backup file.",
+  "ייצוא הנתונים": "Export my data",
+  "רק במכשיר הזה:": "Only on this device:",
 };
