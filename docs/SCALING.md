@@ -55,3 +55,37 @@ Why Supabase over Firebase: relational data (weeks, duels, leagues, ledger) fits
 4. Test with a `VITE_BACKEND=supabase` build and no real data.
 5. Freeze the Sheet, export CSVs, create users, load `data.sql`, copy photos with `migratePhotos`.
 6. Spot-check, release the Supabase build, keep the Sheet read-only for 30 days.
+
+## Load test and quota risks for a 100-user launch (T65)
+
+**Method.** `scripts/load-test.mjs` against `scripts/mock-server.mjs` (the real `apps-script/server.js` on in-memory sheets, Pro on).
+Each simulated person registers, then loops: `putWeeks`, `feed`, `stories`, `rewards`, `plan`, sometimes `league`, `chat` (mocked AI), `login`;
+plus `siteConfig` and `startTrial` once. One minute, think time 3–7 s as a real person.
+Run it yourself: `MOCK_PRO=1 node scripts/mock-server.mjs 8788` then `node scripts/load-test.mjs --url http://localhost:8788 --users 100 --minutes 1 --ramp 30`.
+
+**What the numbers mean.** The mock is one Node thread with no network, so these are the cost of *our code* (sheet scans, hashing, JSON), not of Google. Apps Script adds roughly 150–600 ms per call and runs up to ~30 executions in parallel. Treat them as a floor and as a regression check, not as production latency.
+
+| Action (ms) | 100 users p50 / p95 | errors | 500 users p50 / p95 | errors |
+|---|---|---|---|---|
+| register | 25 / 64 | 0 | 5890 / 7187 | 200 (hourly sign-up cap, by design) |
+| siteConfig | 4 / 67 | 0 | 20 / 64 | 0 |
+| login | 20 / 41 | 0 | 23 / 48 | 0 |
+| plan (Pro check) | 1 / 21 | 0 | 5 / 33 | 0 |
+| putWeeks | 2 / 6 | 0 | 4 / 29 | 0 |
+| feed | 2 / 7 | 0 | 6 / 33 | 0 |
+| chat (mock AI) | 3 / 7 | 32 (global daily AI cap) | 6 / 34 | 315 (same) |
+| rewards, stories, league | 1–2 / 6–9 | 0 | 4–6 / 32–34 | 0 |
+
+500 users registering in 5 seconds is a worst case: the 5.9 s register p50 is mostly queueing behind password hashing on one thread (Apps Script runs them in parallel), and `updateProfile` waits behind it. Everything else stays under 50 ms p95 even at 500 people and about 3,000 calls a minute. No call is slow because of data size at this scale.
+
+| Risk at ~100 users | Already in code | Missing / do before launch |
+|---|---|---|
+| **AI global cap**: `CHAT_GLOBAL_DAILY_LIMIT` default 150 messages/day for everyone. The load test hit it (32 of 182 chats at 100 users). 30 free users using their 5 messages exhaust it for all | per-user limit (5 free / 60 Pro), global cap, per-day cache counters, "come back tomorrow" message | **Decide the cap and set it as a Script property** (e.g. 100 users × 5 = 500; 500 × 2 UrlFetch ≈ 1,000 fetches). Budget: `MONTHLY_AI_BUDGET` exists. A visible "AI is busy today" copy for the global cap would help (today it reads like the user's own limit) |
+| **UrlFetch quota** (about 20,000 calls/day on a free account): OpenAI (1–2 per chat, 2 when a tool runs), Paddle (checkout, subscription), Strava, the loader fetching `server.js` from GitHub | loader caches the code 10 min and keeps a Drive copy; Paddle calls only on checkout/cancel; Strava only for connected users | Fine for 100 users (about 1,000 chat fetches/day at the cap). Watch it in the Apps Script dashboard; the Supabase move removes it |
+| **Mail quota** (about 100/day, `MailApp`): sign-in/reset/verify codes, support mail, duel invites | `safeMail` skips non-critical mail below a reserve (default 20), codes are critical, skipped count and 80% warning in Admin (T60), "try again in an hour" message | 100 sign-ups on launch day = 100 verification mails: the **whole daily quota**. Mitigate: keep `VERIFY_POSTING` on only after launch day, or lift the quota (Google Workspace account: 1,500/day) or switch to Resend (Supabase plan) before a push of more than ~60 sign-ups a day |
+| **6-minute execution limit** | each request is short (one or two sheet reads/writes); leaderboard cached 5 min (`lb-v1`); backup is a daily trigger | `backupNow` copies the whole spreadsheet and the daily trigger budget is 90 min/day on a free account: fine now, re-check at 10,000 rows per sheet. `listUsers` / `adminAnalytics` scan whole sheets: admin-only, fine |
+| **Lock contention**: `withLock` takes the single script-wide lock (35 call sites), `waitLock(20000)`. Every write (`putWeeks`, `putDocs`, `createPost`, `track`, `register`…) is serialized. If a write holds the lock 0.5 s, 40 writes queued = 20 s and the next one fails with a lock error | client debounces sync (`src/sync.ts`) and retries; most reads take no lock; mass actions batch (`putWeeks` takes many weeks per call) | At 100 people each syncing every ~minute the queue is short (about 2 writes/s). Becomes a risk above ~300 active users or with a launch-hour spike. Cheap mitigation that is **not in code**: make `track` best-effort (skip it when the lock is busy) so analytics never delays a user's own save; shorten the critical sections that call `UrlFetch` inside the lock (none today: OpenAI/Paddle calls run outside it) |
+| **Sign-up flood**: 300/hour cap (`REG_PER_HOUR`) | enforced and tested (the load test hit it at 500 in 5 s) | Raise `REG_PER_HOUR` before a press/ad push; it is a protection against bots, not a capacity limit |
+| **Simultaneous executions (~30)** | web app is `ANYONE` access with `USER_DEPLOYING`; calls are short | Above ~30 requests *in flight* Apps Script queues or fails. 100 users with 5 s think time is about 20 requests/s peak only if everyone taps at once; realistic peak is 3–5 in flight |
+
+**Verdict.** 100 users on launch week is safe on the current stack if (1) `CHAT_GLOBAL_DAILY_LIMIT` is raised on purpose, (2) the first-day mail demand is planned (verification codes), and (3) someone watches the Admin mail card and the Apps Script quota page the first three days. The Supabase switch (status above) remains the plan for more than ~300 weekly actives.
