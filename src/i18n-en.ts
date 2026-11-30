@@ -2133,6 +2133,8 @@ export const EN: Record<string, string> = {
   "נשארו {0} ימים": "{0} days left",
   "נשאר יום אחד": "1 day left",
   "היום אחרון": "Last day today",
+  "האריה קיבל הבעות פנים: צוחק, חושב, מאוהב, מופתע, ישנוני, חוגג עם כובע מסיבה, קורץ, עצוב, עם משקפי שמש ועם כוכבים בעיניים": "The lion got facial expressions: laughing, thinking, in love, surprised, sleepy, celebrating in a party hat, winking, sad, in sunglasses and with stars in its eyes",
+  "אריה (עם הבעות פנים)": "Lion (with facial expressions)",
   // retention notes (growth spec)
   "בוקר טוב {0}. עוד אין סימונים, ואפשר להתחיל מאפס. מתחילים עם ארוחת בוקר אחת?": "Good morning {0}. No marks yet, and it's fine to start fresh. How about one breakfast?",
   "ברוך/ה השב/ה, {0}. לא צריך לתקן כלום. סימון אחד היום, וממשיכים מכאן.": "Welcome back, {0}. Nothing to fix. One mark today, and you carry on from here.",
@@ -2221,4 +2223,18 @@ export const EN: Record<string, string> = {
   "תג Pro בפרופיל ובקהילה": "A Pro badge on your profile and in the community",
   "תוכנית שבועית אישית מהעוזר": "A personal weekly plan from the assistant",
   "תקופת חיוב": "Billing period",
+  "דף הנחיתה זז: חלקים שמופיעים בגלילה, רקע זוהר, מספרים שעולים וכפתור מבריק": "The landing page moves: sections that appear as you scroll, a glowing background, counting numbers and a shining button",
+  "העוזר שולח הודעות עידוד עדינות בזמנים הנכונים, ואפשר לכבות אותן בהגדרות": "The assistant sends gentle encouragement at the right moments, and you can turn it off in Settings",
+  // subscriptions (server messages, T41)
+  "המסלולים עוד לא פתוחים": "Plans aren't open yet",
+  "המקומות במחיר המייסדים נגמרו": "The founding-price seats are all taken",
+  "התשלומים עוד לא הוגדרו": "Payments aren't set up yet",
+  "כבר יש לך Pro": "You already have Pro",
+  "לא הצלחנו לפתוח את דף התשלום. נסו שוב בעוד רגע.": "We couldn't open the payment page. Please try again in a moment.",
+  "מספר ימים לא תקין (0 עד 3650)": "Invalid number of days (0 to 3650)",
+  "תקופת הניסיון כבר נוצלה": "The free trial has already been used",
+  "התכונה הזאת זמינה במסלול Pro": "This feature is available on Pro",
+  "PRO: התכונה הזאת זמינה במסלול Pro": "This feature is available on Pro",
+  "במסלול החינמי אפשר עד 2 מעקבים מותאמים": "The free plan allows up to 2 custom trackers",
+  "תשתית: מערכת מנויים מוכנה בשרת (כבויה עד ההשקה, שום דבר לא משתנה בינתיים)": "Infrastructure: a subscription system is ready on the server (off until launch, nothing changes yet)",
 };

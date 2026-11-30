@@ -20,11 +20,11 @@ Ported: sign-up/sign-in/2FA/reset/verify, profile, change password, log out ever
 weeks, docs, week photos, getPhoto, rewards, store, frames, leaderboard, league, first-week quest,
 personal invite code, feed, stories, posts, likes, comments, reports, meetups, blocking, friends,
 status, siteConfig, clientError, track, publicContact, and (T31, server 6.10.0) landing counters, adminFunnel,
-setTestAccount, quest `claimed`/`expiresAt`, surveyStatus, submitSurvey, dismissSurvey, adminFeedback (+ createMessage for the survey's reply thread).
+setTestAccount, listUsers (admin), the AI assistant `chat` and `publicChat` (6.14.0 persona, same request as Apps Script), quest `claimed`/`expiresAt`, surveyStatus, submitSurvey, dismissSurvey, adminFeedback (+ createMessage for the survey's reply thread).
 
 Not yet (answer "הפעולה עוד לא זמינה בשרת החדש"; listed in `NOT_PORTED` in `functions/api/index.ts`):
 duels and duel chat (+ nightly settle), events, support messages (contactAdmin, inbox; createMessage itself is ported), moderation and admin screens,
-the AI chat and publicChat, Strava, the team content calendar (`dripTeamPost`, 6.2.0).
+the admin's statistical chat views (scope all / another user), Strava, the team content calendar (`dripTeamPost`, 6.2.0).
 `backupNow`/`serverUpdate` have no equivalent (Supabase backups; deploys by CLI).
 
 ## Mapping Sheets → Postgres
@@ -60,7 +60,8 @@ function checks the old hash, sets it as the real password and deletes the old o
    Authentication → Providers → Email: on; "Confirm email": off (the app sends its own codes).
 3. **Secrets** (Dashboard → Edge Functions → Secrets, or `supabase secrets set`), names only here:
    `RESEND_API_KEY`, `MAIL_FROM`, `ALLOWED_ORIGINS` (the app's URL), optional `MAIL_DAILY_LIMIT`.
-   Later: `OPENAI_API_KEY`, `OPENAI_MODEL`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`.
+   `OPENAI_API_KEY` (assistant), optional `OPENAI_MODEL`, `CHAT_MAX_REPLY_TOKENS`, `CHAT_DAILY_LIMIT`, `CHAT_GLOBAL_DAILY_LIMIT`,
+   `MONTHLY_AI_BUDGET`, `AI_PRICE_IN`, `AI_PRICE_OUT`. Later: `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`.
    `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase.
 4. **Deploy**: `supabase link --project-ref <ref>` then `supabase functions deploy api --no-verify-jwt`.
 5. **Try it with no real data**: build the app with
