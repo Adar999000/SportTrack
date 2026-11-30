@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.21.0 (2026-11-30)
+- Frontend T52 accurate data-location text + "איפה הנתונים שלי" card; T55 time-aware greeting and next-up (`src/today.ts`).
+
 ## 6.20.0 (2026-11-30)
 - siteConfig returns proEnabled + prices (backend version kept; design's duplicate resolved), landing pricing reads them; Supabase mirror of T54/T60; frontend gift/launch source + https-only manage link. SERVER_VERSION 6.20.0.
 

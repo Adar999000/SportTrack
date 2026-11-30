@@ -2343,4 +2343,6 @@ export const EN: Record<string, string> = {
   "רק במכשיר הזה:": "Only on this device:",
   // evening-aware Today (T55)
   "לסגור את היום: מסמנים מה היה": "Close the day: mark what happened",
+  "מסך \"היום\" לפי השעה: בערב מציע לסגור את היום במקום לסמן ארוחת בוקר": "Today follows the clock: in the evening it suggests closing the day instead of marking breakfast",
+  "כרטיס חדש בהגדרות: \"איפה הנתונים שלי\", עם ייצוא ומחיקה": "New Settings card: \"Where is my data\", with export and delete",
 };
