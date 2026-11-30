@@ -9,8 +9,9 @@
 import { admin, audit, bump, dailyCount, env, fail, getSetting, type Me, must, type Profile, publicUser, type Req, requireAdmin, selectAll, setSetting } from './ctx.ts';
 import {
   entitlementsFor, FOUNDING_SEATS, grantPatch, hasLiveSubscription, publicPricesFor, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, subscriptionPatch, subscriptionStatsFor,
-  trialPatch,
+  proKpisFor, todayStr, trialPatch,
 } from './logic.ts';
+import { analyticsRows } from './metrics.ts';
 
 type WithPlan = Profile & { plan?: Plan };
 
@@ -202,4 +203,24 @@ export async function exportData(me: Me) {
     planHistory: hist.map((h) => ({ at: h.at, event: h.event, status: h.status, plan: h.plan, until: h.until || null, source: h.source })),
     surveyAnswers: fb.map((r) => ({ survey: r.survey, at: r.at, score: r.score, text: r.text || '', wantsReply: !!r.wants_reply })),
   };
+}
+
+// ----- T66: the admin "Pro" card
+
+/** Pro KPIs (counts only), cached 10 minutes per period and day. */
+export async function adminPro(me: Me, req: Req) {
+  requireAdmin(me);
+  const days = [7, 30, 90].indexOf(Number(req.days)) >= 0 ? Number(req.days) : 30;
+  const today = todayStr();
+  const key = 'adminpro-v1-' + days + '-' + today;
+  const hit = await getSetting<{ at: number; out: unknown } | null>(key, null);
+  if (hit && Date.now() - hit.at < 600_000) return hit.out;
+  const profiles = await selectAll<{ id: string; role: string; test_account: boolean }>('profiles', 'id, role, test_account');
+  const cohort: Record<string, boolean> = {};
+  profiles.forEach((p) => { if (p.role !== 'admin' && !p.test_account) cohort[p.id] = true; });
+  const log = (await selectAll<{ at: string; user_id: string | null; event: string }>('subscriptions', 'at, user_id, event'))
+    .filter((r) => r.user_id).map((r) => ({ at: r.at, userId: r.user_id as string, event: r.event }));
+  const out = proKpisFor(await analyticsRows(), log, cohort, await adminSubscriptions(me), days, today);
+  await setSetting(key, { at: Date.now(), out });
+  return out;
 }

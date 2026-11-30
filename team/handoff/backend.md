@@ -1,6 +1,20 @@
 # Handoff: backend
 
 ## Done
+### T66 — Pro analytics events + adminPro (status: review)
+- `track`: `pro:*` names are an allow-list — `pro:view`, `pro:prompt-dismiss`, `pro:trial-start`, `pro:checkout-start`, `pro:paid`,
+  `pro:cancel`, `pro:prompt:m1`…`m8`, and (added so the dismiss rate per moment is possible) `pro:prompt-dismiss:m1`…`m8`.
+  `onboarding:done/skip`, `invite:share` pass under the general name rule as before.
+- `adminPro {days: 7|30|90}` (admin, cached 10 min, counts only): activeUsers, proViewers/proViewRate, sawPromptOrPage,
+  trialStarts/trialStartRate (among people who saw a prompt or the Pro page), checkoutStarts/Users, trialsEnded/Converted/trialToPaid
+  (paid between trial start and 3 days after the 14-day end), paidNow/paidRate, mrr, foundingUsed/Seats, churn30d
+  {payingAtStart, lost, rate}, cancels, prompts {shown, dismissed, dismissRate, byMoment m1..m8 {shown, users, dismissed,
+  dismissRate, trials}, trialsWithoutPrompt}. Percentages are null under 5 in the denominator. Admin and test accounts excluded.
+- Decisions: trials, payments, cancels and churn come from the server-written Subscriptions log (client `pro:paid` /
+  `pro:trial-start` events are kept for the funnel but not trusted for money numbers); attribution = last moment shown on or
+  before the trial-start day, same-day ties → the higher moment number (documented in code, tested).
+- Tests: `tests/pro-analytics.test.ts` (+ parity with the Supabase port). Supabase: `billing.adminPro`, `logic.proKpisFor`, `trackAllowed`.
+
 ### T63 — Pro features on the server (status: review)
 - `weeklyPlan {goal?, regenerate?}` (Pro): own prompt, `response_format: json_object`, 900 tokens; answer cleaned to
   `{week, habit, days[7] {date, workout, meal, tip}}` (server dates, ≤140 chars, empty workout → "מנוחה").
@@ -161,6 +175,7 @@
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
+- frontend (T46/T47 events): send `pro:prompt:m<n>` when a prompt is shown and `pro:prompt-dismiss:m<n>` when it's dismissed (plain `pro:prompt-dismiss` still counts in the total).
 - frontend (T63): render `weeklyPlan.plan` as 7 day cards + habit with a "build again" button (`regenerate`, show `regenerationsLeft`); monthly report screen from `monthlyReport.report`; trend charts from `advancedStats.weeks`.
 - frontend (T54/T60): Settings export should add `call('exportData')`; a "cancel subscription" button (`cancelSubscription`, show `plan.cancelAt`); admin card for `adminSettings.mail` with the 80% warning.
 - frontend (T41): show `user.plan`, a paywall on `need-pro` / `ProRequiredError`, trial + checkout buttons (`checkoutUrl` → open url), lock GPS export when `!plan.features.gpsExport`, show `putDocs.refused`.

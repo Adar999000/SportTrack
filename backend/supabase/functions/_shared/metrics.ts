@@ -25,7 +25,7 @@ export async function landing(req: Req) {
 const funnelKey = (days: number, today: string) => 'funnel-v1-' + days + '-' + today;
 
 /** Analytics rows with their distinct users, in the Sheet's shape. */
-async function analyticsRows(): Promise<AnalyticsRow[]> {
+export async function analyticsRows(): Promise<AnalyticsRow[]> {
   const counts = await selectAll<{ day: string; event: string; count: number }>('analytics', 'day, event, count');
   const users = await selectAll<{ day: string; event: string; user_id: string }>('analytics_users', 'day, event, user_id');
   const by: Record<string, string[]> = {};

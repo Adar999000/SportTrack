@@ -1498,3 +1498,94 @@ export function advancedStatsFor(weeks: RewardWeek[], workouts: RecordedWorkout[
   }
   return { weeks: out };
 }
+
+// ------------------------------------------------------------------ Pro analytics (T66) — mirrors server.js
+
+const PRO_EVENTS = ['pro:view', 'pro:prompt-dismiss', 'pro:trial-start', 'pro:checkout-start', 'pro:paid', 'pro:cancel'];
+/** Exact Pro event names (spec §6) are an allow-list; other events keep the general name rule. */
+export function trackAllowed(k: string): boolean {
+  if (k.indexOf('pro:') !== 0) return true;
+  return PRO_EVENTS.indexOf(k) >= 0 || /^pro:prompt:m[1-8]$/.test(k) || /^pro:prompt-dismiss:m[1-8]$/.test(k);
+}
+
+export interface SubLogRow { at: string; userId: string; event: string }
+
+/**
+ * Pro KPIs (adminPro), counts only. Trials/payments/churn from the subscriptions log, views/prompts from analytics.
+ * Attribution: the last prompt moment shown on or before the trial-start day; same-day ties → the highest moment number.
+ */
+export function proKpisFor(analytics: AnalyticsRow[], log: SubLogRow[], cohort: Record<string, boolean>,
+  subs: { paying: number; mrr: number; currency: string; foundingLeft: number }, daysIn: unknown, today = todayStr()) {
+  const days = [7, 30, 90].indexOf(Number(daysIn)) >= 0 ? Number(daysIn) : 30;
+  const from = addDaysStr(today, -(days - 1));
+  const inWin = (d: string) => d >= from && d <= today;
+  const active: Record<string, boolean> = {}, viewers: Record<string, boolean> = {}, saw: Record<string, boolean> = {}, checkout: Record<string, boolean> = {};
+  const moments: Record<string, { shown: number; users: number; dismissed: number; dismissRate: number | null; trials: number }> = {};
+  for (let i = 1; i <= 8; i++) moments['m' + i] = { shown: 0, users: 0, dismissed: 0, dismissRate: null, trials: 0 };
+  const momentUsers: Record<string, Record<string, boolean>> = {};
+  const seen: Record<string, { day: string; m: string }[]> = {};
+  let dismissAll = 0, shownAll = 0, checkoutStarts = 0;
+  analytics.forEach((r) => {
+    const d = String(r.day), e = String(r.event);
+    const users = (r.users || []).filter((u) => cohort[u]);
+    const m = /^pro:prompt:(m[1-8])$/.exec(e);
+    if (m) users.forEach((u) => { (seen[u] ||= []).push({ day: d, m: m[1] }); });
+    if (!inWin(d)) return;
+    users.forEach((u) => { active[u] = true; });
+    if (e === 'pro:view') users.forEach((u) => { viewers[u] = true; saw[u] = true; });
+    if (m) { moments[m[1]].shown += Number(r.count) || 0; shownAll += Number(r.count) || 0; users.forEach((u) => { saw[u] = true; (momentUsers[m[1]] ||= {})[u] = true; }); }
+    const dm = /^pro:prompt-dismiss(?::(m[1-8]))?$/.exec(e);
+    if (dm) { dismissAll += Number(r.count) || 0; if (dm[1]) moments[dm[1]].dismissed += Number(r.count) || 0; }
+    if (e === 'pro:checkout-start') { checkoutStarts += Number(r.count) || 0; users.forEach((u) => { checkout[u] = true; }); }
+  });
+  const trials = log.filter((x) => x.event === 'trial_started' && cohort[x.userId]);
+  const trialsInWin = trials.filter((x) => inWin(ilDay(x.at)));
+  const starters: Record<string, boolean> = {};
+  let attributedNone = 0;
+  trialsInWin.forEach((t) => {
+    starters[t.userId] = true;
+    const day = ilDay(t.at);
+    const cands = (seen[t.userId] || []).filter((x) => x.day <= day);
+    if (!cands.length) { attributedNone++; return; }
+    const lastDay = cands.reduce((a, x) => (x.day > a ? x.day : a), '');
+    const mm = cands.filter((x) => x.day === lastDay).map((x) => x.m).sort().pop()!;
+    moments[mm].trials++;
+  });
+  Object.keys(moments).forEach((k) => {
+    const x = moments[k];
+    x.users = Object.keys(momentUsers[k] || {}).length;
+    x.dismissRate = x.shown >= 5 ? Math.round((x.dismissed / x.shown) * 100) : null;
+  });
+  const activations = log.filter((x) => x.event === 'activated');
+  let ended = 0, converted = 0;
+  trials.forEach((t) => {
+    const end = addDaysStr(ilDay(t.at), 14);
+    if (!inWin(end)) return;
+    ended++;
+    const limit = addDaysStr(end, 3);
+    if (activations.some((a) => a.userId === t.userId && ilDay(a.at) >= ilDay(t.at) && ilDay(a.at) <= limit)) converted++;
+  });
+  const payingAt = (day: string) => {
+    const last: Record<string, string> = {};
+    log.forEach((x) => { if (cohort[x.userId] && ilDay(x.at) <= day && ['activated', 'updated', 'past_due', 'canceled', 'canceled_on_delete'].indexOf(x.event) >= 0) last[x.userId] = x.event; });
+    return Object.keys(last).filter((u) => ['activated', 'updated', 'past_due'].indexOf(last[u]) >= 0);
+  };
+  const start = payingAt(addDaysStr(today, -30));
+  const now: Record<string, boolean> = {}; payingAt(today).forEach((u) => { now[u] = true; });
+  const lost = start.filter((u) => !now[u]).length;
+  const pct = (a: number, b: number) => (b >= 5 ? Math.round((a / b) * 100) : null);
+  return {
+    days, from, to: today,
+    activeUsers: Object.keys(active).length,
+    proViewers: Object.keys(viewers).length, proViewRate: pct(Object.keys(viewers).length, Object.keys(active).length),
+    sawPromptOrPage: Object.keys(saw).length,
+    trialStarts: trialsInWin.length, trialStartRate: pct(Object.keys(starters).filter((u) => saw[u]).length, Object.keys(saw).length),
+    checkoutStarts, checkoutUsers: Object.keys(checkout).length,
+    trialsEnded: ended, trialsConverted: converted, trialToPaid: pct(converted, ended),
+    paidNow: subs.paying, paidRate: pct(subs.paying, Object.keys(active).length), mrr: subs.mrr, currency: subs.currency,
+    foundingUsed: FOUNDING_SEATS - subs.foundingLeft, foundingSeats: FOUNDING_SEATS,
+    churn30d: { payingAtStart: start.length, lost, rate: pct(lost, start.length) },
+    cancels: log.filter((x) => (x.event === 'canceled' || x.event === 'canceled_on_delete') && cohort[x.userId] && inWin(ilDay(x.at))).length,
+    prompts: { shown: shownAll, dismissed: dismissAll, dismissRate: pct(dismissAll, shownAll), byMoment: moments, trialsWithoutPrompt: attributedNone },
+  };
+}
