@@ -2387,4 +2387,6 @@ export const EN: Record<string, string> = {
   "הקש/י שוב לביטול המנוי": "Tap again to cancel the subscription",
   "ביטול מנוי בשתי לחיצות, ופרו נשאר פעיל עד סוף התקופה ששולמה": "Cancel a subscription in two taps; Pro stays on until the end of the paid period",
   "דף הנחיתה מהיר ונגיש יותר": "A faster, more accessible landing page",
+  // landing hero (T56)
+  "חינם להתחלה": "Free to start",
 };
