@@ -24,6 +24,8 @@ export interface Entitlements {
   trialAvailable?: boolean;
   limits?: { chatDaily?: number; trackers?: number | null };
   features?: { weeklyPlan?: boolean; gpsExport?: boolean };
+  /** Set after the user cancelled: Pro stays until this date, then it ends (no renewal). */
+  cancelAt?: string | null;
   /** Paddle customer portal, when the server provides one (hidden otherwise). */
   manageUrl?: string | null;
   prices?: { monthly?: number; year?: number; yearly?: number; founding?: number | null; foundingLeft?: number; currency?: string };
