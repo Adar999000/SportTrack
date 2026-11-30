@@ -21,7 +21,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Secular+One&family=Varela+Round&family=Bellefair&family=Karantina:wght@700&display=swap" />
+    <!-- fonts load without blocking the first paint: media=print until main.ts switches it to all (the CSP forbids inline handlers) -->
+    <link rel="stylesheet" data-font-swap media="print" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Secular+One&family=Varela+Round&family=Bellefair&family=Karantina:wght@700&display=swap" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&family=Secular+One&family=Varela+Round&family=Bellefair&family=Karantina:wght@700&display=swap" /></noscript>
     <meta name="theme-color" content="#f3f2ec" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14160f" media="(prefers-color-scheme: dark)" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"משמעת אישית","url":"https://adar999000.github.io/SportTrack/","applicationCategory":"HealthApplication","operatingSystem":"Web, iOS, Android","inLanguage":["he","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"ILS"},"description":"מעקב ארוחות, אימונים ומשקל עם אימוני GPS, סטוריז, אתגרים וליגות עם חברים."}</script>
