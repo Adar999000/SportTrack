@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
-import { type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
+import { adminAnalyticsFor, adminChatContext, adminErrorsFor, chatSystemPrompt, siteConfigPatch, TOOLS_GUIDE, userSummaryFor, type UserSummary, type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
 
 const NOW = '2026-12-09T10:00:00Z';
 
@@ -135,5 +135,64 @@ describe('T62: events and Strava', () => {
     ];
     expect(stravaActivities(raw)).toEqual(gas);
     expect(gas).toHaveLength(1);
+  });
+});
+
+describe('T62: admin screens', () => {
+  function admWorld() {
+    let t = Date.parse('2026-12-09T10:00:00Z');
+    const w = world(() => t);
+    w.be.properties.set('REWARDS_START', '2026-11-01');
+    w.be.properties.set('OPENAI_API_KEY', 'k');
+    const u = w.reg('u'), v = w.reg('v');
+    const wk = (s: string, kg: number | undefined, wo: number, meals: number) => ({ sundayDate: s, updatedAt: 1, summary: { ...(kg ? { startWeight: kg } : {}), workouts: wo, mealsPct: meals }, data: { sundayDate: s, days: [], ...(kg ? { startWeight: kg } : {}) } });
+    w.be.post({ action: 'putWeeks', token: u.token, weeks: [wk('2026-10-25', 82, 3, 70), wk('2026-11-01', 81.2, 2, 50), wk('2026-11-08', undefined, 4, 90), wk('2026-11-29', 80, 1, 40)] });
+    return { ...w, u, v, setT: (x: number) => { t = x; } };
+  }
+  const summaryFromSheet = (be: any, id: string, gas: any): UserSummary => {
+    const r = be.sheets.Users.data.find((x: any[]) => x[0] === id);
+    const num = (x: unknown) => (x === '' || x === null || x === undefined ? null : Number(x));
+    const weeks = be.sheets.Weeks.data.slice(1).filter((w: any[]) => w[0] === id).map((w: any[]) => ({ sunday: String(w[1]), weight: num(w[2]), workouts: num(w[3]), mealsPct: num(w[4]) }));
+    // level/coins come from rewardsFor, already proven equal elsewhere; take them from the server's answer
+    return userSummaryFor({ id, name: r[2], email: r[1], photoId: r[8] || null, createdAt: String(r[6]), lastSeen: String(r[7]), historyApproved: r[3] === 'admin' || json(r[10], {}).historyApproved === true },
+      weeks, { level: { n: gas.level, name: gas.levelName, from: 0, to: 0 }, balance: gas.coins });
+  };
+
+  it('userSummary and the admin assistant context match Apps Script', () => {
+    const w = admWorld();
+    const gas = w.be.post({ action: 'userSummary', token: w.admin.token, userId: w.u.user.userId }).summary;
+    expect(summaryFromSheet(w.be, w.u.user.userId, gas)).toEqual(gas);
+    // admin chat about one user: same system prompt context
+    w.be.post({ action: 'chat', token: w.admin.token, userId: w.u.user.userId, messages: [{ role: 'user', content: 'איך היא?' }] });
+    const payload = JSON.parse(w.be.fetches.filter((f: any) => /openai/.test(f.url)).at(-1).opts.payload);
+    const s = summaryFromSheet(w.be, w.u.user.userId, w.be.post({ action: 'userSummary', token: w.admin.token, userId: w.u.user.userId }).summary);
+    expect(payload.messages[0].content).toBe(chatSystemPrompt('2026-12-09', NaN, adminChatContext([s], true)) + '\n\n' + TOOLS_GUIDE);
+    expect(payload.tools.map((x: any) => x.function.name)).toEqual(['open_page']);
+  });
+
+  it('errors and analytics aggregate the same way', () => {
+    const w = admWorld();
+    for (const [screen, message] of [['week', 'boom a@b.com'], ['feed', 'boom a@b.com'], ['week', 'other']]) w.be.post({ action: 'clientError', token: w.u.token, version: '6.20', screen, message, stack: 's', agent: 'ua' });
+    const errRows = w.be.sheets.Errors.data.slice(1).map((r: any[]) => ({ at: String(r[0]), version: String(r[1]), screen: r[2], message: r[3], stack: r[4], agent: r[5], userId: r[6] || null }));
+    expect(adminErrorsFor(errRows, Date.parse('2026-12-09T10:00:00Z'))).toEqual(w.be.post({ action: 'adminErrors', token: w.admin.token }));
+    w.be.post({ action: 'track', token: w.u.token, events: { 'screen:week': 2, 'mark:meal': 1 } });
+    w.be.post({ action: 'track', token: w.v.token, events: { 'screen:week': 1 } });
+    w.setT(Date.parse('2026-12-11T10:00:00Z'));
+    w.be.post({ action: 'track', token: w.u.token, events: { 'screen:feed': 1 } });
+    const rows = w.be.sheets.Analytics.data.slice(1).map((r: any[]) => ({ day: String(r[0]), event: String(r[1]), count: Number(r[2]), users: json(r[3], []) }));
+    for (const days of [7, 30]) expect(adminAnalyticsFor(rows, days, 3, '2026-12-11')).toEqual(w.be.post({ action: 'adminAnalytics', token: w.admin.token, days }));
+  });
+
+  it('site settings validate with the same messages', () => {
+    const w = admWorld();
+    for (const req of [{ spotifyClientId: 'short' }, { aiBudget: 5000 }]) {
+      const gasErr = w.be.post({ action: 'setSiteConfig', token: w.admin.token, ...req }).error;
+      expect(() => siteConfigPatch({}, req)).toThrow(gasErr);
+    }
+    const ok = { a11yName: ' דנה ', spotifyClientId: 'a'.repeat(32), aiBudget: 7, verifyPosting: false };
+    const gas = w.be.post({ action: 'setSiteConfig', token: w.admin.token, ...ok });
+    const port = siteConfigPatch({}, ok);
+    expect(gas.config).toMatchObject(port.config);
+    expect([gas.ai.budget, gas.verifyPosting]).toEqual([port.aiBudget, port.verifyPosting]);
   });
 });

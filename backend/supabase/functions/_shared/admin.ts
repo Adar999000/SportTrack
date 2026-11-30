@@ -1,7 +1,10 @@
-/** Admin screens ported so far: the users list (listUsers). The rest are still listed in NOT_PORTED. */
-import { type Me, type Profile, requireAdmin, rewardsStart, selectAll } from './ctx.ts';
-import { type LedgerEntry, listUserRow, type ListWeekIn, rewardsFor, type RewardWeek } from './logic.ts';
-import { rewardUser } from './rewards.ts';
+/** Admin screens, ported from server.js (aggregates only about other users). */
+import { admin, audit, fail, getSetting, type Me, must, type Profile, type Req, requireAdmin, rewardsStart, selectAll, setSetting } from './ctx.ts';
+import {
+  addDaysStr, adminAnalyticsFor, adminErrorsFor, type LedgerEntry, listUserRow, type ListWeekIn, rewardsFor, type RewardWeek, siteConfigPatch, todayStr, type UserSummary,
+  userSummaryFor,
+} from './logic.ts';
+import { dropLeaderboardCache, newCode, rewardsOf, rewardUser } from './rewards.ts';
 
 /** Every user with statistics only (no profile details, notes or absolute weight), plus the test-account flag. */
 export async function listUsers(me: Me) {
@@ -33,4 +36,95 @@ export async function listUsers(me: Me) {
         wk[u.id]?.list || [], rw);
     }),
   };
+}
+
+// ------------------------------------------------------------------ the rest of the admin screens (T62)
+
+/** One user's monthly aggregates (what an admin may see). The view is audited. */
+export async function summaryOf(userId: string): Promise<UserSummary> {
+  const u = must(await admin().from('profiles').select('*').eq('id', userId).maybeSingle(), 'user') as Profile | null;
+  if (!u) fail('המשתמש לא נמצא');
+  const weeks = must(await admin().from('weeks').select('sunday, start_weight, workouts, meals_pct').eq('user_id', userId), 'weeks') as
+    { sunday: string; start_weight: number | null; workouts: number | null; meals_pct: number | null }[];
+  const rw = await rewardsOf(u!);
+  return userSummaryFor({ id: u!.id, name: u!.name, email: u!.email, photoId: u!.photo_path, createdAt: u!.created_at, lastSeen: u!.last_seen, historyApproved: u!.role === 'admin' || !!u!.history_approved },
+    weeks.map((w) => ({ sunday: String(w.sunday), weight: w.start_weight === null ? null : Number(w.start_weight), workouts: w.workouts, mealsPct: w.meals_pct === null ? null : Number(w.meals_pct) })), rw);
+}
+
+export async function userSummary(me: Me, req: Req) {
+  requireAdmin(me);
+  const s = await summaryOf(String(req.userId || ''));
+  await audit(me.id, 'admin_view', s.userId);
+  return { summary: s };
+}
+
+export async function createInvite(me: Me) {
+  requireAdmin(me);
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    if (!(await admin().from('invites').insert({ code, created_by: me.id, multi: false })).error) return { code };
+  }
+  fail('שגיאת שרת. נסו שוב.');
+}
+
+export async function listInvites(me: Me) {
+  requireAdmin(me);
+  const rows = await selectAll<{ code: string; created_at: string; used_by: string | null; used_at: string | null }>('invites', 'code, created_at, used_by, used_at');
+  return { invites: rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).map((r) => ({ code: r.code, createdAt: r.created_at, usedBy: r.used_by || null, usedAt: r.used_at || null })) };
+}
+
+export async function setRole(me: Me, req: Req) {
+  requireAdmin(me);
+  if (req.userId === me.id) fail('אי אפשר לשנות את התפקיד של עצמך');
+  const done = must(await admin().from('profiles').update({ role: req.role === 'admin' ? 'admin' : 'user' }).eq('id', String(req.userId || '')).select('id'), 'role') as unknown[];
+  if (!done.length) fail('המשתמש לא נמצא');
+  await audit(me.id, 'role_change', req.userId + ' -> ' + req.role);
+  return { ok: true };
+}
+
+export async function approveHistory(me: Me, req: Req) {
+  requireAdmin(me);
+  const done = must(await admin().from('profiles').update({ history_approved: !!req.approved }).eq('id', String(req.userId || '')).select('id'), 'history') as unknown[];
+  if (!done.length) fail('המשתמש לא נמצא');
+  await dropLeaderboardCache();
+  await audit(me.id, 'history_approval', req.userId + ' ' + !!req.approved);
+  return { ok: true };
+}
+
+export async function auditLog(me: Me) {
+  requireAdmin(me);
+  const rows = must(await admin().from('audit').select('at, user_id, event, detail').order('at', { ascending: false }).limit(200), 'audit') as
+    { at: string; user_id: string | null; event: string; detail: string }[];
+  return { entries: rows.map((r) => ({ at: r.at, userId: r.user_id || '', event: r.event, detail: r.detail })) };
+}
+
+export async function adminErrors(me: Me) {
+  requireAdmin(me);
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const rows = must(await admin().from('errors').select('at, version, screen, message, stack, agent, user_id').gte('at', since), 'errors') as
+    { at: string; version: string; screen: string; message: string; stack: string; agent: string; user_id: string | null }[];
+  return adminErrorsFor(rows.map((r) => ({ at: r.at, version: r.version, screen: r.screen, message: r.message, stack: r.stack, agent: r.agent, userId: r.user_id })));
+}
+
+export async function adminAnalytics(me: Me, req: Req) {
+  requireAdmin(me);
+  const days = Math.max(7, Math.min(90, Number(req.days) || 30));
+  const from = addDaysStr(todayStr(), -(days - 1));
+  const counts = must(await admin().from('analytics').select('day, event, count').gte('day', from), 'analytics') as { day: string; event: string; count: number }[];
+  const users = await selectAll<{ day: string; event: string; user_id: string }>('analytics_users', 'day, event, user_id');
+  const by: Record<string, string[]> = {};
+  users.filter((u) => String(u.day) >= from).forEach((u) => (by[u.day + '|' + u.event] ||= []).push(u.user_id));
+  const { count } = await admin().from('profiles').select('id', { count: 'exact', head: true });
+  return adminAnalyticsFor(counts.map((c) => ({ day: String(c.day), event: c.event, count: c.count, users: by[c.day + '|' + c.event] || [] })), days, count || 0);
+}
+
+/** Admin site settings; returns the admin settings view like server.js. */
+export async function setSiteConfig(me: Me, req: Req, settingsView: (me: Me) => Promise<unknown>) {
+  requireAdmin(me);
+  const p = siteConfigPatch(await getSetting<Record<string, string>>('SITE_CONFIG', {}), req);
+  await setSetting('SITE_CONFIG', p.config);
+  if (p.verifyPosting !== undefined) await setSetting('VERIFY_POSTING', p.verifyPosting ? '1' : '0');
+  if (p.aiBudget !== undefined) await setSetting('MONTHLY_AI_BUDGET', p.aiBudget);
+  await audit(me.id, 'site_config', '');
+  return settingsView(me);
 }

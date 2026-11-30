@@ -100,20 +100,18 @@ const PRIVATE: Record<string, Private> = {
   adminThread: support.adminThread,
   adminReply: support.adminReply,
   exportData: (me) => billing.exportData(me),
-  adminSettings: async (me) => {
-    // Partial port: no Drive backups here (Supabase takes them); config, AI spend, mail capacity (T60), subscriptions.
-    requireAdmin(me);
-    const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
-    const month = new Date().toISOString().slice(0, 7);
-    return {
-      config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' },
-      ai: { month, spend: Math.round((await getSetting<number>('AI_SPEND_' + month, 0)) * 10000) / 10000, budget: Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5 },
-      backups: [],
-      mail: await mailStatus(),
-      verifyPosting: await verifyRequired(),
-      subscriptions: await billing.adminSubscriptions(me),
-    };
-  },
+  adminSettings: (me) => adminSettingsView(me),
+  setSiteConfig: (me, r) => adminScreens.setSiteConfig(me, r, adminSettingsView),
+  userSummary: adminScreens.userSummary,
+  createInvite: (me) => adminScreens.createInvite(me),
+  listInvites: (me) => adminScreens.listInvites(me),
+  setRole: adminScreens.setRole,
+  approveHistory: adminScreens.approveHistory,
+  auditLog: (me) => adminScreens.auditLog(me),
+  adminErrors: (me) => adminScreens.adminErrors(me),
+  adminAnalytics: adminScreens.adminAnalytics,
+  modQueue: (me) => feed.modQueue(me),
+  modAction: feed.modAction,
   updateProfile: auth.updateProfile,
   changePassword: auth.changePassword,
   logoutAll: (me) => auth.logoutAll(me),
@@ -169,14 +167,26 @@ const PRIVATE: Record<string, Private> = {
  * uses one shows a message instead of breaking. Port them area by area (docs/SCALING.md step 3).
  */
 export const NOT_PORTED = [
-  // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
-  //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
-  'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
-  'auditLog', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // Apps Script only, no Supabase equivalent: backupNow (Supabase backups), serverUpdate (deploys via CLI)
   'backupNow', 'serverUpdate',
 ];
+
+/** Admin overview (partial port: no Drive backups; Supabase keeps its own). */
+async function adminSettingsView(me: Me) {
+  // Partial port: no Drive backups here (Supabase takes them); config, AI spend, mail capacity (T60), subscriptions.
+  requireAdmin(me);
+  const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
+  const month = new Date().toISOString().slice(0, 7);
+  return {
+    config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' },
+    ai: { month, spend: Math.round((await getSetting<number>('AI_SPEND_' + month, 0)) * 10000) / 10000, budget: Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5 },
+    backups: [],
+    mail: await mailStatus(),
+    verifyPosting: await verifyRequired(),
+    subscriptions: await billing.adminSubscriptions(me),
+  };
+}
 
 async function route(body: Req, jwt: string): Promise<unknown> {
   const a = String(body.action || '');
