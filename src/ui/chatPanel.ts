@@ -1,5 +1,5 @@
 import { HASH } from './router';
-import { aiLimitText } from './upsell';
+import { aiLimitText, promptShown } from './upsell';
 import { isPro, proOn } from '../plan';
 import { call } from '../api';
 import { kvGet, kvSet } from '../db';
@@ -106,7 +106,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     if (m.undo && !m.undone) {
       b.append(h('button', { class: 'link-btn undo-btn', type: 'button', onclick: () => { m.undo!(); m.undone = true; toast(t('הפעולה בוטלה')); draw(); } }, t('ביטול הפעולה')));
     } else if (m.undone) b.append(h('div', { class: 'muted small' }, t('בוטל')));
-    if (m.pro && proOn() && !isPro()) b.append(h('a', { class: 'link-btn pro-or-link', href: HASH.pro, onclick: () => track('pro:prompt:M2') }, icon('crown', 14), ' ', t('לשדרוג ל-Pro')));
+    if (m.pro && proOn() && !isPro()) b.append(h('a', { class: 'link-btn pro-or-link', href: HASH.pro }, icon('crown', 14), ' ', t('לשדרוג ל-Pro')));
     return b;
   };
   const draw = () => {
@@ -185,6 +185,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
       // M2 (spec pro.md §4): at the daily limit, the three options inline instead of the error. No popup.
       const limit = /מגבלת ההודעות היומית|daily limit/i.test(String(e.message)) ? aiLimitText() : null;
       messages.push(limit ? { role: 'assistant', content: limit, pro: true } : { role: 'assistant', content: `⚠ ${e.message}` });
+      if (limit && proOn() && !isPro()) promptShown('M2');
     }
     send.disabled = false;
     typeNext = true;

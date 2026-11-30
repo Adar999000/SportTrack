@@ -23,6 +23,10 @@ export function proBadge(extra = '', gift = false): HTMLElement {
   return h('span', { class: 'pro-badge' + (extra ? ' ' + extra : ''), title: 'Pro' }, icon('crown', 12), h('span', null, gift ? t('Pro · מתנה') : 'Pro'));
 }
 
+/** Analytics for the moments, in the names the server accepts: pro:prompt:m1..m8 and pro:prompt-dismiss:m1..m8. */
+export const promptShown = (m: Moment) => track('pro:prompt:' + m.toLowerCase());
+export const promptDismissed = (m: Moment) => track('pro:prompt-dismiss:' + m.toLowerCase());
+
 /** M2: the daily AI limit, with the three options (wait, coins, Pro). */
 export function aiLimitText(): string {
   return tr`הגעת ל-${aiPerDay() ?? DEFAULTS.free.aiPerDay} הודעות היום. פרו נותן ${DEFAULTS.pro.aiPerDay}, או אפשר לקנות 10 במטבעות או לחכות למחר.`;
@@ -30,13 +34,13 @@ export function aiLimitText(): string {
 
 /** Inline lock line for a real limit (M3 trackers, M5 GPS export): one sentence, a link, and "no thanks". */
 export function lockLine(moment: 'M3' | 'M5', onClose?: () => void): HTMLElement {
-  track('pro:prompt:' + moment);
+  promptShown(moment);
   const text = moment === 'M3' ? tr`במסלול החינמי יש ${trackerLimit()} מעקבים. פרו: ללא הגבלה` : t('ייצוא GPS הוא חלק מ-Pro');
   const el = h('div', { class: 'pro-lock', role: 'status' },
     h('p', null, icon('lock', 16), ' ', text),
     h('div', { class: 'pro-lock-actions' },
       h('a', { class: 'btn btn-primary', href: HASH.pro, onclick: () => onClose?.() }, icon('crown', 16), ' ', t('לשדרוג ל-Pro')),
-      h('button', { class: 'btn', type: 'button', onclick: () => { track('pro:prompt-dismiss'); el.remove(); onClose?.(); } }, t('לא תודה'))));
+      h('button', { class: 'btn', type: 'button', onclick: () => { promptDismissed(moment); el.remove(); onClose?.(); } }, t('לא תודה'))));
   return el;
 }
 
@@ -73,10 +77,10 @@ const mayShow = (log: ReturnType<typeof loadPromptLog>, key: string) => shownThi
 
 function proactiveCard(moment: Moment, key: string, title: string, body: (HTMLElement | string)[], primary: HTMLElement): HTMLElement {
   const u = currentUser()!;
-  if (!shownThisSession.has(key)) { shownThisSession.add(key); savePromptLog(u.userId, noteShown(loadPromptLog(u.userId), key)); }
-  track('pro:prompt:' + moment);
+  // logged and counted once per card per app session, not on every re-render of Today
+  if (!shownThisSession.has(key)) { shownThisSession.add(key); savePromptLog(u.userId, noteShown(loadPromptLog(u.userId), key)); promptShown(moment); }
   const card = h('section', { class: 'card pro-card', 'aria-labelledby': 'pro-card-h' });
-  const dismiss = () => { shownThisSession.delete(key); savePromptLog(u.userId, noteDismissed(loadPromptLog(u.userId))); track('pro:prompt-dismiss'); card.remove(); };
+  const dismiss = () => { shownThisSession.delete(key); savePromptLog(u.userId, noteDismissed(loadPromptLog(u.userId))); promptDismissed(moment); card.remove(); };
   card.append(
     h('div', { class: 'row-between' },
       h('h2', { class: 'card-title', id: 'pro-card-h' }, icon('crown', 18), ' ', title),
@@ -163,7 +167,7 @@ export function monthlyReportTeaser(): HTMLElement | '' {
 }
 
 /** M6: a Pro-only character opens the Pro page (not a popup). */
-export const openProPage = () => { track('pro:prompt:M6'); navigate(HASH.pro); };
+export const openProPage = () => { promptShown('M6'); navigate(HASH.pro); };
 
 /** Settings row: plan state and the way to the Pro page (M7). */
 export function proSettingsRow(): HTMLElement | '' {

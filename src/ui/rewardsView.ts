@@ -1,5 +1,5 @@
 import { isPro, proOn } from '../plan';
-import { openProPage, proBadge } from './upsell';
+import { openProPage, proBadge, promptShown } from './upsell';
 import { addDays, formatShort, sundayOf, todayISO } from '../dates';
 import { currentUser } from '../session';
 import { BADGES, getRewards, leaderboard, levelLabel, refreshRewards, rewardsError, spend, wearFrame, type Leader, type Rewards } from '../rewards';
@@ -201,7 +201,7 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       .sort((a, b) => (shopCat === 'levels' ? (a.minLevel ?? 0) - (b.minLevel ?? 0) || a.price - b.price : 0));
     grid.replaceChildren(...(list.length ? list.map((p) => h('div', { class: 'shop-item' + (p.owned ? ' owned' : '') + (p.using ? ' using' : '') + (p.locked ? ' locked-item' : '') },
       h('div', { class: 'shop-art' }, p.preview,
-        p.pro ? h('a', { class: 'ribbon pro-ribbon', href: '#pro', 'aria-label': tr`${p.name}: כלול ב-Pro, לפרטים`, onclick: () => track('pro:prompt:M6') }, proBadge()) :
+        p.pro ? h('a', { class: 'ribbon pro-ribbon', href: '#pro', 'aria-label': tr`${p.name}: כלול ב-Pro, לפרטים`, onclick: () => promptShown('M6') }, proBadge()) :
         p.locked ? h('span', { class: 'ribbon lvl' }, icon('lock', 12), ' ', tr`רמה ${p.minLevel}`) : !p.owned && (p.minLevel ?? 0) > 0 ? h('span', { class: 'ribbon lvl-open' }, tr`רמה ${p.minLevel}`) :
         !p.owned && NEW_ITEMS.has(p.cat) ? h('span', { class: 'ribbon' }, t('חדש')) : !p.owned && POPULAR.has(p.key) ? h('span', { class: 'ribbon hot' }, icon('flame', 12), ' ', t('פופולרי')) : '',
         p.owned ? h('span', { class: 'owned-tag' }, '✓ ' + t('שלך')) : ''),

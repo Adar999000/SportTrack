@@ -26,7 +26,7 @@ export function lockedPreview(title: string, text: string, cls = ''): HTMLElemen
     h('h2', { class: 'card-title', id: 'lk-' + cls }, icon('lock', 18), ' ', title),
     h('div', { class: 'pro-report-preview', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
     h('p', { class: 'muted small' }, text),
-    h('a', { class: 'btn pro-cta', href: HASH.pro, onclick: () => track('pro:prompt:locked') }, icon('crown', 16), ' ', t('לשדרוג ל-Pro')));
+    h('a', { class: 'btn pro-cta', href: HASH.pro }, icon('crown', 16), ' ', t('לשדרוג ל-Pro')));
 }
 
 // ---------------------------------------------------------------- weekly plan

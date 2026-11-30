@@ -2415,3 +2415,10 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .rp-meals .row-between { display: flex; justify-content: space-between; }
 .rp-meal { display: flex; flex-direction: column; gap: 4px; }
 .rp-card > .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ---- admin Pro card (T46) ---- */
+.pro-admin .card-title { display: flex; align-items: center; gap: 6px; }
+.pro-admin .seg { margin-bottom: 10px; }
+.pro-admin .seg button { min-height: 44px; }
+.pa-table th[scope="row"] { white-space: normal; min-width: 9em; }
+.pa-m { display: inline-block; min-width: 2em; font-weight: 800; font-variant-numeric: tabular-nums; }

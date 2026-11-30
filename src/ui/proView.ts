@@ -10,7 +10,7 @@ import { track } from '../analytics';
 import { confirmButton, h, toast } from './dom';
 import { icon } from './icons';
 import { HASH } from './router';
-import { proBadge } from './upsell';
+import { proBadge, promptShown } from './upsell';
 
 /** Monthly is the default: the yearly plan is never pre-selected (spec §5). */
 let choice: Period = 'monthly';
@@ -185,5 +185,6 @@ export function renderPro(main: HTMLElement): void {
     );
   };
   track('pro:view');
+  if (proOn() && !isPro()) promptShown('M7'); // the Pro page is moment 7 for trial attribution
   draw();
 }
