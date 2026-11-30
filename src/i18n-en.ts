@@ -2387,4 +2387,11 @@ export const EN: Record<string, string> = {
   "הקש/י שוב לביטול המנוי": "Tap again to cancel the subscription",
   // landing hero (T56)
   "חינם להתחלה": "Free to start",
+  // Me tab groups (T57)
+  "הכלים שלי": "My tools",
+  "התוכנית שלי": "My plan",
+  "חינם · מה כלול ב-Pro": "Free · see what Pro adds",
+  "משמעת פרו · המנוי פעיל": "Mishmaat Pro · active",
+  "עזרה": "Help",
+  "קהילה וחנות": "Community and store",
 };
