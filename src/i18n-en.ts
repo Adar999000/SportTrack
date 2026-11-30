@@ -2341,4 +2341,6 @@ export const EN: Record<string, string> = {
   "הנתונים מסתנכרנים לחשבון שלך. אפשר גם לייצא גיבוי לקובץ.": "Your data syncs to your account. You can also export a backup file.",
   "ייצוא הנתונים": "Export my data",
   "רק במכשיר הזה:": "Only on this device:",
+  // evening-aware Today (T55)
+  "לסגור את היום: מסמנים מה היה": "Close the day: mark what happened",
 };
