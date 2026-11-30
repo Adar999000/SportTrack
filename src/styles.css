@@ -1531,7 +1531,7 @@ body.scrolled .topbar { box-shadow: 0 1px 0 var(--line); }
 .fab.dragging { transform: scale(1.1); box-shadow: 0 14px 30px -10px rgb(0 0 0 / .55); transition: none; cursor: grabbing; }
 .fab:not(.dragging) { transition: left .25s cubic-bezier(.2,.8,.2,1), top .25s cubic-bezier(.2,.8,.2,1), transform .1s; }
 .a11y-hide { position: fixed; z-index: 98; inset-inline-start: calc(max(16px, env(safe-area-inset-left, 0px)) + 32px); bottom: calc(76px + env(safe-area-inset-bottom) + 30px);
-  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); background: var(--text); color: var(--surface); font-size: 11px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--surface); background: var(--text); color: var(--surface); font-size: 11px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .a11y-hide::before { content: ""; position: absolute; inset: -11px; } /* 44px touch target */
 @media (min-width: 900px) { .a11y-hide { bottom: calc(24px + env(safe-area-inset-bottom) + 30px); } }
 
@@ -1672,7 +1672,7 @@ body.scrolled .topbar { box-shadow: 0 1px 0 var(--line); }
 /* ================= v5.6 goals ================= */
 .goal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .goal-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; transition: transform .12s, background .15s; }
-.goal-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.goal-chip[aria-pressed="true"], .goal-chip[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .goal-chip:active { transform: scale(.95); }
 .goal-emoji { font-size: 18px; }
 .howto-cells { display: flex; gap: 8px; justify-content: center; }
@@ -2356,3 +2356,19 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .pro-charge { margin: 0; }
 .pro-faq details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .pro-faq details p { margin: 0 0 8px; }
+
+/* ---- data location card (T52) ---- */
+.data-list { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.data-card .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+
+/* ---- landing at phone width (T56): no floating element over the demo tiles ---- */
+@media (max-width: 600px) {
+  /* the two chips sit in a row under the phone instead of floating over it */
+  .hero-visual { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .hero-visual .mock-label, .hero-visual .phone { flex-basis: 100%; }
+  .hero-visual .float-chip { position: static; animation: none; }
+  /* keep a column free for the fixed accessibility button (inline-start side) */
+  body.is-landing .hero-visual .phone { margin-inline-start: 60px; width: auto; }
+  /* no phone parallax here: it would slide over the chip row */
+  .landing-motion .hero-visual .phone { translate: none; }
+}

@@ -7,6 +7,9 @@ Built the app against the mock backend (`scripts/mock-server.mjs`, real `apps-sc
 
 **Not covered (say so plainly):** the Pro page (does not exist yet), the day-3 and day-7 survey (needs a 3-day-old account with 2 active days; only its unit test exists, `tests/survey.test.ts`), the Progress tab, real e-mail codes, GPS recording, Strava/Spotify.
 
+## Re-check on release 6.17.1 (after merging the release branch)
+Release 6.17.0/6.17.1 added the subscription **server** (off by default) and its Supabase mirror. On the client nothing a stranger can see has changed: still no price, Pro page or trial button in `src`, the landing FAQ at `landingView.ts:236` still says "אין מנוי ואין תשלום", and `settingsView.ts:227` still says data is stored only on this device. All findings A1–A14 and tickets T51–T60 stand unchanged (T51–T60 are still `todo`). The server work lowers the risk of T41/T42/T44, but the stranger-can-pay gate (T51) and the claim fixes (T52, T56) are still needed.
+
 ## The question: "would a stranger pay ₪19.90?"
 **Today: no, because they cannot.** There is no price, no Pro page, no trial button, no checkout, no plan state anywhere in the app. The landing FAQ still says the opposite (A1). Everything below is ranked by how much it affects that decision: **Blocker** (cannot pay), **High** (stranger would hesitate or distrust), **Medium** (friction before they ever see value), **Low** (polish).
 

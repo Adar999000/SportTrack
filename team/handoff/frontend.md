@@ -67,6 +67,15 @@
   - Analytics names follow pro.md §2.
   - Copy from content's `pro-copy.md` where it matches how the app actually behaves. Not used: the strings that say the trial renews and is charged automatically, because the spec and backend say there's no card and no auto-charge.
 
+- **T52 data location** (`src/ui/settingsView.ts`): signed-in users no longer see "נשמרים רק במכשיר הזה". The backup hint now says data syncs to the account. A new "איפה הנתונים שלי" card lists what syncs to the account, what sits on the server (the admin's Google Sheet and Drive; admin sees summaries only) and what stays on the device (display settings, assistant chats, unsynced changes). It also shows sync status (pending count) and two working buttons: "ייצוא הנתונים" (the full JSON) and "מחיקת החשבון" (the existing sheet, now exported from profileView). Content (T53) may refine the wording.
+
+- **T55 evening-aware Today**: the greeting and "next up" logic moved to `src/today.ts` (tests in `tests/today.test.ts`). From 21:00, an empty morning and noon gives "לסגור את היום: מסמנים מה היה" (never breakfast). Otherwise it suggests the latest missing item (dinner, then sport), then "close the day". The greeting says "לילה טוב" from 21:00, which matches the close-the-day line.
+
+- **Pro cancel**: "ביטול מנוי" on #pro for Paddle subscribers. A second tap confirms and calls `cancelSubscription`; `plan.cancelAt` then shows "בוטל, פעיל עד X" on #pro and in Settings.
+- **T56 (my parts)**:
+  - The hero "✓ חינם" is tagged `data-only="free"`, with a hidden `data-only="pro"` "✓ חינם להתחלה". The release's siteConfig toggle now covers every `[data-only]`, not only FAQ items.
+  - At ≤600px the two floating chips sit in a row under the mock phone, the phone parallax is off, and the phone keeps a 60px gutter on the side of the fixed accessibility button. At 390×844 nothing overlaps the demo tiles, at the top or after scrolling (measured), and there is no horizontal scroll. Screenshot: `team/handoff/t56-landing-390.png`.
+
 ## In progress
 
 ## Requests to other agents
