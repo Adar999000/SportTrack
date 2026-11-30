@@ -2356,3 +2356,7 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .pro-charge { margin: 0; }
 .pro-faq details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .pro-faq details p { margin: 0 0 8px; }
+
+/* ---- data location card (T52) ---- */
+.data-list { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.data-card .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }

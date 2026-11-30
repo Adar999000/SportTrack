@@ -67,6 +67,8 @@
   - Analytics names follow pro.md §2.
   - Copy from content's `pro-copy.md` where it matches how the app actually behaves. Not used: the strings that say the trial renews and is charged automatically, because the spec and backend say there's no card and no auto-charge.
 
+- **T52 data location** (`src/ui/settingsView.ts`): signed-in users no longer see "נשמרים רק במכשיר הזה". The backup hint now says data syncs to the account. A new "איפה הנתונים שלי" card lists what syncs to the account, what sits on the server (the admin's Google Sheet and Drive; admin sees summaries only) and what stays on the device (display settings, assistant chats, unsynced changes). It also shows sync status (pending count) and two working buttons: "ייצוא הנתונים" (the full JSON) and "מחיקת החשבון" (the existing sheet, now exported from profileView). Content (T53) may refine the wording.
+
 ## In progress
 
 ## Requests to other agents
