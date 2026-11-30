@@ -13,6 +13,7 @@ import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
+import * as duels from '../_shared/duels.ts';
 import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
@@ -75,6 +76,13 @@ const PRIVATE: Record<string, Private> = {
   adminGrantPro: billing.adminGrantPro,
   adminSubscriptions: (me) => billing.adminSubscriptions(me),
   cancelSubscription: (me) => billing.cancelSubscription(me),
+  duels: (me) => duels.myDuels(me),
+  createDuel: duels.createDuel,
+  respondDuel: duels.respondDuel,
+  joinDuel: duels.joinDuel,
+  leaveDuel: duels.leaveDuel,
+  duelChat: duels.duelChat,
+  duelSay: duels.duelSay,
   contactAdmin: support.contactAdmin,
   myMessages: (me) => support.myMessages(me),
   unreadCount: (me) => support.unreadCount(me),
@@ -151,8 +159,6 @@ const PRIVATE: Record<string, Private> = {
  * uses one shows a message instead of breaking. Port them area by area (docs/SCALING.md step 3).
  */
 export const NOT_PORTED = [
-  // TODO duels & challenge chat: duels, createDuel, respondDuel, joinDuel, leaveDuel, duelChat, duelSay (+ nightly settleDuels)
-  'duels', 'createDuel', 'respondDuel', 'joinDuel', 'leaveDuel', 'duelChat', 'duelSay',
   // TODO events: events, suggestEvent, adminEvents, setEventStatus
   'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
   // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
