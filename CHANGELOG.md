@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.22.0 (2026-11-30)
+- Content T44: terms (subscription, no-card trial, 14-day distance cancel, refunds, Paddle) and privacy. Landing FAQ: Pro items show only when siteConfig.proEnabled; the free answer shows otherwise. QA fixes (i18n), PM audit re-check, backend T62 chunk 1 (Supabase support messages).
+
 ## 6.21.0 (2026-11-30)
 - Frontend T52 accurate data-location text + "איפה הנתונים שלי" card; T55 time-aware greeting and next-up (`src/today.ts`).
 

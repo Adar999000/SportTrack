@@ -163,7 +163,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   const signup = (label = t('להרשמה בחינם'), extra = '') => h('button', { class: `btn btn-primary btn-lg ${extra}`, type: 'button', onclick: () => go('signup') }, label);
   const feature = (ic: string, title: string, text: string, ai = false) =>
     h('div', { class: 'feature' }, h('span', { class: 'feature-icon' }, icon(ic, 24)), h('h3', null, title, ai ? [' ', aiBadge()] : ''), h('p', null, text));
-  const faq = (q: string, a: string) => h('details', { class: 'faq-item' }, h('summary', null, q), h('p', null, a));
+  // 'pro' items show only when Pro is on, 'free' only while it's off (toggled from siteConfig below)
+  const faq = (q: string, a: string, only?: 'pro' | 'free') => h('details', { class: 'faq-item', 'data-only': only, hidden: only === 'pro' }, h('summary', null, q), h('p', null, a));
 
   const sticky = h('div', { class: 'sticky-cta', hidden: true }, signup(t('להרשמה בחינם'), 'sticky-btn'));
   const page = h('div', { class: 'landing' },
@@ -278,10 +279,11 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
 
     h('section', { class: 'faq', id: 'faq' },
       h('h2', null, t('שאלות נפוצות')),
-      faq(t('כמה זה עולה?'), t('הליבה חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים. Pro הוא מסלול בתשלום שבוחרים בו, ויש ניסיון חינם של 14 ימים בלי כרטיס אשראי. המחיר מופיע במסך המנוי.')),
-      faq(t('מה חינם?'), t('כל הליבה חינמית, ולשימוש הבסיסי לא צריך מנוי.')),
-      faq(t('איך מבטלים מנוי?'), t('בכל עת, מתוך הגדרות ← מנוי. הביטול נכנס לתוקף בסוף תקופת החיוב, ובתוך 14 ימים מהעסקה אפשר לבטל לפי החוק.')),
-      faq(t('מי גובה את התשלום?'), t('Paddle. היא מטפלת בתשלום ובחשבוניות, ואנחנו לא רואים את פרטי הכרטיס.')),
+      faq(t('כמה זה עולה?'), t('חינם. אין מנוי ואין תשלום בכסף בתוך האפליקציה. מטבעות נצברים במשחק ונקנים בחנות.'), 'free'),
+      faq(t('כמה זה עולה?'), t('הליבה חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים. Pro הוא מסלול בתשלום שבוחרים בו, ויש ניסיון חינם של 14 ימים בלי כרטיס אשראי. המחיר מופיע במסך המנוי.'), 'pro'),
+      faq(t('מה חינם?'), t('כל הליבה חינמית, ולשימוש הבסיסי לא צריך מנוי.'), 'pro'),
+      faq(t('איך מבטלים מנוי?'), t('בכל עת, מתוך הגדרות ← מנוי. הביטול נכנס לתוקף בסוף תקופת החיוב, ובתוך 14 ימים מהעסקה אפשר לבטל לפי החוק.'), 'pro'),
+      faq(t('מי גובה את התשלום?'), t('Paddle. היא מטפלת בתשלום ובחשבוניות, ואנחנו לא רואים את פרטי הכרטיס.'), 'pro'),
       faq(t('צריך חברים כדי להתחיל?'), t('לא. הסימון, הטבלה והסטטיסטיקה עובדים לבד. אתגרים וקהילה הם בחירה, לא חובה.')),
       faq(t('מה אם פספסתי יום?'), t('כל יום בשבוע נפרד. פשוט ממשיכים מהיום הבא, בלי לבנות מחדש.')),
       faq(t('הנתונים שלי פרטיים?'), t('הנתונים נשמרים בגיליון Google פרטי של מנהל האפליקציה. באפליקציה המנהל רואה רק סיכומים סטטיסטיים, לא הערות, תמונות שבועיות או פרטים אישיים. אפשר לייצא את כל הנתונים בכל רגע.')),
@@ -314,6 +316,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   if (hasBackend()) {
     call<{ config: ProInfo }>('siteConfig').then(({ config }) => {
       if (config?.proEnabled !== true || !page.isConnected) return;
+      page.querySelectorAll<HTMLElement>('.faq-item[data-only]').forEach((el) => { el.hidden = el.dataset.only !== 'pro'; });
       const sec = pricingSection(go, config.prices ?? FALLBACK_PRICES);
       page.querySelector('.quote')?.before(sec);
       reveal?.(sec);

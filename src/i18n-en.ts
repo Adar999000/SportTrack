@@ -2375,4 +2375,6 @@ export const EN: Record<string, string> = {
   "מסך \"היום\" לפי השעה: בערב מציע לסגור את היום במקום לסמן ארוחת בוקר": "Today follows the clock: in the evening it suggests closing the day instead of marking breakfast",
   "כרטיס חדש בהגדרות: \"איפה הנתונים שלי\", עם ייצוא ומחיקה": "New Settings card: \"Where is my data\", with export and delete",
 
+  "תקנון ומדיניות פרטיות מעודכנים לקראת מנויים": "Terms and privacy policy updated ahead of subscriptions",
+  "תיקוני תרגום ובדיקות נוספות": "Translation fixes and more tests",
 };
