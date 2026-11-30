@@ -109,6 +109,11 @@
     - Rates show "מעט מדי" when the server sends null.
     - Also added to the weekly-review list.
 
+- **Launch mode (T67 client)**:
+  - Admin site settings: a "מצב השקה" checkbox under spam protection, with a hint showing the grace hours and "on since". `setSiteConfig` gets `launchMode` only when the box changed, because switching it on restarts the launch clock on the server.
+  - Verify card (`src/ui/verifyCard.ts`): the client can't know the grace state up front. When "שליחת קוד" gets `{ launchMode: true }`, it remembers the grace until sign-up + 48 h, shows a toast, and hides the card in the feed (composer shows) and in Profile. After 48 h the card comes back by itself.
+  - Checked on the real mock with the toggle on: a new account posted without verifying.
+
 ## In progress
 
 ## Requests to other agents
