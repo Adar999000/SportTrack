@@ -134,6 +134,7 @@ function route(req) {
     case 'cancelSubscription': return cancelSubscription(me);
     case 'exportData': return exportData(me);
     case 'adminSubscriptions': requireAdmin(me); return subscriptionStats();
+    case 'adminPro': requireAdmin(me); return adminPro(req.days);
     case 'migratePhotos': requireAdmin(me); return migratePhotos(me, req);
     case 'surveyStatus': return surveyStatus(me);
     case 'submitSurvey': return submitSurvey(me, req);
@@ -2589,7 +2590,7 @@ function analyticsSheet() { return lazySheet('Analytics', ['day', 'event', 'coun
 /** Count feature use per day: totals and distinct users. No content is recorded. */
 function track(me, events) {
   if (!events || typeof events !== 'object') return { ok: true };
-  const keys = Object.keys(events).filter((k) => /^[a-z0-9:_\-]{1,40}$/.test(k)).slice(0, 60);
+  const keys = Object.keys(events).filter((k) => /^[a-z0-9:_\-]{1,40}$/.test(k) && trackAllowed(k)).slice(0, 60);
   if (!keys.length) return { ok: true };
   const day = todayStr();
   const uid = me.r[U.id];
@@ -3047,6 +3048,120 @@ function subscriptionStats() {
 }
 
 /** A simple weekly workout + habits plan from the assistant (Pro). Counts as one assistant message. */
+// ----- Pro analytics (T66): exact event names and the admin "Pro" card
+
+/**
+ * Event names from the Pro spec (team/specs/pro.md §6) are an allow-list: any other "pro:..." name is dropped.
+ * Moments are m1..m8 (spec M1–M8). Other events keep the general name rule (onboarding:done/skip, invite:share, ...).
+ */
+const PRO_EVENTS = ['pro:view', 'pro:prompt-dismiss', 'pro:trial-start', 'pro:checkout-start', 'pro:paid', 'pro:cancel'];
+function trackAllowed(k) {
+  if (k.indexOf('pro:') !== 0) return true;
+  return PRO_EVENTS.indexOf(k) >= 0 || /^pro:prompt:m[1-8]$/.test(k) || /^pro:prompt-dismiss:m[1-8]$/.test(k);
+}
+
+/**
+ * Pro KPIs for the last `days` days (counts only). Trials, payments, cancels and churn come from the Subscriptions log
+ * (written by the server, not the client); views and prompts come from Analytics (per day, distinct users).
+ * Attribution: a trial start belongs to the LAST prompt moment the user was shown on or before the trial-start day.
+ * Analytics keeps days, not times, so when several moments were shown on that same latest day, the highest-numbered
+ * moment wins (m7 = the Pro page, the step closest to starting). No prompt seen → "none".
+ */
+function proKpisFor(analytics, log, cohort, subs, daysIn, today) {
+  const days = [7, 30, 90].indexOf(Number(daysIn)) >= 0 ? Number(daysIn) : 30;
+  const from = addDaysStr(today, -(days - 1));
+  const inWin = (d) => d >= from && d <= today;
+  const active = {}, viewers = {}, saw = {}, checkout = {};
+  const moments = {};
+  for (let i = 1; i <= 8; i++) moments['m' + i] = { shown: 0, users: 0, dismissed: 0, dismissRate: null, trials: 0 };
+  const momentUsers = {};
+  const seen = {}; // uid -> [{day, m}]
+  let dismissAll = 0, shownAll = 0, checkoutStarts = 0;
+  analytics.forEach((r) => {
+    const d = String(r.day), e = String(r.event);
+    const users = (r.users || []).filter((u) => cohort[u]);
+    let m = /^pro:prompt:(m[1-8])$/.exec(e);
+    if (m) users.forEach((u) => { (seen[u] = seen[u] || []).push({ day: d, m: m[1] }); });
+    if (!inWin(d)) return;
+    users.forEach((u) => { active[u] = true; });
+    if (e === 'pro:view') users.forEach((u) => { viewers[u] = true; saw[u] = true; });
+    if (m) { moments[m[1]].shown += Number(r.count) || 0; shownAll += Number(r.count) || 0; users.forEach((u) => { saw[u] = true; (momentUsers[m[1]] = momentUsers[m[1]] || {})[u] = true; }); }
+    const dm = /^pro:prompt-dismiss(?::(m[1-8]))?$/.exec(e);
+    if (dm) { dismissAll += Number(r.count) || 0; if (dm[1]) moments[dm[1]].dismissed += Number(r.count) || 0; }
+    if (e === 'pro:checkout-start') { checkoutStarts += Number(r.count) || 0; users.forEach((u) => { checkout[u] = true; }); }
+  });
+  const trials = log.filter((x) => x.event === 'trial_started' && cohort[x.userId]);
+  const trialsInWin = trials.filter((x) => inWin(ilDay(x.at)));
+  const starters = {};
+  let attributedNone = 0;
+  trialsInWin.forEach((t) => {
+    starters[t.userId] = true;
+    const day = ilDay(t.at);
+    const cands = (seen[t.userId] || []).filter((x) => x.day <= day);
+    if (!cands.length) { attributedNone++; return; }
+    const lastDay = cands.reduce((a, x) => (x.day > a ? x.day : a), '');
+    const m = cands.filter((x) => x.day === lastDay).map((x) => x.m).sort().pop();
+    moments[m].trials++;
+  });
+  Object.keys(moments).forEach((k) => {
+    const x = moments[k];
+    x.users = Object.keys(momentUsers[k] || {}).length;
+    x.dismissRate = x.shown >= 5 ? Math.round((x.dismissed / x.shown) * 100) : null;
+  });
+  // trial -> paid: trials that ended in the window, paid between the trial start and 3 days after it ended
+  const activations = log.filter((x) => x.event === 'activated');
+  let ended = 0, converted = 0;
+  trials.forEach((t) => {
+    const end = addDaysStr(ilDay(t.at), 14);
+    if (!inWin(end)) return;
+    ended++;
+    const limit = addDaysStr(end, 3);
+    if (activations.some((a) => a.userId === t.userId && ilDay(a.at) >= ilDay(t.at) && ilDay(a.at) <= limit)) converted++;
+  });
+  // churn over the last 30 days, from the log: paying 30 days ago and not paying now
+  const payingAt = (day) => {
+    const last = {};
+    log.forEach((x) => { if (cohort[x.userId] && ilDay(x.at) <= day && ['activated', 'updated', 'past_due', 'canceled', 'canceled_on_delete'].indexOf(x.event) >= 0) last[x.userId] = x.event; });
+    return Object.keys(last).filter((u) => ['activated', 'updated', 'past_due'].indexOf(last[u]) >= 0);
+  };
+  const start = payingAt(addDaysStr(today, -30));
+  const now = {}; payingAt(today).forEach((u) => { now[u] = true; });
+  const lost = start.filter((u) => !now[u]).length;
+  const pct = (a, b) => (b >= 5 ? Math.round((a / b) * 100) : null);
+  return {
+    days: days, from: from, to: today,
+    activeUsers: Object.keys(active).length,
+    proViewers: Object.keys(viewers).length, proViewRate: pct(Object.keys(viewers).length, Object.keys(active).length),
+    sawPromptOrPage: Object.keys(saw).length,
+    // rate among people who saw a prompt or the Pro page (spec §6); trials without a prompt count in trialStarts only
+    trialStarts: trialsInWin.length, trialStartRate: pct(Object.keys(starters).filter((u) => saw[u]).length, Object.keys(saw).length),
+    checkoutStarts: checkoutStarts, checkoutUsers: Object.keys(checkout).length,
+    trialsEnded: ended, trialsConverted: converted, trialToPaid: pct(converted, ended),
+    paidNow: subs.paying, paidRate: pct(subs.paying, Object.keys(active).length), mrr: subs.mrr, currency: subs.currency,
+    foundingUsed: FOUNDING_SEATS - subs.foundingLeft, foundingSeats: FOUNDING_SEATS,
+    churn30d: { payingAtStart: start.length, lost: lost, rate: pct(lost, start.length) },
+    cancels: log.filter((x) => (x.event === 'canceled' || x.event === 'canceled_on_delete') && cohort[x.userId] && inWin(ilDay(x.at))).length,
+    prompts: { shown: shownAll, dismissed: dismissAll, dismissRate: pct(dismissAll, shownAll), byMoment: moments, trialsWithoutPrompt: attributedNone },
+  };
+}
+
+/** The admin "Pro" card: cached 10 minutes per period and day. */
+function adminPro(daysIn) {
+  const days = [7, 30, 90].indexOf(Number(daysIn)) >= 0 ? Number(daysIn) : 30;
+  const today = todayStr();
+  const cache = CacheService.getScriptCache();
+  const key = 'adminpro-v1-' + days + '-' + today;
+  const hit = parseJSON(cache.get(key), null);
+  if (hit) return hit;
+  const cohort = {};
+  rows('Users').forEach((r) => { if (isCohortUser(r)) cohort[r[U.id]] = true; });
+  const analytics = allRows(analyticsSheet(), 4).map((r) => ({ day: String(r[AN.day]), event: String(r[AN.event]), count: Number(r[AN.count]) || 0, users: parseJSON(r[AN.users], []) || [] }));
+  const log = allRows(subscriptionsSheet(), 8).map((r) => ({ at: String(r[SUB.at]), userId: String(r[SUB.user]), event: String(r[SUB.event]) }));
+  const out = proKpisFor(analytics, log, cohort, subscriptionStats(), days, today);
+  cache.put(key, JSON.stringify(out), 600);
+  return out;
+}
+
 // ----- Pro features (T63): weekly plan (AI, cached), monthly report and 12-week trends (computed)
 
 const PLAN_REGENERATIONS = 2;
