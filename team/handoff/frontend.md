@@ -69,6 +69,8 @@
 
 - **T52 data location** (`src/ui/settingsView.ts`): signed-in users no longer see "נשמרים רק במכשיר הזה". The backup hint now says data syncs to the account. A new "איפה הנתונים שלי" card lists what syncs to the account, what sits on the server (the admin's Google Sheet and Drive; admin sees summaries only) and what stays on the device (display settings, assistant chats, unsynced changes). It also shows sync status (pending count) and two working buttons: "ייצוא הנתונים" (the full JSON) and "מחיקת החשבון" (the existing sheet, now exported from profileView). Content (T53) may refine the wording.
 
+- **T55 evening-aware Today**: the greeting and "next up" logic moved to `src/today.ts` (tests in `tests/today.test.ts`). From 21:00, an empty morning and noon gives "לסגור את היום: מסמנים מה היה" (never breakfast). Otherwise it suggests the latest missing item (dinner, then sport), then "close the day". The greeting says "לילה טוב" from 21:00, which matches the close-the-day line.
+
 ## In progress
 
 ## Requests to other agents
