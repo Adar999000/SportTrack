@@ -125,6 +125,8 @@ export interface Settings {
   musicLink?: string;
   /** The character pops out with tips now and then. */
   peeks?: boolean;
+  /** Short notes from the assistant (daily notes and retention messages). Default on. */
+  assistantNotes?: boolean;
   /** Show the floating assistant button (off by default to keep the screen clean). */
   showFab?: boolean;
   /** The assistant's character (see MASCOTS). */

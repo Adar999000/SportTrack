@@ -25,7 +25,7 @@ for (let i = 0; i < 60; i++) { if (await fetch(`http://localhost:${WEB_PORT}/`).
 // Each spec file gets a fresh in-memory backend, so nothing leaks between them (and "first user" is really first).
 // `--trace off` is accepted for parity with Playwright runners; this suite never records traces.
 let failed = 0;
-for (const file of ['newuser.e2e.mjs', 'app.e2e.mjs']) {
+for (const file of ['newuser.e2e.mjs', 'survey.e2e.mjs', 'app.e2e.mjs'].filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
   await start();
   const res = sh('node', ['--test', '--test-concurrency=1', `tests/e2e/${file}`], {
     E2E_BASE: `http://localhost:${WEB_PORT}`, E2E_API: `http://localhost:${API_PORT}`,

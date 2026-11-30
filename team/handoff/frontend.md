@@ -31,6 +31,13 @@
   - **(b) test-account toggle**: each non-admin row in the admin users list has a "חשבון בדיקה" switch (`aria-pressed`, 44px). It calls `setTestAccount {userId, on}` and shows a toast.
   - **(c) days left**: the quest card shows "נשארו X ימים" / "נשאר יום אחד" / "היום אחרון", in warning colour at 2 days or fewer. It uses `questStatus.expiresAt` and falls back to sign-up + 14 days; the card hides once closed. The helper is `src/quest.ts`, with tests in `tests/quest.test.ts`.
 
+- **Retention notes (growth spec §1)**: the rules are in `src/retention.ts` (pure, tests in `tests/retention.test.ts`), called first in `checkNudges` (`src/nudges.ts`).
+  - Messages: 1.1 evening of day 1; 1.2 morning of day 2 with nothing marked; 1.3 two empty days (at most every 3 days); 1.4 day-7 look back (any weekday, so the spec's "not only Saturday" request is done); 1.5 freeze kept the streak; 1.6 friend joined (first name only); 1.7 welcome back after 5–14 days (once per gap).
+  - Priority and cap: 1.5/1.6 are one-off events and bypass the 2-a-day cap. The rest count toward it and fill the current part of the day. Sent keys persist in the nudge state (`ret`).
+  - Off switch: new "הודעות מהעוזר" toggle in Settings (`Settings.assistantNotes`, default on). It turns off all assistant notes.
+  - 1.6 wording is neutral ("הצטרפות חדשה דרך הקישור שלך: {name}") because "/" forms follow the reader's gender, not the friend's.
+  - Not done: the spec's per-message "buttons". Notes are plain chat text (the assistant already understands "תסמן לי…").
+
 ## In progress
 
 ## Requests to other agents
