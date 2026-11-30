@@ -13,7 +13,7 @@ import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
-import { admin, authenticate, bump, fail, getSetting, type Me, must, type Req, UserError } from '../_shared/ctx.ts';
+import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
 import * as rw from '../_shared/rewards.ts';
@@ -53,7 +53,8 @@ const PUBLIC: Record<string, Public> = {
   },
   siteConfig: async () => {
     const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
-    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' } };
+    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '',
+      proEnabled: billing.proEnabled(), prices: await billing.publicPrices() } };
   },
   clientError: async (r, jwt) => {
     let who: Me | null = null;
@@ -72,6 +73,22 @@ const PRIVATE: Record<string, Private> = {
   weeklyPlan: async (me, r) => { await billing.requirePro(me); return chatBot.chat(me, { messages: [{ role: 'user', content: weeklyPlanPrompt(r.goal) }] }); },
   adminGrantPro: billing.adminGrantPro,
   adminSubscriptions: (me) => billing.adminSubscriptions(me),
+  cancelSubscription: (me) => billing.cancelSubscription(me),
+  exportData: (me) => billing.exportData(me),
+  adminSettings: async (me) => {
+    // Partial port: no Drive backups here (Supabase takes them); config, AI spend, mail capacity (T60), subscriptions.
+    requireAdmin(me);
+    const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
+    const month = new Date().toISOString().slice(0, 7);
+    return {
+      config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' },
+      ai: { month, spend: Math.round((await getSetting<number>('AI_SPEND_' + month, 0)) * 10000) / 10000, budget: Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5 },
+      backups: [],
+      mail: await mailStatus(),
+      verifyPosting: await verifyRequired(),
+      subscriptions: await billing.adminSubscriptions(me),
+    };
+  },
   updateProfile: auth.updateProfile,
   changePassword: auth.changePassword,
   logoutAll: (me) => auth.logoutAll(me),
@@ -136,7 +153,7 @@ export const NOT_PORTED = [
   // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
   'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
-  'auditLog', 'adminSettings', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
+  'auditLog', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // TODO Strava OAuth (callback becomes its own function `strava-callback`)
   'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',

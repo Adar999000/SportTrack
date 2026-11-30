@@ -16,7 +16,7 @@ import {
   checkLegacyPassword, cleanProfile, LOCK_MINUTES, LOGIN_MAX_FAILS, maskEmail, normEmail, parseJSON, passwordProblem, RESET_MAX_TRIES,
   RESET_MINUTES, sixDigits, validEmail,
 } from './logic.ts';
-import { userWithPlan } from './billing.ts';
+import { cancelOnDelete, userWithPlan } from './billing.ts';
 
 interface Session { access_token: string; refresh_token: string }
 
@@ -117,7 +117,7 @@ export async function login(req: Req) {
     const challenge = crypto.randomUUID();
     await putCode('2fa:' + challenge, code, 10, p!.id, { refresh: s!.refresh_token });
     const sent = await sendMail(email, 'קוד כניסה · משמעת אישית', 'קוד הכניסה שלך: ' + code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ניסית להיכנס, מומלץ להחליף סיסמה.', true);
-    if (!sent) { await dropCode('2fa:' + challenge); await admin().auth.admin.signOut(s!.access_token, 'local'); fail('לא הצלחנו לשלוח את קוד הכניסה כרגע. נסו שוב בעוד כמה דקות.'); }
+    if (!sent) { await dropCode('2fa:' + challenge); await admin().auth.admin.signOut(s!.access_token, 'local'); fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.'); }
     await audit(p!.id, '2fa_sent', '');
     return { needCode: true, challenge, email: maskEmail(email) };
   }
@@ -164,7 +164,8 @@ export async function requestReset(req: Req) {
   const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p>שלום ' + escapeHtml(p.name) + ',</p><p>הקוד לאיפוס הסיסמה שלך:</p>' +
     '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">' + code + '</p><p>הקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.</p><p>משמעת אישית</p></div>';
   if (!(await sendMail(email, 'קוד לאיפוס סיסמה · משמעת אישית', text, true, html))) {
-    fail('לא הצלחנו לשלוח מייל כרגע (מכסת המיילים היומית נגמרה). נסו שוב מחר או פנו למנהל.');
+    await dropCode('reset:' + email); // a retry later isn't blocked by the one-minute wait
+    fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
   }
   return { ok: true };
 }
@@ -223,7 +224,8 @@ export async function sendVerifyCode(me: Me) {
   const code = sixDigits();
   await putCode(key, code, 30, me.id);
   if (!(await sendMail(me.p.email, 'קוד אימות · משמעת אישית', 'שלום ' + me.p.name + ',\n\nקוד האימות שלך: ' + code + '\n\nהקוד בתוקף ל-30 דקות.', true))) {
-    fail('לא הצלחנו לשלוח מייל כרגע. נסו שוב מאוחר יותר.');
+    await dropCode(key);
+    fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
   }
   return { ok: true };
 }
@@ -257,6 +259,7 @@ export async function deleteAccount(me: Me, req: Req) {
     const { count } = await admin().from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin');
     if ((count || 0) < 2) fail('אי אפשר למחוק את המנהל היחיד. קודם צריך למנות מנהל נוסף.');
   }
+  await cancelOnDelete(me.p); // a paying account stops renewing first (throws if Paddle can't confirm)
   // Photos: everything under the user's folder.
   const store = admin().storage.from('photos');
   const files = must(await store.list(me.id, { limit: 1000 }), 'photos') as { name: string }[];

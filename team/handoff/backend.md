@@ -1,6 +1,25 @@
 # Handoff: backend
 
 ## Done
+### siteConfig pricing (status: review)
+- `siteConfig` (public) now also returns `proEnabled` and `prices {monthly, yearly, founding (null when sold out), foundingLeft, currency}`;
+  same in Supabase (`publicPricesFor` in logic.ts). Tests in `tests/subscriptions.test.ts` and `tests/supabase-subscriptions.test.ts`.
+
+### T54 + T60 (status: review)
+- **T54** `deleteAccount` first cancels a live Paddle subscription with `effective_from: immediately` (a GET confirms an
+  already-canceled one); if Paddle can't confirm, nothing is deleted ("…ולכן החשבון לא נמחק"), so nobody is charged after deleting.
+  Rows, posts, photos, survey answers are removed as before; the Subscriptions log keeps only the opaque user id (accounting; in
+  Supabase `user_id` becomes null). A late Paddle webhook for a deleted user is ignored (`ok:false`); a second delete gets AUTH.
+  New `cancelSubscription` (renewal off, Pro until period end, `plan.cancelAt`; webhooks keep `cancelAt` from Paddle's
+  `scheduled_change`) and `exportData` (user + plan, plan history without refs, survey answers) for the export file.
+- **T60** `adminSettings.mail` = `{left, quota, used, usedPct, reserve, skippedToday, warning (≥80% used), exhausted}`
+  (`MAIL_DAILY_QUOTA`, `MAIL_RESERVE` properties override 100 / 20). Codes (verify, 2FA, reset) all go through `safeMail` as critical;
+  when the quota is gone they answer "לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה." and the stored
+  code is dropped so a retry isn't silently throttled. Ordinary mail stops at the reserve.
+- Tests: `tests/account-lifecycle.test.ts` (mocked Paddle + the mock's new `setMailQuota(n)`); parity in `tests/supabase-subscriptions.test.ts`.
+- Supabase: same behaviour (`billing.ts` cancelOnDelete/cancelSubscription/exportData, `ctx.mailStatus`, auth code messages),
+  plus a partial `adminSettings` port (config, AI spend, mail, verifyPosting, subscriptions; no Drive backups).
+
 ### T41 — subscriptions on the server (status: review; SERVER_VERSION to be bumped by the chief on release)
 - Off unless Script property `PRO_ENABLED = '1'`: until then `user.plan.enabled = false`, everyone is treated as Pro and today's limits apply.
 - `Users.extra.plan = {tier, until, source, trialUsed, subscriptionId, status, priceId, priceKind, launchGranted, updatedAt}`.
@@ -119,6 +138,7 @@
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
+- frontend (T54/T60): Settings export should add `call('exportData')`; a "cancel subscription" button (`cancelSubscription`, show `plan.cancelAt`); admin card for `adminSettings.mail` with the 80% warning.
 - frontend (T41): show `user.plan`, a paywall on `need-pro` / `ProRequiredError`, trial + checkout buttons (`checkoutUrl` → open url), lock GPS export when `!plan.features.gpsExport`, show `putDocs.refused`.
 - frontend (T27): include `surveyStatus().answers` in the JSON export (settings → ייצוא JSON) so users get their own answers.
 - frontend/T23/T28: admin cards can call `adminFunnel` and `adminFeedback` (shapes above); `setTestAccount` needs a toggle in the users list.

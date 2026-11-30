@@ -1496,7 +1496,11 @@ function siteConfig() { return parseJSON(props().getProperty('SITE_CONFIG'), {})
 /** What the public pages may show (accessibility coordinator). */
 function publicSiteConfig() {
   const c = siteConfig();
-  return { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  const out = { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  // For the landing pricing section: shown only when subscriptions are on (T41).
+  out.proEnabled = proEnabled();
+  out.prices = publicPrices();
+  return out;
 }
 
 function setSiteConfig(me, req) {
@@ -2832,8 +2836,13 @@ function entitlements(u) {
     status: plan.status || null, cancelAt: isPro(plan) && plan.cancelAt ? plan.cancelAt : null, trialAvailable: !plan.trialUsed && !isPro(plan),
     limits: { chatDaily: chatLimitFor(pro), trackers: pro ? null : FREE_TRACKERS },
     features: { weeklyPlan: pro, gpsExport: pro },
-    prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft() > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: foundingLeft(), currency: 'ILS' },
+    prices: publicPrices(),
   };
+}
+/** Plan prices for public pages; founding is null when the 100 seats are gone. */
+function publicPrices() {
+  const left = foundingLeft();
+  return { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: left > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: left, currency: 'ILS' };
 }
 function chatLimitFor(pro) { return pro ? (Number(props().getProperty('CHAT_PRO_LIMIT')) || 60) : (Number(props().getProperty('CHAT_FREE_LIMIT')) || 5); }
 function chatBaseLimit(me) { return entitlements(me).limits.chatDaily; }

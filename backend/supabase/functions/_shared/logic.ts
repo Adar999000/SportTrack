@@ -954,6 +954,11 @@ export interface Plan {
 export interface PlanConfig { enabled: boolean; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
 export type PriceIds = Record<'monthly' | 'yearly' | 'founding', string>;
 
+/** Plan prices for public pages and entitlements; founding is null when the seats are gone. */
+export const publicPricesFor = (foundingLeft: number) => ({
+  monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft, currency: 'ILS',
+});
+
 export const isProPlan = (p: Plan, now = Date.now()) => p.tier === 'pro' && !!p.until && Date.parse(p.until) > now;
 const daysFrom = (fromIso: string | null | undefined, days: number, now: number) => new Date(Math.max(now, Date.parse(fromIso || '') || 0) + days * 864e5).toISOString();
 
@@ -978,7 +983,7 @@ export function entitlementsFor(p: Plan, role: string, cfg: PlanConfig, now = Da
     status: p.status || null, cancelAt: own && p.cancelAt ? p.cancelAt : null, trialAvailable: !p.trialUsed && !own,
     limits: { chatDaily: pro ? (cfg.chatPro || 60) : (cfg.chatFree || 5), trackers: pro ? null : FREE_TRACKERS },
     features: { weeklyPlan: pro, gpsExport: pro },
-    prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: cfg.foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: cfg.foundingLeft, currency: 'ILS' },
+    prices: publicPricesFor(cfg.foundingLeft),
   };
 }
 
@@ -1075,3 +1080,11 @@ export function trackerFilter(docs: { id?: string; data?: unknown }[], live: Set
 /** Paddle states in which a subscription can still renew or be resumed (cancel it before deleting the account). */
 export const hasLiveSubscription = (p: Plan) =>
   p.source === 'paddle' && !!p.subscriptionId && ['active', 'past_due', 'trialing', 'paused'].indexOf(p.status || '') >= 0;
+
+/** Mail capacity for the admin screen (mailStatus, T60): `left` < 0 = unknown. */
+export function mailStatusFor(left: number, quotaSetting: number, reserve: number, skippedToday: number) {
+  const quota = Math.max(quotaSetting, left);
+  const used = left < 0 ? 0 : quota - left;
+  const usedPct = left < 0 ? 0 : Math.round((used / quota) * 100);
+  return { left, quota, used, usedPct, reserve, skippedToday, warning: usedPct >= 80, exhausted: left === 0 };
+}

@@ -8,7 +8,7 @@
  */
 import { admin, audit, bump, dailyCount, env, fail, getSetting, type Me, must, type Profile, publicUser, type Req, requireAdmin, selectAll, setSetting } from './ctx.ts';
 import {
-  entitlementsFor, FOUNDING_SEATS, grantPatch, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, subscriptionPatch, subscriptionStatsFor,
+  entitlementsFor, FOUNDING_SEATS, grantPatch, hasLiveSubscription, publicPricesFor, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, subscriptionPatch, subscriptionStatsFor,
   trialPatch,
 } from './logic.ts';
 
@@ -22,6 +22,9 @@ async function launchAt(): Promise<string> {
   if (!t) { t = new Date().toISOString(); await setSetting('PRO_LAUNCH', t); }
   return t;
 }
+
+/** For the landing pricing section (siteConfig). */
+export async function publicPrices() { return publicPricesFor(await foundingLeft()); }
 
 async function foundingLeft(): Promise<number> {
   const rows = must(await admin().from('subscriptions').select('user_id').eq('plan', 'founding').eq('event', 'activated'), 'founding') as { user_id: string }[];
@@ -160,4 +163,43 @@ export async function adminSubscriptions(me: Me) {
   requireAdmin(me);
   const plans = (await selectAll<{ plan: Plan }>('profiles', 'plan')).map((r) => r.plan || {});
   return subscriptionStatsFor(plans, priceIds(), proEnabled(), await foundingLeft());
+}
+
+// ----- T54: cancel on delete, cancel renewal, export
+
+/** Before deleting an account: cancel a live Paddle subscription immediately so it never renews. */
+export async function cancelOnDelete(p: Profile) {
+  const plan = (p as WithPlan).plan || {};
+  if (!hasLiveSubscription(plan)) return;
+  const r = await paddle('POST', '/subscriptions/' + plan.subscriptionId + '/cancel', { effective_from: 'immediately' });
+  let ok = r.code === 200 && r.data?.status === 'canceled';
+  if (!ok) { const g = await paddle('GET', '/subscriptions/' + plan.subscriptionId); ok = g.code === 200 && g.data?.status === 'canceled'; }
+  if (!ok) fail('לא הצלחנו לבטל את המנוי כרגע, ולכן החשבון לא נמחק. נסו שוב בעוד כמה דקות.');
+  await log(p.id, 'canceled_on_delete', { ...plan, status: 'canceled', until: new Date().toISOString() }, plan.subscriptionId || '');
+}
+
+/** Stop renewal; Pro stays until the end of the paid period. */
+export async function cancelSubscription(me: Me) {
+  const p = me.p as WithPlan;
+  const plan = p.plan || {};
+  if (!hasLiveSubscription(plan)) fail('אין מנוי פעיל לביטול');
+  const r = await paddle('POST', '/subscriptions/' + plan.subscriptionId + '/cancel', { effective_from: 'next_billing_period' });
+  if (r.code !== 200 || !r.data) fail('לא הצלחנו לבטל את המנוי כרגע. נסו שוב בעוד כמה דקות.');
+  const change = subscriptionPatch(plan, r.data, priceIds());
+  if (change.kind === 'apply') { const saved = await savePlan(p, change.patch); await log(p.id, change.event, saved, String(plan.subscriptionId) + ' user_cancel'); }
+  return { plan: await entitlementsOf(p) };
+}
+
+/** The user's own server-side data for the export file: user + plan, plan history, survey answers. */
+export async function exportData(me: Me) {
+  const hist = must(await admin().from('subscriptions').select('at, event, status, plan, until, source').eq('user_id', me.id).order('id'), 'history') as
+    { at: string; event: string; status: string; plan: string; until: string | null; source: string }[];
+  const fb = must(await me.db.from('feedback').select('survey, at, score, text, wants_reply').eq('user_id', me.id).order('id'), 'feedback') as
+    { survey: string; at: string; score: number; text: string; wants_reply: boolean }[];
+  return {
+    exportedAt: new Date().toISOString(),
+    user: await userWithPlan(me.p),
+    planHistory: hist.map((h) => ({ at: h.at, event: h.event, status: h.status, plan: h.plan, until: h.until || null, source: h.source })),
+    surveyAnswers: fb.map((r) => ({ survey: r.survey, at: r.at, score: r.score, text: r.text || '', wantsReply: !!r.wants_reply })),
+  };
 }
