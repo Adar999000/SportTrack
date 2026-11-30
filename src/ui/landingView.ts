@@ -7,6 +7,7 @@ import { APP_VERSION } from '../version';
 import { installButton } from './installButton';
 import { getSettings, updateSettings } from '../store';
 import { trackLanding } from '../analytics';
+import { call, hasBackend } from '../api';
 
 function isDark(): boolean {
   const th = getSettings().theme;
@@ -108,6 +109,48 @@ function todayMock(live: HTMLElement): HTMLElement {
   return h('div', { class: 'mock-today', role: 'group', 'aria-label': t('דוגמה למסך "היום". אפשר להקיש על משימה.') },
     h('div', { class: 'mock-head' }, h('div', null, h('p', { class: 'greet' }, t('בוקר טוב')), h('strong', null, t('היום')), note), rings),
     grid);
+}
+
+/** What the server reports about Pro (public `siteConfig`). The pricing section shows only when `proEnabled` is true. */
+interface ProInfo { proEnabled?: boolean; prices?: { monthly: number; yearly: number; founding: number | null; foundingLeft?: number; currency?: string } }
+const shekel = (n: number) => '₪' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/** Pricing: free vs Pro cards with a monthly/yearly toggle and a founding-member ribbon. Prices come from the server. */
+function pricingSection(go: (to: 'login' | 'signup') => void, p: NonNullable<ProInfo['prices']>): HTMLElement {
+  let yearly = false;
+  const price = h('span', { class: 'price-num' });
+  const unit = h('span', { class: 'price-unit' });
+  const sub = h('p', { class: 'price-sub', 'aria-live': 'polite' });
+  const note = h('p', { class: 'price-note', 'aria-live': 'polite' });
+  const monthlyNow = p.founding ?? p.monthly; // founding members pay the lower monthly price
+  const draw = () => {
+    price.textContent = shekel(yearly ? p.yearly : monthlyNow);
+    unit.textContent = ' / ' + (yearly ? t('לשנה') : t('לחודש'));
+    sub.textContent = yearly ? tr`שווה ל-${shekel(Math.round((p.yearly / 12) * 100) / 100)} לחודש, חוסכים ${Math.round((1 - p.yearly / (p.monthly * 12)) * 100)}%` : t('אפשר לעבור לתשלום שנתי ולחסוך');
+    note.textContent = yearly ? tr`אחרי 14 ימים: ${shekel(p.yearly)} לשנה. אפשר לבטל בכל עת.` : tr`אחרי 14 ימים: ${shekel(monthlyNow)} לחודש. אפשר לבטל בכל עת.`;
+    tog.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'y') === yearly)));
+  };
+  const opt = (v: 'm' | 'y', label: string) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === 'm'), onclick: () => { yearly = v === 'y'; draw(); } }, label);
+  const tog = h('div', { class: 'seg price-toggle', role: 'group', 'aria-label': t('מחזור תשלום') }, opt('m', t('חודשי')), opt('y', t('שנתי')));
+  const perks = (items: string[]) => h('ul', { class: 'price-perks' }, items.map((x) => h('li', null, icon('check', 16), ' ', x)));
+  const free = h('article', { class: 'price-card' },
+    h('h3', null, t('חינם')),
+    h('p', { class: 'price-big' }, h('span', { class: 'price-num' }, shekel(0)), h('span', { class: 'price-unit' }, ' / ' + t('לתמיד'))),
+    h('p', { class: 'price-sub' }, t('הליבה נשארת חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים.')),
+    perks([t('טבלה שבועית וסטטיסטיקה'), t('אימונים עם GPS וסטוריז'), t('קהילה, אתגרים ומטבעות'), t('עובד גם בלי אינטרנט')]),
+    h('button', { class: 'btn btn-lg', type: 'button', onclick: () => go('signup') }, t('להמשיך בחינם')));
+  const pro = h('article', { class: 'price-card pro-card' },
+    p.founding ? h('p', { class: 'pro-ribbon' }, icon('star', 14), ' ', tr`חברי מייסדים: ${shekel(p.founding)} לחודש, נעול לכל החיים. נשארו ${p.foundingLeft ?? 0} מקומות`) : '',
+    h('h3', null, h('span', { class: 'pro-badge' }, icon('crown', 14), ' Pro'), ' ', t('מה כלול ב-Pro')),
+    h('p', { class: 'price-big' }, price, unit), sub,
+    perks([t('כל מה שיש בחינם'), t('עוזר AI: 60 הודעות ביום ותוכנית שבועית'), t('מעקבים מותאמים ללא הגבלה'), t('סטטיסטיקה מתקדמת ודוח חודשי'), t('היסטוריית GPS מלאה וייצוא'), t('כל הדמויות והאפקטים בזמן המנוי')]),
+    h('button', { class: 'btn btn-lg pro-btn', type: 'button', onclick: () => go('signup') }, icon('crown', 18), ' ', t('נסו 14 ימים בחינם')),
+    note,
+    h('p', { class: 'price-note' }, t('תשלום מאובטח דרך Paddle')));
+  draw();
+  return h('section', { class: 'pricing', id: 'pricing' },
+    h('h2', null, t('מתחילים בחינם, מתקדמים כשרוצים')),
+    tog, h('div', { class: 'price-grid' }, free, pro));
 }
 
 /** Landing page for visitors who aren't signed in. */
@@ -261,7 +304,17 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     sticky,
   );
   root.replaceChildren(page);
-  landingMotion(page);
+  const reveal = landingMotion(page);
+  // Pricing renders only when the server reports Pro as enabled (public siteConfig); otherwise it stays hidden.
+  if (hasBackend()) {
+    call<{ config: ProInfo }>('siteConfig').then(({ config }) => {
+      const prices = config?.prices;
+      if (config?.proEnabled !== true || !prices || !page.isConnected) return;
+      const sec = pricingSection(go, prices);
+      page.querySelector('.quote')?.before(sec);
+      reveal?.(sec);
+    }).catch(() => { /* offline or no Pro: no pricing section */ });
+  }
   // Mobile: a sign-up bar appears once the hero buttons scroll away.
   const heroCta = page.querySelector('.hero-cta');
   if (heroCta && 'IntersectionObserver' in window) {
@@ -274,9 +327,9 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
  * Everything is skipped under prefers-reduced-motion / .a11y-motion (no class is added, so the page is static).
  * Only opacity and transforms animate (no layout shift), and the hero is never hidden.
  */
-function landingMotion(page: HTMLElement): void {
+function landingMotion(page: HTMLElement): ((section: HTMLElement) => void) | undefined {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion');
-  if (reduce || !('IntersectionObserver' in window)) return;
+  if (reduce || !('IntersectionObserver' in window)) return undefined;
   page.classList.add('landing-motion');
 
   // Scroll-reveal: groups of siblings get a stagger index.
@@ -303,6 +356,10 @@ function landingMotion(page: HTMLElement): void {
     }
   }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
   targets.forEach((el) => io.observe(el));
+  // A section added later (the pricing block, once the server says Pro is on) joins the same reveal.
+  const reveal = (section: HTMLElement) => {
+    [...section.querySelectorAll<HTMLElement>('h2, .price-toggle, .price-card')].forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--rv-i', String(Math.min(i, 6))); io.observe(el); });
+  };
 
   // Hero: count the coin pill up once, pause the aurora when the hero is off screen, parallax the phone.
   const coin = page.querySelector<HTMLElement>('.coin-num');
@@ -320,4 +377,5 @@ function landingMotion(page: HTMLElement): void {
     };
     addEventListener('scroll', onScroll, { passive: true });
   }
+  return reveal;
 }

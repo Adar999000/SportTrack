@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => ({
           { src: 'install/progress.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'התקדמות' },
           { src: 'install/workout.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'אימון חדש' },
           { src: 'install/store.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'מטבעות ואתגרים' },
+          { src: 'install/chat.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'העוזר החכם' },
         ],
       },
       devOptions: { enabled: false, type: 'module' },
