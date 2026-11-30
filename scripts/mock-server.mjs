@@ -23,6 +23,7 @@ const be = createBackend({
   },
 });
 be.properties.set('OPENAI_API_KEY', 'sk-mock');
+if (process.env.MOCK_PRO === '1') be.properties.set('PRO_ENABLED', '1'); // subscriptions on (trial, limits, #pro); no Paddle in the mock
 const port = Number(process.argv[2]) || 8787;
 createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
