@@ -114,6 +114,16 @@
   - Verify card (`src/ui/verifyCard.ts`): the client can't know the grace state up front. When "שליחת קוד" gets `{ launchMode: true }`, it remembers the grace until sign-up + 48 h, shows a toast, and hides the card in the feed (composer shows) and in Profile. After 48 h the card comes back by itself.
   - Checked on the real mock with the toggle on: a new account posted without verifying.
 
+- **T68 launch readiness** (`src/readiness.ts` rules + `tests/readiness.test.ts`, `src/ui/readinessCard.ts`): an admin-only "מוכנות להשקה" card at the top of the admin screen, built from `adminSettings` + `stravaStatus`, with a refresh button.
+  - Ten checks: Pro on, Paddle key (+ live/sandbox), price ids, OpenAI key, AI budget (warn at 80%, red at the cap or with no cap), mail left today (red at/under the reserve, warn under twice the reserve), launch mode, Strava, Spotify, and the last backup (red when missing or older than 2 days).
+  - Each row shows a status word and an icon (not colour alone). Red or warn rows carry a one-line Hebrew fix naming the Script property or the settings field.
+  - Items the server doesn't report yet show "לא ידוע", not red.
+
+- **T68 on the real T69 fields**: the card reads `adminSettings.readiness` (+ `mail.reserve`, `launch.since`); the `stravaStatus` call is dropped. There are 11 rows now:
+  - Paddle and price rows are real; OpenAI shows the model.
+  - New "Webhook מ-Paddle" row: verified = green; arrived but never verified = red, with the fix (webhook URL and key environment); none yet = warning when a key is set.
+  - My tests moved to `tests/readiness-client.test.ts`; backend's are `tests/readiness.test.ts`.
+
 ## In progress
 
 ## Requests to other agents

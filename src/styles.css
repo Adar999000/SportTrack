@@ -2422,3 +2422,23 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .pro-admin .seg button { min-height: 44px; }
 .pa-table th[scope="row"] { white-space: normal; min-width: 9em; }
 .pa-m { display: inline-block; min-width: 2em; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ---- admin launch readiness (T68) ---- */
+.readiness-card .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.readiness-card .card-title { margin: 0; }
+.rd-refresh { min-height: 44px; }
+.rd-summary { margin: 0; font-weight: 700; }
+.rd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rd-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); }
+.rd-icon { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.rd-ok .rd-icon { background: var(--v-bg); color: var(--v-ink); }
+.rd-bad .rd-icon { background: var(--x-bg); color: var(--x-ink); }
+.rd-warn .rd-icon { background: var(--warn-bg); color: var(--warn-ink); }
+.rd-unknown .rd-icon { background: var(--d-bg); color: var(--d-ink); }
+.rd-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rd-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rd-state { font-size: 0.75rem; font-weight: 800; }
+.rd-bad .rd-state { color: var(--x-ink); }
+.rd-ok .rd-state { color: var(--v-ink); }
+.rd-warn .rd-state { color: var(--warn-ink); }
+.rd-fix { font-weight: 600; overflow-wrap: anywhere; }
