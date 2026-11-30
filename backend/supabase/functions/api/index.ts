@@ -16,7 +16,7 @@ import * as chatBot from '../_shared/chat.ts';
 import * as duels from '../_shared/duels.ts';
 import * as events from '../_shared/events.ts';
 import * as strava from '../_shared/strava.ts';
-import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
+import { admin, authenticate, bump, fail, getSetting, launchStatus, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
 import * as pro from '../_shared/pro.ts';
@@ -188,6 +188,7 @@ async function adminSettingsView(me: Me) {
     mail: await mailStatus(),
     verifyPosting: await verifyRequired(),
     subscriptions: await billing.adminSubscriptions(me),
+    launch: await launchStatus(),
   };
 }
 

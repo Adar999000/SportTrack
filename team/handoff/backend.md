@@ -1,6 +1,17 @@
 # Handoff: backend
 
 ## Done
+### T67 — launch capacity (status: review)
+- (a) Shared daily chat cap: `CHAT_GLOBAL_DAILY_LIMIT` if set, else budget ÷ cost of a typical message (2000 in / 300 out tokens at
+  the model's price) ÷ 30, never below 1000 (at $5 and gpt-4.1-mini that's the floor; $100 → 2604). Pro users — and everyone while
+  `PRO_ENABLED` is off ("legacy") — are not stopped by it; the monthly budget is still checked on every call.
+- (b) `track` and the landing counters use `tryLock(0)` and answer `{ok, skipped: true}` when the lock is busy; user writes still
+  wait (`withLock`). Supabase needs no change (atomic SQL, no global lock).
+- (c) `LAUNCH_MODE` (Script property or admin `setSiteConfig {launchMode}`; sets `LAUNCH_SINCE`): accounts younger than 48 h can
+  post without verifying and get no verification mail (`sendVerifyCode` → `{ok, launchMode: true}`); 2FA and reset codes unchanged;
+  older accounts keep the usual rule. `adminSettings.launch = {on, since, graceHours}`.
+- Tests: `tests/launch-capacity.test.ts` (+ parity). The mock gained `tryLock` and `setLockBusy()`. Mirrored in Supabase (chat cap, launch mode, admin).
+
 ### T66 — Pro analytics events + adminPro (status: review)
 - `track`: `pro:*` names are an allow-list — `pro:view`, `pro:prompt-dismiss`, `pro:trial-start`, `pro:checkout-start`, `pro:paid`,
   `pro:cancel`, `pro:prompt:m1`…`m8`, and (added so the dismiss rate per moment is possible) `pro:prompt-dismiss:m1`…`m8`.
@@ -175,6 +186,7 @@
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
+- frontend (T67): admin toggle for `launchMode` (in site settings) showing `adminSettings.launch`; when `sendVerifyCode` answers `launchMode: true`, hide the verify prompt.
 - frontend (T46/T47 events): send `pro:prompt:m<n>` when a prompt is shown and `pro:prompt-dismiss:m<n>` when it's dismissed (plain `pro:prompt-dismiss` still counts in the total).
 - frontend (T63): render `weeklyPlan.plan` as 7 day cards + habit with a "build again" button (`regenerate`, show `regenerationsLeft`); monthly report screen from `monthlyReport.report`; trend charts from `advancedStats.weeks`.
 - frontend (T54/T60): Settings export should add `call('exportData')`; a "cancel subscription" button (`cancelSubscription`, show `plan.cancelAt`); admin card for `adminSettings.mail` with the 80% warning.

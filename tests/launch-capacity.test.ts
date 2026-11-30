@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
+import { chatGlobalLimitFor, inLaunchGrace, siteConfigPatch } from '../backend/supabase/functions/_shared/logic';
 
 const T0 = Date.parse('2026-12-09T10:00:00Z');
 
@@ -85,5 +86,22 @@ describe('(c) launch mode', () => {
     expect(w.be.post({ action: 'adminSettings', token: w.admin.token }).launch.on).toBe(true);
     w.be.post({ action: 'setSiteConfig', token: w.admin.token, launchMode: false });
     expect(w.be.post({ action: 'adminSettings', token: w.admin.token }).launch.on).toBe(false);
+  });
+});
+
+describe('T67 parity: the Supabase port uses the same rules', () => {
+  it('shared cap', () => {
+    expect(chatGlobalLimitFor(0, 5, 'gpt-4.1-mini')).toBe(1000);
+    expect(chatGlobalLimitFor(0, 100, 'gpt-4.1-mini')).toBe(2604);
+    expect(chatGlobalLimitFor(50000, 5, 'gpt-4.1-mini')).toBe(50000);
+    expect(chatGlobalLimitFor(0, 100, 'gpt-4o')).toBe(1000); // a pricier model: the floor
+  });
+  it('launch grace and the admin switch', () => {
+    const created = new Date(T0).toISOString();
+    expect(inLaunchGrace(true, created, T0 + 47 * 36e5)).toBe(true);
+    expect(inLaunchGrace(true, created, T0 + 49 * 36e5)).toBe(false);
+    expect(inLaunchGrace(false, created, T0 + 36e5)).toBe(false);
+    expect(siteConfigPatch({}, { launchMode: true }).launchMode).toBe(true);
+    expect(siteConfigPatch({}, {}).launchMode).toBeUndefined();
   });
 });
