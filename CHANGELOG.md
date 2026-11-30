@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.27.0 (2026-11-30)
+- Frontend T64: weekly AI plan card, monthly report screen (#report, shareable), 12-week SVG trends; locked previews for free users only when Pro is on. QA: stats header buttons at 390px.
+
 ## 6.26.0 (2026-11-30)
 - QA T59: timeline e2e on the mock clock (10 tests, 46 total), screenshot pack (`npm run screens`, team/screens), fixes for Pro reminder logging and RTL password field. Backend T63 Supabase mirror; T66 Pro analytics allow-list + adminPro. SERVER_VERSION 6.26.0.
 

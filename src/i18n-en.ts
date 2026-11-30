@@ -2454,4 +2454,5 @@ export const EN: Record<string, string> = {
   "תוכנית שבועית מהעוזר": "A weekly plan from the assistant",
   // T64
   "אפשר לבנות מחדש עוד פעם אחת השבוע": "You can rebuild it once more this week",
+  "פרו: תוכנית שבועית מהעוזר, דוח חודשי לשיתוף וגרפים של 12 שבועות (יופעלו בהשקה)": "Pro: a weekly plan from the assistant, a shareable monthly report and 12-week charts (turn on at launch)",
 };

@@ -156,8 +156,6 @@ export function monthlyReportTeaser(): HTMLElement | '' {
   if (!u || !proOn() || isPro() || allWeeks().length < 4) return '';
   const key = 'M4:' + todayISO().slice(0, 7);
   if (!mayShow(loadPromptLog(u.userId), key)) return '';
-  const go = h('a', { class: 'btn btn-primary', href: HASH.pro }, t('לפרטים'));
-  if (!mayShowProactive(loadPromptLog(u.userId), key)) return '';
   const go = h('a', { class: 'btn btn-primary', href: HASH.report }, t('לפרטים'));
   return proactiveCard('M4', key, t('הדוח החודשי שלכם מוכן: מתנה בפרו'), [
     h('div', { class: 'pro-report-preview', 'aria-hidden': 'true' }, ...[0, 1, 2].map(() => h('span'))),
