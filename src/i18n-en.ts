@@ -2548,4 +2548,5 @@ export const EN: Record<string, string> = {
   "מוגדר · מודל {0}": "Set · model {0}",
   "עוד לא הגיע webhook": "No webhook has arrived yet",
   "ניהול: כרטיס \"מוכנות להשקה\" עם 11 בדיקות, ומה לתקן בכל אחת": "Admin: a \"Launch readiness\" card with 11 checks and how to fix each one",
+  "טבלת ההשוואה במסך פרו קריאה יותר בטלפון": "The Pro comparison table is easier to read on phones",
 };

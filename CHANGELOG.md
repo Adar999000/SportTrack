@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.30.1 (2026-11-30)
+- #pro comparison table at 390px (fixed layout, 46% feature column); readiness webhook row warns when Pro is on and no webhook was seen.
+
 ## 6.30.0 (2026-11-30)
 - Backend T69 adminSettings.readiness (secrets as booleans, webhook last seen/ok); frontend T68 launch-readiness card (11 checks with fixes). QA: launch e2e 5/5, Pro screenshot pack (team/screens/pro). SERVER_VERSION 6.30.0.
 

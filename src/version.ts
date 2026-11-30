@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '6.30.1',
+    date: '2026-11-30',
+    items: ['טבלת ההשוואה במסך פרו קריאה יותר בטלפון'],
+  },
+  {
     version: '6.30.0',
     date: '2026-11-30',
     items: ['ניהול: כרטיס "מוכנות להשקה" עם 11 בדיקות, ומה לתקן בכל אחת'],
