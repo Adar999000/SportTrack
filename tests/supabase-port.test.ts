@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
-import { adminAnalyticsFor, adminChatContext, adminErrorsFor, chatSystemPrompt, siteConfigPatch, TOOLS_GUIDE, userSummaryFor, type UserSummary, type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
+import { TEAM_DRIP, TEAM_IMAGE_POSTS, TEAM_WELCOME_POSTS, adminAnalyticsFor, adminChatContext, adminErrorsFor, chatSystemPrompt, siteConfigPatch, TOOLS_GUIDE, userSummaryFor, type UserSummary, type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
 
 const NOW = '2026-12-09T10:00:00Z';
 
@@ -194,5 +194,54 @@ describe('T62: admin screens', () => {
     const port = siteConfigPatch({}, ok);
     expect(gas.config).toMatchObject(port.config);
     expect([gas.ai.budget, gas.verifyPosting]).toEqual([port.aiBudget, port.verifyPosting]);
+  });
+});
+
+describe('T62: team posts', () => {
+  it('seeds the same welcome posts, image series and content calendar as Apps Script', () => {
+    let t = Date.parse('2026-12-01T10:00:00Z');
+    const w = world(() => t);
+    w.be.properties.delete('TEAM_DRIP_N'); // the mock turns the calendar off by default
+    const u = w.reg('u');
+    const texts = () => w.be.sheets.Posts.data.slice(1).filter((r: any[]) => r[1] === 'team').map((r: any[]) => [r[5], json(r[6], {}).image || null]);
+    w.be.post({ action: 'feed', token: u.token });
+    t += 4 * 864e5; w.be.post({ action: 'feed', token: u.token });
+    const expected = [
+      ...TEAM_IMAGE_POSTS.map((x) => [x[1], 'team/' + x[0] + '.webp']),
+      [TEAM_DRIP[0][1], 'team/' + TEAM_DRIP[0][0] + '.webp'],
+      ...TEAM_WELCOME_POSTS.map((x) => [x, null]),
+      [TEAM_DRIP[1][1], 'team/' + TEAM_DRIP[1][0] + '.webp'],
+    ];
+    expect(texts()).toEqual(expected);
+  });
+});
+
+describe('T62: moving photos to Supabase Storage', () => {
+  it('copies every photo the data points to, in resumable batches, to migrated/<id>.jpg', () => {
+    const uploads: { url: string; headers: any; type: string }[] = [];
+    const be = createBackend({
+      now: NOW,
+      fetchHandler: (url: string, opts: any) => {
+        if (!url.startsWith('https://proj.supabase.test/storage/v1/object/photos/')) return undefined;
+        uploads.push({ url, headers: opts.headers, type: opts.contentType });
+        return url.includes('file-2') ? { code: 500, body: {} } : { body: { Key: 'ok' } };
+      },
+    });
+    const reg = (k: string) => be.post({ action: 'register', email: `${k}@example.com`, password: 'secret12', name: k });
+    const admin = reg('admin'), u = reg('u');
+    const img = 'data:image/jpeg;base64,' + btoa('fake-jpeg-bytes');
+    be.post({ action: 'updateProfile', token: u.token, photo: img });
+    be.post({ action: 'setWeekPhoto', token: u.token, sundayDate: '2026-12-06', photo: img, data: { days: [] } });
+    be.post({ action: 'createPost', token: admin.token, text: 'x', photos: [img, img] });
+    expect(be.post({ action: 'migratePhotos', token: u.token }).error).toBeTruthy(); // admin only
+    expect(be.post({ action: 'migratePhotos', token: admin.token }).error).toMatch(/SUPABASE_URL/);
+    be.properties.set('SUPABASE_URL', 'https://proj.supabase.test/');
+    be.properties.set('SUPABASE_SERVICE_ROLE_KEY', 'service-key-test');
+    expect(be.post({ action: 'migratePhotos', token: admin.token, limit: 3 })).toEqual({ done: 3, total: 4, failed: ['file-2'], finished: false });
+    expect(be.post({ action: 'migratePhotos', token: admin.token, limit: 3 })).toEqual({ done: 4, total: 4, failed: [], finished: true });
+    expect(uploads.map((x) => x.url.split('/photos/')[1]).sort()).toEqual(['migrated/file-1.jpg', 'migrated/file-2.jpg', 'migrated/file-3.jpg', 'migrated/file-4.jpg']);
+    expect(uploads[0]).toMatchObject({ type: 'image/jpeg', headers: { Authorization: 'Bearer service-key-test', 'x-upsert': 'true' } });
+    // run again from the start (e.g. to retry the failed one)
+    expect(be.post({ action: 'migratePhotos', token: admin.token, restart: true, limit: 100 })).toMatchObject({ done: 4, failed: ['file-2'] });
   });
 });

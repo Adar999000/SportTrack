@@ -7,6 +7,7 @@
 import { admin, adminEmails, audit, dailyCount, fail, type Me, must, removePhotos, type Req, requireAdmin, requireVerified, savePhoto, sendMail, shortId } from './ctx.ts';
 import { orderStoryGroups, planPost, STORY_MS, TEAM_ID, TEAM_NAME, visibleComments } from './logic.ts';
 import { leaderList } from './rewards.ts';
+import { ensureTeamPosts } from './team.ts';
 
 interface PostRow {
   id: string; author_id: string | null; team: boolean; at: string; visibility: 'all' | 'friends'; kind: string;
@@ -109,7 +110,7 @@ async function scan(kindStory: boolean, before: string, since: string | null, ma
 }
 
 export async function feed(me: Me, req: Req) {
-  // TODO: team welcome posts (ensureTeamPosts) are copied from the Sheet by the migration, not seeded here.
+  await ensureTeamPosts().catch((e) => console.error('team posts', e)); // never block the feed
   const uid = me.id;
   const [friends, hidden] = await Promise.all([friendsOf(me), hiddenFor(uid)]);
   const b = String(req.before || '');

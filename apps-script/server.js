@@ -132,6 +132,7 @@ function route(req) {
     case 'cancelSubscription': return cancelSubscription(me);
     case 'exportData': return exportData(me);
     case 'adminSubscriptions': requireAdmin(me); return subscriptionStats();
+    case 'migratePhotos': requireAdmin(me); return migratePhotos(me, req);
     case 'surveyStatus': return surveyStatus(me);
     case 'submitSurvey': return submitSurvey(me, req);
     case 'dismissSurvey': return dismissSurvey(me, req);
@@ -3046,6 +3047,50 @@ function weeklyPlan(me, req) {
   requirePro(me);
   const goal = String(req.goal || '').trim().slice(0, 200);
   return chat(me, { messages: [{ role: 'user', content: 'בנה לי תוכנית שבועית פשוטה לשבוע הבא (ראשון עד שבת): אימונים לפי הימים, רעיון לארוחה בריאה ביום, והרגל אחד לשבוע. התאם לנתונים שלי' + (goal ? ' ולמטרה: ' + goal : '') + '. רשימה קצרה, בלי הקדמות.' }] });
+}
+
+// ------------------------------------------------------------------ moving photos to Supabase Storage (T62, migration only)
+
+/** Every photo id the data points to: profile and week photos, post photos (first + data.photos). */
+function photoIds() {
+  const set = {};
+  rows('Users').forEach((r) => { if (r[U.photo]) set[r[U.photo]] = true; });
+  rows('Weeks').forEach((r) => { if (r[W.photo]) set[r[W.photo]] = true; });
+  allRows(postsSheet(), POST_W).forEach((r) => {
+    if (r[P.photo]) set[r[P.photo]] = true;
+    ((parseJSON(r[P.data], {}) || {}).photos || []).forEach((id) => { if (id) set[id] = true; });
+  });
+  return Object.keys(set).sort();
+}
+
+/**
+ * Admin, during the move to Supabase: copy Drive photos to the "photos" bucket as migrated/<id>.jpg (the paths the
+ * export script writes), a batch per call so each run stays well under the 6-minute limit. Resumes where it stopped.
+ * Needs Script properties SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (remove the key after the move).
+ */
+function migratePhotos(me, req) {
+  const url = String(props().getProperty('SUPABASE_URL') || '').replace(/\/$/, '');
+  const key = props().getProperty('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) throw new Error('חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט');
+  if (req.restart) props().setProperty('MIGRATED_PHOTOS_N', '0');
+  const ids = photoIds();
+  const start = Number(props().getProperty('MIGRATED_PHOTOS_N')) || 0;
+  const batch = ids.slice(start, start + Math.max(1, Math.min(100, Number(req.limit) || 40)));
+  const failed = [];
+  batch.forEach((id) => {
+    try {
+      const blob = DriveApp.getFileById(id).getBlob();
+      const res = UrlFetchApp.fetch(url + '/storage/v1/object/photos/migrated/' + encodeURIComponent(id) + '.jpg', {
+        method: 'post', contentType: blob.getContentType() || 'image/jpeg', payload: blob.getBytes(), muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + key, apikey: key, 'x-upsert': 'true' },
+      });
+      if (res.getResponseCode() >= 300) failed.push(id);
+    } catch (e) { failed.push(id); }
+  });
+  const done = start + batch.length;
+  props().setProperty('MIGRATED_PHOTOS_N', String(done));
+  audit(me.r[U.id], 'migrate_photos', done + '/' + ids.length + (failed.length ? ' failed ' + failed.length : ''));
+  return { done: done, total: ids.length, failed: failed, finished: done >= ids.length };
 }
 
 // ------------------------------------------------------------------ beta micro-survey (T26, spec team/specs/beta-feedback.md)

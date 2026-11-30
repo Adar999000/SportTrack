@@ -2389,4 +2389,6 @@ export const EN: Record<string, string> = {
   "דף הנחיתה מהיר ונגיש יותר": "A faster, more accessible landing page",
   // landing hero (T56)
   "חינם להתחלה": "Free to start",
+  // migration (server message, T62)
+  "חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט": "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are missing from the script properties",
 };

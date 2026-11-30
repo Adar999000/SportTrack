@@ -167,7 +167,6 @@ const PRIVATE: Record<string, Private> = {
  * uses one shows a message instead of breaking. Port them area by area (docs/SCALING.md step 3).
  */
 export const NOT_PORTED = [
-  // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // Apps Script only, no Supabase equivalent: backupNow (Supabase backups), serverUpdate (deploys via CLI)
   'backupNow', 'serverUpdate',
 ];
