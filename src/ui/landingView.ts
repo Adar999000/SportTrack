@@ -97,8 +97,8 @@ function todayMock(live: HTMLElement): HTMLElement {
     const next = tasks.find((x) => !x.mark);
     note.textContent = full ? t('היום סגור! +5 מטבעות') : tr`הבא בתור: ${next!.label}`;
     grid.replaceChildren(...tasks.map((x) => {
-      const b = h('button', { class: `today-btn ${cls(x.mark)}`, type: 'button', 'aria-label': `${x.label}: ${x.mark ?? t('ריק')}` },
-        h('span', { class: 'today-title' }, x.label), x.mark ? h('span', { class: 'today-val' }, x.mark) : h('span', { class: 'today-empty' }, t('לא סומן')));
+      const b = h('button', { class: `today-btn ${cls(x.mark)}`, type: 'button', 'aria-label': `${x.label} ${x.mark ?? t('לא סומן')}` },
+        h('span', { class: 'today-title' }, x.label), ' ', x.mark ? h('span', { class: 'today-val' }, x.mark) : h('span', { class: 'today-empty' }, t('לא סומן')));
       b.addEventListener('click', () => { x.mark = cycleMark(x.mark); draw(); live.textContent = `${x.label}: ${x.mark ?? t('ריק')}`; (grid.children[tasks.indexOf(x)] as HTMLElement)?.focus(); });
       return b;
     }));

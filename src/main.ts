@@ -1,5 +1,6 @@
 import { initSurveyQueue } from './survey';
 import './styles.css';
+document.querySelectorAll<HTMLLinkElement>('link[data-font-swap]').forEach((l) => { l.media = 'all'; });
 import { registerSW } from 'virtual:pwa-register';
 import { IS_DEMO } from './env';
 import { clearDemo, isDemoActive, seedDemoIfEmpty } from './demo';
