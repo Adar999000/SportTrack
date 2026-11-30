@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.17.0';
+const SERVER_VERSION = '6.20.0';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -129,6 +129,8 @@ function route(req) {
     case 'checkoutUrl': return checkoutUrl(me, req);
     case 'weeklyPlan': return weeklyPlan(me, req);
     case 'adminGrantPro': requireAdmin(me); return adminGrantPro(me, req);
+    case 'cancelSubscription': return cancelSubscription(me);
+    case 'exportData': return exportData(me);
     case 'adminSubscriptions': requireAdmin(me); return subscriptionStats();
     case 'surveyStatus': return surveyStatus(me);
     case 'submitSurvey': return submitSurvey(me, req);
@@ -342,7 +344,10 @@ function sendVerifyCode(me) {
   const code = (Utilities.getUuid().replace(/\D/g, '') + String(Math.random()).slice(2)).slice(0, 6);
   const salt = Utilities.getUuid();
   cache.put(key, JSON.stringify({ h: hashPassword(code, salt), salt: salt, sent: Date.now(), tries: 0 }), 30 * 60);
-  if (!safeMail(me.r[U.email], 'קוד אימות · משמעת אישית', 'שלום ' + me.r[U.name] + ',\n\nקוד האימות שלך: ' + code + '\n\nהקוד בתוקף ל-30 דקות.', true)) throw new Error('לא הצלחנו לשלוח מייל כרגע. נסו שוב מאוחר יותר.');
+  if (!safeMail(me.r[U.email], 'קוד אימות · משמעת אישית', 'שלום ' + me.r[U.name] + ',\n\nקוד האימות שלך: ' + code + '\n\nהקוד בתוקף ל-30 דקות.', true)) {
+    cache.remove(key); // let the user try again later without the one-minute wait
+    throw new Error('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
+  }
   return { ok: true };
 }
 
@@ -496,7 +501,10 @@ function login(req) {
     const challenge = Utilities.getUuid();
     const salt = Utilities.getUuid();
     cache.put('2fa-' + challenge, JSON.stringify({ uid: u.r[U.id], h: hashPassword(code, salt), salt: salt, tries: 0 }), 600);
-    if (!safeMail(email, 'קוד כניסה · משמעת אישית', 'קוד הכניסה שלך: ' + code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ניסית להיכנס, מומלץ להחליף סיסמה.', true)) throw new Error('לא הצלחנו לשלוח את קוד הכניסה כרגע. נסו שוב בעוד כמה דקות.');
+    if (!safeMail(email, 'קוד כניסה · משמעת אישית', 'קוד הכניסה שלך: ' + code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ניסית להיכנס, מומלץ להחליף סיסמה.', true)) {
+      cache.remove('2fa-' + challenge);
+      throw new Error('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
+    }
     audit(u.r[U.id], '2fa_sent', '');
     return { needCode: true, challenge: challenge, email: email.replace(/^(.).*(@.*)$/, '$1***$2') };
   }
@@ -588,18 +596,16 @@ function requestReset(req) {
   const salt = Utilities.getUuid();
   cache.put(key, JSON.stringify({ h: hashPassword(code, salt), salt: salt, sent: Date.now(), tries: 0 }), RESET_MINUTES * 60);
   audit(u.r[U.id], 'reset_request', '');
-  try { if (MailApp.getRemainingDailyQuota() <= 0) throw new Error('quota'); } catch (e) { bumpMailSkipped(); throw new Error('לא הצלחנו לשלוח מייל כרגע (מכסת המיילים היומית נגמרה). נסו שוב מחר או פנו למנהל.'); }
-  MailApp.sendEmail({
-    to: email,
-    subject: 'קוד לאיפוס סיסמה · משמעת אישית',
-    body: 'שלום ' + u.r[U.name] + ',\n\nהקוד לאיפוס הסיסמה שלך: ' + code +
-      '\n\nהקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.\n\nמשמעת אישית',
-    htmlBody: '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px">' +
-      '<p>שלום ' + escapeHtml(u.r[U.name]) + ',</p><p>הקוד לאיפוס הסיסמה שלך:</p>' +
-      '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">' + code + '</p>' +
-      '<p>הקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.</p><p>משמעת אישית</p></div>',
-    name: 'משמעת אישית',
-  });
+  const body = 'שלום ' + u.r[U.name] + ',\n\nהקוד לאיפוס הסיסמה שלך: ' + code +
+    '\n\nהקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.\n\nמשמעת אישית';
+  const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px">' +
+    '<p>שלום ' + escapeHtml(u.r[U.name]) + ',</p><p>הקוד לאיפוס הסיסמה שלך:</p>' +
+    '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">' + code + '</p>' +
+    '<p>הקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.</p><p>משמעת אישית</p></div>';
+  if (!safeMail(email, 'קוד לאיפוס סיסמה · משמעת אישית', body, true, html)) {
+    cache.remove(key);
+    throw new Error('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
+  }
   return { ok: true };
 }
 
@@ -1384,12 +1390,17 @@ function msgOut(r) {
  * Gmail sends ~100 script emails a day on a free account. Codes (sign-in, password reset, verification)
  * are critical and always try; everything else stops when 20 are left, so codes still get through.
  */
-const MAIL_RESERVE = 20;
-function safeMail(to, subject, body, critical) {
+const MAIL_RESERVE = 20;          // default; Script property MAIL_RESERVE overrides
+const MAIL_DAILY_QUOTA = 100;     // a free account's daily total (MAIL_DAILY_QUOTA overrides; Workspace accounts get 1500)
+function mailReserve() { return Number(props().getProperty('MAIL_RESERVE')) || MAIL_RESERVE; }
+function mailQuota() { return Number(props().getProperty('MAIL_DAILY_QUOTA')) || MAIL_DAILY_QUOTA; }
+function safeMail(to, subject, body, critical, htmlBody) {
   try {
     const left = MailApp.getRemainingDailyQuota();
-    if (left <= 0 || (!critical && left <= MAIL_RESERVE)) { bumpMailSkipped(); return false; }
-    MailApp.sendEmail({ to: to, subject: subject, body: body, name: 'משמעת אישית' });
+    if (left <= 0 || (!critical && left <= mailReserve())) { bumpMailSkipped(); return false; }
+    const m = { to: to, subject: subject, body: body, name: 'משמעת אישית' };
+    if (htmlBody) m.htmlBody = htmlBody;
+    MailApp.sendEmail(m);
     return true;
   } catch (e) { bumpMailSkipped(); return false; }
 }
@@ -1397,10 +1408,18 @@ function bumpMailSkipped() {
   const k = 'MAIL_SKIPPED_' + new Date().toISOString().slice(0, 10);
   props().setProperty(k, String((Number(props().getProperty(k)) || 0) + 1));
 }
+/** For the admin screen: quota left, % used, skipped mails, and a warning from 80% used (T60). */
 function mailStatus() {
   let left = -1;
   try { left = MailApp.getRemainingDailyQuota(); } catch (e) { /* no permission yet */ }
-  return { left: left, reserve: MAIL_RESERVE, skippedToday: Number(props().getProperty('MAIL_SKIPPED_' + new Date().toISOString().slice(0, 10))) || 0 };
+  const quota = Math.max(mailQuota(), left);
+  const used = left < 0 ? 0 : quota - left;
+  const usedPct = left < 0 ? 0 : Math.round((used / quota) * 100);
+  return {
+    left: left, quota: quota, used: used, usedPct: usedPct, reserve: mailReserve(),
+    skippedToday: Number(props().getProperty('MAIL_SKIPPED_' + new Date().toISOString().slice(0, 10))) || 0,
+    warning: usedPct >= 80, exhausted: left === 0,
+  };
 }
 
 /** A user's question or request to the admin. The admin gets an email. */
@@ -1477,7 +1496,11 @@ function siteConfig() { return parseJSON(props().getProperty('SITE_CONFIG'), {})
 /** What the public pages may show (accessibility coordinator). */
 function publicSiteConfig() {
   const c = siteConfig();
-  return { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  const out = { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  // For the landing pricing section: shown only when subscriptions are on (T41).
+  out.proEnabled = proEnabled();
+  out.prices = publicPrices();
+  return out;
 }
 
 function setSiteConfig(me, req) {
@@ -1555,6 +1578,7 @@ function deleteAccount(me, req) {
   if (me.r[U.role] === 'admin' && rows('Users').filter((r) => r[U.role] === 'admin').length < 2) {
     throw new Error('אי אפשר למחוק את המנהל היחיד. קודם צריך למנות מנהל נוסף.');
   }
+  cancelOnDelete(me); // a paying account stops renewing before anything is deleted (throws if Paddle can't confirm)
   return withLock(() => {
     const photos = [me.r[U.photo]].concat(rows('Weeks').filter((r) => r[W.user] === uid).map((r) => r[W.photo])).filter(Boolean);
     photos.forEach((id) => { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { /* already gone */ } });
@@ -2809,11 +2833,16 @@ function entitlements(u) {
   const pro = isPro(plan) || u.r[U.role] === 'admin';
   return {
     enabled: true, tier: pro ? 'pro' : 'free', pro: pro, until: isPro(plan) ? plan.until : null, source: isPro(plan) ? plan.source : null,
-    status: plan.status || null, trialAvailable: !plan.trialUsed && !isPro(plan),
+    status: plan.status || null, cancelAt: isPro(plan) && plan.cancelAt ? plan.cancelAt : null, trialAvailable: !plan.trialUsed && !isPro(plan),
     limits: { chatDaily: chatLimitFor(pro), trackers: pro ? null : FREE_TRACKERS },
     features: { weeklyPlan: pro, gpsExport: pro },
-    prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft() > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: foundingLeft(), currency: 'ILS' },
+    prices: publicPrices(),
   };
+}
+/** Plan prices for public pages; founding is null when the 100 seats are gone. */
+function publicPrices() {
+  const left = foundingLeft();
+  return { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: left > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: left, currency: 'ILS' };
 }
 function chatLimitFor(pro) { return pro ? (Number(props().getProperty('CHAT_PRO_LIMIT')) || 60) : (Number(props().getProperty('CHAT_FREE_LIMIT')) || 5); }
 function chatBaseLimit(me) { return entitlements(me).limits.chatDaily; }
@@ -2827,6 +2856,7 @@ function startTrial(me) {
   if (!proEnabled()) throw new Error('המסלולים עוד לא פתוחים');
   return withLock(() => {
     const u = findUser((r) => r[U.id] === me.r[U.id]);
+    grantLaunchGift(u); // an existing user gets the launch gift first (and keeps the trial for later)
     const plan = planOf(u.r);
     if (plan.trialUsed) throw new Error('תקופת הניסיון כבר נוצלה');
     if (isPro(plan)) throw new Error('כבר יש לך Pro');
@@ -2924,14 +2954,54 @@ function applySubscription(sub, type) {
     if (plan.source === 'paddle' && plan.subscriptionId === sub.id) { until = ended; tier = Date.parse(ended) > Date.now() ? 'pro' : 'free'; }
     else return { ok: true, unchanged: true };
   } else return { ok: true, unchanged: true };
-  const next = { tier: tier, until: until, source: 'paddle', subscriptionId: sub.id, status: status, priceId: priceId, priceKind: kind };
-  const same = ['tier', 'until', 'source', 'subscriptionId', 'status', 'priceId'].every((k) => String(plan[k] || '') === String(next[k] || ''));
+  const sc = sub.scheduled_change;
+  const next = { tier: tier, until: until, source: 'paddle', subscriptionId: sub.id, status: status, priceId: priceId, priceKind: kind,
+    cancelAt: sc && sc.action === 'cancel' && sc.effective_at ? sc.effective_at : null };
+  const same = ['tier', 'until', 'source', 'subscriptionId', 'status', 'priceId', 'cancelAt'].every((k) => String(plan[k] || '') === String(next[k] || ''));
   if (same) return { ok: true, unchanged: true };
   const saved = setPlan(u, next);
   const event = status === 'canceled' ? 'canceled' : status === 'past_due' ? 'past_due' : plan.subscriptionId === sub.id && plan.status === status ? 'updated' : 'activated';
   subLog(uid, event, Object.assign({}, saved, { priceKind: kind }), sub.id + ' ' + type);
   CacheService.getScriptCache().remove('lb-v1');
   return { ok: true };
+}
+
+function hasLiveSubscription(plan) { return plan.source === 'paddle' && !!plan.subscriptionId && ['active', 'past_due', 'trialing', 'paused'].indexOf(plan.status) >= 0; }
+
+/** Before deleting an account: cancel a live Paddle subscription right away so it never renews (T54). */
+function cancelOnDelete(me) {
+  const plan = planOf(me.r);
+  if (!hasLiveSubscription(plan)) return;
+  const r = paddle('post', '/subscriptions/' + plan.subscriptionId + '/cancel', { effective_from: 'immediately' });
+  let ok = r.code === 200 && r.data && r.data.status === 'canceled';
+  if (!ok) { const g = paddle('get', '/subscriptions/' + plan.subscriptionId); ok = g.code === 200 && g.data && g.data.status === 'canceled'; } // already canceled
+  if (!ok) throw new Error('לא הצלחנו לבטל את המנוי כרגע, ולכן החשבון לא נמחק. נסו שוב בעוד כמה דקות.');
+  subLog(me.r[U.id], 'canceled_on_delete', Object.assign({}, plan, { status: 'canceled', until: new Date().toISOString() }), plan.subscriptionId);
+}
+
+/** The user stops renewal; Pro stays until the end of the paid period (Paddle then sends subscription.canceled). */
+function cancelSubscription(me) {
+  const plan = planOf(me.r);
+  if (!hasLiveSubscription(plan)) throw new Error('אין מנוי פעיל לביטול');
+  const r = paddle('post', '/subscriptions/' + plan.subscriptionId + '/cancel', { effective_from: 'next_billing_period' });
+  if (r.code !== 200 || !r.data) throw new Error('לא הצלחנו לבטל את המנוי כרגע. נסו שוב בעוד כמה דקות.');
+  return withLock(() => {
+    applySubscription(r.data, 'user_cancel');
+    const u = findUser((x) => x[U.id] === me.r[U.id]);
+    return { plan: entitlements(u) };
+  });
+}
+
+/** The user's own server-side data for the export file: profile, plan, plan history, survey answers (T54). */
+function exportData(me) {
+  const uid = me.r[U.id];
+  return {
+    exportedAt: new Date().toISOString(),
+    user: publicUser(me),
+    planHistory: allRows(subscriptionsSheet(), 8).filter((r) => r[SUB.user] === uid)
+      .map((r) => ({ at: String(r[SUB.at]), event: r[SUB.event], status: r[SUB.status], plan: r[SUB.plan], until: String(r[SUB.until] || '') || null, source: r[SUB.source] })),
+    surveyAnswers: surveyStatus(me).answers,
+  };
 }
 
 /** Admin: give (or with days = 0, end) Pro by hand. */

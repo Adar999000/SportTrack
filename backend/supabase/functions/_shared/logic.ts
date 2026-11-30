@@ -937,3 +937,178 @@ export function chatUserContext(u: { name: string; profile: Record<string, any> 
     'שבועות אחרונים בפירוט:\n' + (recent.map(chatWeekLine).join('\n') || 'אין נתונים'),
   ].filter(Boolean).join('\n');
 }
+
+// ------------------------------------------------------------------ subscriptions (T41) — mirrors server.js
+
+export const TRIAL_DAYS = 14;
+export const LAUNCH_GIFT_DAYS = 30;
+export const PAST_DUE_GRACE_DAYS = 3;
+export const FOUNDING_SEATS = 100;
+export const FREE_TRACKERS = 2;
+export const PLAN_PRICES_ILS: Record<string, number> = { monthly: 19.9, yearly: 149, founding: 9.9 };
+
+export interface Plan {
+  tier?: 'free' | 'pro'; until?: string | null; source?: string; trialUsed?: boolean; subscriptionId?: string; status?: string;
+  priceId?: string; priceKind?: string; launchGranted?: boolean; updatedAt?: string; cancelAt?: string | null;
+}
+/** What the public `siteConfig` says about Pro (mirrors publicSiteConfig in server.js). */
+export function publicProConfig(enabled: boolean, foundingLeft: number) {
+  if (!enabled) return { proEnabled: false };
+  return { proEnabled: true, prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft, currency: 'ILS' } };
+}
+
+export interface PlanConfig { enabled: boolean; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
+export type PriceIds = Record<'monthly' | 'yearly' | 'founding', string>;
+
+/** Plan prices for public pages and entitlements; founding is null when the seats are gone. */
+export const publicPricesFor = (foundingLeft: number) => ({
+  monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft, currency: 'ILS',
+});
+
+export const isProPlan = (p: Plan, now = Date.now()) => p.tier === 'pro' && !!p.until && Date.parse(p.until) > now;
+const daysFrom = (fromIso: string | null | undefined, days: number, now: number) => new Date(Math.max(now, Date.parse(fromIso || '') || 0) + days * 864e5).toISOString();
+
+/** The one-time launch gift for accounts created before the switch-on; null = nothing to change. */
+export function launchGiftPatch(p: Plan, createdAt: string, launchAt: string, now = Date.now()): Plan | null {
+  if (p.launchGranted || String(createdAt) >= launchAt) return null;
+  const until = new Date(Date.parse(launchAt) + LAUNCH_GIFT_DAYS * 864e5).toISOString();
+  const better = !isProPlan(p, now) || Date.parse(p.until!) < Date.parse(until);
+  return better ? { tier: 'pro', until, source: 'launch', launchGranted: true } : { launchGranted: true };
+}
+
+/** What a user may use (entitlements), given the plan after any launch gift. */
+export function entitlementsFor(p: Plan, role: string, cfg: PlanConfig, now = Date.now()) {
+  if (!cfg.enabled) {
+    return { enabled: false, tier: 'pro', pro: true, until: null, source: null, trialAvailable: false,
+      limits: { chatDaily: cfg.chatDaily || 20, trackers: null }, features: { weeklyPlan: true, gpsExport: true } };
+  }
+  const own = isProPlan(p, now);
+  const pro = own || role === 'admin';
+  return {
+    enabled: true, tier: pro ? 'pro' : 'free', pro, until: own ? p.until : null, source: own ? p.source : null,
+    status: p.status || null, cancelAt: own && p.cancelAt ? p.cancelAt : null, trialAvailable: !p.trialUsed && !own,
+    limits: { chatDaily: pro ? (cfg.chatPro || 60) : (cfg.chatFree || 5), trackers: pro ? null : FREE_TRACKERS },
+    features: { weeklyPlan: pro, gpsExport: pro },
+    prices: publicPricesFor(cfg.foundingLeft),
+  };
+}
+
+/** startTrial: the new plan, or throws with the server's messages. */
+export function trialPatch(p: Plan, now = Date.now()): Plan {
+  if (p.trialUsed) throw new Error('תקופת הניסיון כבר נוצלה');
+  if (isProPlan(p, now)) throw new Error('כבר יש לך Pro');
+  return { tier: 'pro', until: daysFrom('', TRIAL_DAYS, now), source: 'trial', trialUsed: true, status: 'trialing' };
+}
+
+/** adminGrantPro: days > 0 extends Pro, 0 ends it. */
+export function grantPatch(p: Plan, days: number, now = Date.now()): Plan {
+  if (!(days >= 0 && days <= 3650 && Math.round(days) === days)) throw new Error('מספר ימים לא תקין (0 עד 3650)');
+  return days === 0 ? { tier: 'free', until: new Date(now).toISOString(), source: 'admin' }
+    : { tier: 'pro', until: daysFrom(isProPlan(p, now) ? p.until : '', days, now), source: 'admin' };
+}
+
+export const priceKindOf = (ids: PriceIds, priceId: string) => (Object.keys(ids) as (keyof PriceIds)[]).filter((k) => ids[k] && ids[k] === priceId)[0] || '';
+
+/**
+ * The plan change for a subscription object fetched from Paddle (applySubscription).
+ * 'ignore' = not ours / unknown; 'unchanged' = nothing to do; otherwise the patch and the log event.
+ */
+export function subscriptionPatch(p: Plan, sub: Record<string, any>, ids: PriceIds, now = Date.now()):
+  { kind: 'ignore' } | { kind: 'unchanged' } | { kind: 'apply'; patch: Plan; event: string } {
+  const item = (sub.items || [])[0] || {};
+  const priceId = (item.price && item.price.id) || item.price_id || '';
+  const kind = priceKindOf(ids, priceId);
+  if (!kind) return { kind: 'ignore' };
+  const status = String(sub.status || '');
+  const periodEnd = sub.current_billing_period && sub.current_billing_period.ends_at;
+  let until = p.until || null;
+  let tier: 'free' | 'pro' = 'pro';
+  if (status === 'active' || status === 'trialing') until = periodEnd || until;
+  else if (status === 'past_due') until = periodEnd ? new Date(Date.parse(periodEnd) + PAST_DUE_GRACE_DAYS * 864e5).toISOString() : until;
+  else if (status === 'canceled' || status === 'paused') {
+    const ended = sub.canceled_at || sub.paused_at || new Date(now).toISOString();
+    if (p.source === 'paddle' && p.subscriptionId === sub.id) { until = ended; tier = Date.parse(ended) > now ? 'pro' : 'free'; }
+    else return { kind: 'unchanged' };
+  } else return { kind: 'unchanged' };
+  const sc = sub.scheduled_change;
+  const next: Plan = { tier, until, source: 'paddle', subscriptionId: sub.id, status, priceId, priceKind: kind,
+    cancelAt: sc && sc.action === 'cancel' && sc.effective_at ? sc.effective_at : null };
+  const same = (['tier', 'until', 'source', 'subscriptionId', 'status', 'priceId', 'cancelAt'] as (keyof Plan)[]).every((k) => String(p[k] || '') === String(next[k] || ''));
+  if (same) return { kind: 'unchanged' };
+  const event = status === 'canceled' ? 'canceled' : status === 'past_due' ? 'past_due' : p.subscriptionId === sub.id && p.status === status ? 'updated' : 'activated';
+  return { kind: 'apply', patch: next, event };
+}
+
+/** Counts and MRR for the admin overview (subscriptionStats), from everyone's plans. */
+export function subscriptionStatsFor(plans: Plan[], ids: PriceIds, enabled: boolean, foundingLeft: number, now = Date.now()) {
+  const out = { enabled, pro: 0, paying: 0, trial: 0, launch: 0, admin: 0, pastDue: 0, byPlan: { monthly: 0, yearly: 0, founding: 0 } as Record<string, number>, mrr: 0, currency: 'ILS', foundingLeft };
+  plans.forEach((p) => {
+    if (!isProPlan(p, now)) return;
+    out.pro++;
+    if (p.source === 'paddle' && ['active', 'past_due'].indexOf(p.status || '') >= 0) {
+      out.paying++;
+      if (p.status === 'past_due') out.pastDue++;
+      const k = p.priceKind || priceKindOf(ids, p.priceId || '');
+      if (out.byPlan[k] !== undefined) out.byPlan[k]++;
+      out.mrr += k === 'yearly' ? PLAN_PRICES_ILS.yearly / 12 : PLAN_PRICES_ILS[k] || 0;
+    } else if (p.source === 'trial') out.trial++;
+    else if (p.source === 'launch') out.launch++;
+    else if (p.source === 'admin') out.admin++;
+  });
+  out.mrr = Math.round(out.mrr * 100) / 100;
+  return out;
+}
+
+/** The weekly-plan request sent to the assistant (weeklyPlan). */
+export function weeklyPlanPrompt(goal: unknown): string {
+  const g = String(goal || '').trim().slice(0, 200);
+  return 'בנה לי תוכנית שבועית פשוטה לשבוע הבא (ראשון עד שבת): אימונים לפי הימים, רעיון לארוחה בריאה ביום, והרגל אחד לשבוע. התאם לנתונים שלי' + (g ? ' ולמטרה: ' + g : '') + '. רשימה קצרה, בלי הקדמות.';
+}
+
+/** Which new tracker definitions a free user may add (putDocs). `live` = ids of their current live definitions. */
+export function trackerFilter(docs: { id?: string; data?: unknown }[], live: Set<string>, max: number | null) {
+  if (max === null) return { docs, refused: [] as string[] };
+  const have = new Set(live);
+  const refused: string[] = [];
+  const keep = docs.filter((d) => {
+    const id = String(d?.id || '');
+    if (!/^t:[^:]+:def$/.test(id)) return true;
+    const json = d.data !== null && d.data !== undefined;
+    if (!json) { have.delete(id); return true; }
+    if (have.has(id)) return true;
+    if (have.size >= max) { refused.push(id); return false; }
+    have.add(id);
+    return true;
+  });
+  return { docs: keep, refused };
+}
+
+/** Paddle states in which a subscription can still renew or be resumed (cancel it before deleting the account). */
+export const hasLiveSubscription = (p: Plan) =>
+  p.source === 'paddle' && !!p.subscriptionId && ['active', 'past_due', 'trialing', 'paused'].indexOf(p.status || '') >= 0;
+
+/** Mail capacity for the admin screen (mailStatus, T60): `left` < 0 = unknown. */
+export function mailStatusFor(left: number, quotaSetting: number, reserve: number, skippedToday: number) {
+  const quota = Math.max(quotaSetting, left);
+  const used = left < 0 ? 0 : quota - left;
+  const usedPct = left < 0 ? 0 : Math.round((used / quota) * 100);
+  return { left, quota, used, usedPct, reserve, skippedToday, warning: usedPct >= 80, exhausted: left === 0 };
+}
+
+// ------------------------------------------------------------------ support messages (T62)
+
+export interface MsgRow { id: string; key: string; at: string; from: string; subject: string; text: string; status: string } // key = userId or "guest:<email>"
+export const msgOut = (r: MsgRow) => ({ id: r.id, at: r.at, from: r.from, subject: r.subject, text: r.text, status: r.status });
+
+/** Admin inbox: one thread per person (or visitor), newest first (adminInbox). Rows in time order. */
+export function inboxFor(rows: MsgRow[], people: Record<string, { name: string; photoId: string | null }>) {
+  const threads: Record<string, { userId: string; name: string; photoId: string | null; last: ReturnType<typeof msgOut> | null; unread: number; count: number }> = {};
+  rows.forEach((r) => {
+    const p = people[r.key];
+    const t = threads[r.key] ||= { userId: r.key, name: p ? p.name : '?', photoId: p ? p.photoId || null : null, last: null, unread: 0, count: 0 };
+    t.count++;
+    t.last = msgOut(r);
+    if (r.from === 'user' && r.status === 'new') t.unread++;
+  });
+  return Object.values(threads).sort((a, b) => String(b.last!.at).localeCompare(String(a.last!.at)));
+}

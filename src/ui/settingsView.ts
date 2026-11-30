@@ -1,6 +1,9 @@
+import { deleteAccountSheet } from './profileView';
+import { proSettingsRow } from './upsell';
 import { ownAnswers } from '../survey';
 import { blockedListCard } from './safety';
-import { docsWithPrefix, getDoc, putDoc } from '../docs';
+import { dirtyDocCount, docsWithPrefix, getDoc, putDoc } from '../docs';
+import { dirtyCount } from '../store';
 import { currentUser } from '../session';
 import { owns } from '../rewards';
 import { hasBackend } from '../api';
@@ -40,6 +43,26 @@ function toggle(label: string, checked: boolean, onchange: (v: boolean) => void,
     h('label', { for: id }, label, hint && h('small', { class: 'hint' }, hint)),
     input,
   );
+}
+
+async function exportJson(stamp: string): Promise<void> {
+  download(`mishmaat-backup-${stamp}.json`, JSON.stringify(toBackup(allWeeks(), getSettings(), { docs: docsWithPrefix(''), profile: currentUser()?.profile, surveyAnswers: await ownAnswers() }), null, 1), 'application/json');
+}
+
+/** "Where is my data": what syncs to the account, what stays on this device, and export / delete (T52). */
+function dataCard(stamp: string): HTMLElement | '' {
+  if (!hasBackend() || !currentUser() || IS_DEMO) return '';
+  const pending = dirtyCount() + dirtyDocCount();
+  return h('section', { class: 'card stack data-card', 'aria-labelledby': 'data-card-h' },
+    h('h2', { class: 'card-title', id: 'data-card-h' }, t('איפה הנתונים שלי')),
+    h('ul', { class: 'data-list' },
+      h('li', null, h('strong', null, t('בחשבון שלך, בכל מכשיר:')), ' ', t('הטבלה, המשקל וההערות, המעקבים, תוכניות האימון, האימונים והפרופיל.')),
+      h('li', null, h('strong', null, t('בשרת של האפליקציה:')), ' ', t('גיליון Google של מנהל האפליקציה, ותמונות בגוגל דרייב שלו. המנהל רואה רק סיכומים, לא הערות או תמונות.')),
+      h('li', null, h('strong', null, t('רק במכשיר הזה:')), ' ', t('הגדרות התצוגה, השיחות עם העוזר ומה שעוד לא סונכרן.'))),
+    h('p', { class: 'muted small', role: 'status' }, pending ? tr`${pending} שינויים ממתינים לסנכרון` : t('הכל מסונכרן')),
+    h('div', { class: 'row-btns two' },
+      h('button', { class: 'btn', type: 'button', onclick: () => exportJson(stamp) }, icon('download', 18), ' ', t('ייצוא הנתונים')),
+      h('button', { class: 'btn btn-danger', type: 'button', onclick: () => deleteAccountSheet() }, t('מחיקת החשבון'))));
 }
 
 /** Bring back workouts, trackers and table setup from a backup (merge keeps what's already here). */
@@ -187,10 +210,12 @@ export function renderSettings(root: HTMLElement): void {
           : t('התראות מופעלות כשהאפליקציה פתוחה. כשהיא מותקנת (Android/Chrome) הדפדפן עשוי להעיר אותה גם ברקע — לא מובטח.')),
     ),
 
+    hasBackend() ? proSettingsRow() : '',
+    dataCard(stamp),
     h('section', { class: 'card' },
       h('h2', { class: 'card-title' }, t('גיבוי וייבוא')),
       h('div', { class: 'btn-grid' },
-        h('button', { class: 'btn', disabled: IS_DEMO, onclick: async () => download(`mishmaat-backup-${stamp}.json`, JSON.stringify(toBackup(allWeeks(), getSettings(), { docs: docsWithPrefix(''), profile: currentUser()?.profile, surveyAnswers: await ownAnswers() }), null, 1), 'application/json') }, t('ייצוא JSON (הכול)')),
+        h('button', { class: 'btn', disabled: IS_DEMO, onclick: () => exportJson(stamp) }, t('ייצוא JSON (הכול)')),
         h('button', { class: 'btn', disabled: IS_DEMO, onclick: () => download(`mishmaat-${stamp}.csv`, toCSV(allWeeks()), 'text/csv;charset=utf-8') }, t('ייצוא CSV')),
         h('button', {
           class: 'btn', onclick: () => pickFile('.json,application/json', async (f) => {
@@ -224,7 +249,7 @@ export function renderSettings(root: HTMLElement): void {
       ),
       h('p', { class: 'hint' }, IS_DEMO
         ? t('בתצוגה המקדימה אי אפשר להוריד קבצים, לכן הייצוא כבוי. באפליקציה המותקנת הוא עובד.')
-        : t('הנתונים נשמרים רק במכשיר הזה. מומלץ לייצא גיבוי מדי פעם.')),
+        : hasBackend() && currentUser() ? t('הנתונים מסתנכרנים לחשבון שלך. אפשר גם לייצא גיבוי לקובץ.') : t('הנתונים נשמרים רק במכשיר הזה. מומלץ לייצא גיבוי מדי פעם.')),
     ),
     h('section', { class: 'card' },
       h('div', { class: 'setting' },

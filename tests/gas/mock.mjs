@@ -58,6 +58,7 @@ export function createBackend({ openaiReply = 'תשובה לדוגמה', now, lo
   properties.set('VERIFY_POSTING', '0');
   properties.set('TEAM_DRIP_N', '99'); // the team content calendar is tested on its own // tests opt in to email verification explicitly
   const cache = new Map();
+  let mailQuota = null;
   const fetches = [];
   const backups = [];
   const triggers = [];
@@ -89,7 +90,8 @@ export function createBackend({ openaiReply = 'תשובה לדוגמה', now, lo
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k),
       getAll: (keys) => Object.fromEntries(keys.filter((k) => cache.has(k)).map((k) => [k, cache.get(k)])), putAll: (o) => Object.entries(o).forEach(([k, v]) => cache.set(k, v)) }) },
-    MailApp: { sendEmail: (m) => mails.push(m), getRemainingDailyQuota: () => 100 },
+    // quota is 100 and fixed unless a test sets it with setMailQuota(n); then each mail uses one, like the real MailApp
+    MailApp: { sendEmail: (m) => { mails.push(m); if (mailQuota !== null) mailQuota--; }, getRemainingDailyQuota: () => (mailQuota === null ? 100 : mailQuota) },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
@@ -182,5 +184,6 @@ export function createBackend({ openaiReply = 'תשובה לדוגמה', now, lo
   const setGithubDown = (v) => { githubDown = v; };
   /** A new request: Apps Script runs the files fresh each time (the loader keeps nothing in memory). */
   const newRequest = () => vm.runInContext('loadedServer = null;', ctx);
-  return { post, get, sheets, files, properties, fetches, mails, backups, triggers, run, cache, textFiles, setServerSource, setGithubDown, newRequest };
+  const setMailQuota = (n) => { mailQuota = n; };
+  return { post, get, sheets, files, properties, fetches, mails, backups, triggers, run, cache, textFiles, setServerSource, setGithubDown, newRequest, setMailQuota };
 }

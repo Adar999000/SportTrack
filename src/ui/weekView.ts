@@ -1,3 +1,5 @@
+import { greetingFor, nextTaskFor } from '../today';
+import { proTodayCard } from './upsell';
 import { isRTL, lang, t, tr } from '../i18n';
 import { DAY_NAMES, addDays, dayIndex, formatShort, sundayOf, todayISO, weekRangeLabel } from '../dates';
 import { cycleMark, cycleSmoked, sportShort } from '../model';
@@ -75,23 +77,13 @@ const perfectDay = (d: Day) => d.breakfast === 'V' && d.lunch === 'V' && d.dinne
 
 /** "Good morning, Dana" by the time of day. */
 function greeting(): string {
-  const hr = new Date().getHours();
   const name = currentUser()?.name?.split(' ')[0];
-  const g = hr < 5 ? t('לילה טוב') : hr < 12 ? t('בוקר טוב') : hr < 17 ? t('צהריים טובים') : hr < 21 ? t('ערב טוב') : t('לילה טוב');
+  const g = greetingFor(new Date().getHours());
   return name ? `${g}, ${name}` : g;
 }
 
 /** What to mark next, by the time of day and what's still empty. */
-function nextTask(d: Day): string {
-  const hr = new Date().getHours();
-  const missing = (['breakfast', 'lunch', 'dinner'] as const).filter((k) => !d[k] && !d.text?.[k]);
-  const label = { breakfast: t('ארוחת בוקר'), lunch: t('ארוחת צהריים'), dinner: t('ארוחת ערב') };
-  const due = missing.filter((k) => (k === 'breakfast') || (k === 'lunch' && hr >= 12) || (k === 'dinner' && hr >= 18));
-  if (due.length) return tr`הבא בתור: ${label[due[0]]}`;
-  if (!d.sport.status && hr >= 16) return t('הבא בתור: ספורט');
-  const left = missing.length + (d.sport.status ? 0 : 1);
-  return left === 1 ? t('עוד משימה אחת ליום מלא') : tr`עוד ${left} משימות ליום מלא`;
-}
+const nextTask = (d: Day) => nextTaskFor(d, new Date().getHours());
 
 /** Small live facts: streak, this week's workouts. */
 function smartChips(sunday: string): HTMLElement | '' {
@@ -418,6 +410,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     listTrackers().length ? trackerBar(null) : '',
     isCurrent ? monthlySummaryCard() || weeklySummaryCard() : '',
     isCurrent ? todayPanel(today) : '',
+    isCurrent ? proTodayCard() : '',
     isCurrent ? planCard() : '',
     isCurrent ? questCard() : '',
     isCurrent ? surveyCard() : '',

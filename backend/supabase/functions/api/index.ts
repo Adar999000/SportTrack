@@ -11,13 +11,15 @@
  */
 import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
+import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
-import { admin, authenticate, bump, fail, getSetting, type Me, must, publicUser, type Req, UserError } from '../_shared/ctx.ts';
+import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
+import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { todayStr } from '../_shared/logic.ts';
+import { todayStr, weeklyPlanPrompt } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -52,7 +54,8 @@ const PUBLIC: Record<string, Public> = {
   },
   siteConfig: async () => {
     const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
-    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' } };
+    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '',
+      proEnabled: billing.proEnabled(), prices: await billing.publicPrices() } };
   },
   clientError: async (r, jwt) => {
     let who: Me | null = null;
@@ -64,7 +67,35 @@ const PUBLIC: Record<string, Public> = {
 
 /** Actions for signed-in users (admin checks inside). */
 const PRIVATE: Record<string, Private> = {
-  me: (me) => Promise.resolve({ user: publicUser(me.p) }),
+  me: async (me) => ({ user: await billing.userWithPlan(me.p) }),
+  plan: (me) => billing.planAction(me),
+  startTrial: (me) => billing.startTrial(me),
+  checkoutUrl: billing.checkoutUrl,
+  weeklyPlan: async (me, r) => { await billing.requirePro(me); return chatBot.chat(me, { messages: [{ role: 'user', content: weeklyPlanPrompt(r.goal) }] }); },
+  adminGrantPro: billing.adminGrantPro,
+  adminSubscriptions: (me) => billing.adminSubscriptions(me),
+  cancelSubscription: (me) => billing.cancelSubscription(me),
+  contactAdmin: support.contactAdmin,
+  myMessages: (me) => support.myMessages(me),
+  unreadCount: (me) => support.unreadCount(me),
+  adminInbox: (me) => support.adminInbox(me),
+  adminThread: support.adminThread,
+  adminReply: support.adminReply,
+  exportData: (me) => billing.exportData(me),
+  adminSettings: async (me) => {
+    // Partial port: no Drive backups here (Supabase takes them); config, AI spend, mail capacity (T60), subscriptions.
+    requireAdmin(me);
+    const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
+    const month = new Date().toISOString().slice(0, 7);
+    return {
+      config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' },
+      ai: { month, spend: Math.round((await getSetting<number>('AI_SPEND_' + month, 0)) * 10000) / 10000, budget: Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5 },
+      backups: [],
+      mail: await mailStatus(),
+      verifyPosting: await verifyRequired(),
+      subscriptions: await billing.adminSubscriptions(me),
+    };
+  },
   updateProfile: auth.updateProfile,
   changePassword: auth.changePassword,
   logoutAll: (me) => auth.logoutAll(me),
@@ -124,12 +155,10 @@ export const NOT_PORTED = [
   'duels', 'createDuel', 'respondDuel', 'joinDuel', 'leaveDuel', 'duelChat', 'duelSay',
   // TODO events: events, suggestEvent, adminEvents, setEventStatus
   'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
-  // TODO support messages: contactAdmin, myMessages, unreadCount, adminInbox, adminThread, adminReply
-  'contactAdmin', 'myMessages', 'unreadCount', 'adminInbox', 'adminThread', 'adminReply',
   // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
   'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
-  'auditLog', 'adminSettings', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
+  'auditLog', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // TODO Strava OAuth (callback becomes its own function `strava-callback`)
   'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',
@@ -180,7 +209,13 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return new Response(JSON.stringify({ ok: true, app: 'mishmaat-ishit' }), { headers });
   let out: unknown;
   try {
-    const body = (await request.json().catch(() => ({}))) as Req;
+    const raw = await request.text();
+    let body: Req = {};
+    try { body = JSON.parse(raw || '{}'); } catch { /* not JSON */ }
+    // Paddle posts its own event body (event_type + data, no action); only the id is used, the state is fetched from Paddle.
+    if (body.action === 'paddleWebhook' || (!body.action && body.event_type && body.data)) {
+      return new Response(JSON.stringify(await billing.paddleWebhook(body, raw, request.headers.get('paddle-signature'))), { headers });
+    }
     const jwt = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     // The anon key is also sent as a bearer token when signed out; it is not a user.
     const userJwt = jwt && jwt !== Deno.env.get('SUPABASE_ANON_KEY') ? jwt : '';

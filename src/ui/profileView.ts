@@ -1,3 +1,5 @@
+import { isPro, planKind, proOn } from '../plan';
+import { proBadge } from './upsell';
 import { track } from '../analytics';
 import { mascot } from './mascot';
 import { goalChips } from './goalChips';
@@ -198,7 +200,7 @@ function twoFactorSheet() {
   const close = openSheet(t('אימות דו-שלבי'), body);
 }
 
-function deleteAccountSheet() {
+export function deleteAccountSheet() {
   const err = h('p', { class: 'form-error', role: 'alert', hidden: true });
   const pass = h('input', { id: 'del-pass', class: 'input', type: 'password', autocomplete: 'current-password' });
   const confirmWord = t('מחיקה');
@@ -265,7 +267,7 @@ export function renderProfile(root: HTMLElement): void {
   const go = (hash: string) => () => navigate(hash);
   root.replaceChildren(
     h('section', { class: 'card profile-head' },
-      avatar(u.name, u.photoId, 72, r?.frame ?? ''),
+      h('span', { class: 'avatar-wrap' }, avatar(u.name, u.photoId, 72, r?.frame ?? ''), isPro() ? proBadge('on-avatar', planKind() === 'gift') : ''),
       h('div', { class: 'profile-id' },
         h('h2', null, u.name),
         r ? h('div', { class: 'muted small' }, tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`) : h('div', { class: 'muted', dir: 'ltr' }, u.email),
@@ -276,6 +278,7 @@ export function renderProfile(root: HTMLElement): void {
     h('section', { class: 'card menu-list' },
       menuItem('coin', t('מטבעות וחנות'), t('אתגרים אישיים, רמות וחנות'), go(HASH.rewards)),
       menuItem('feed', t('קהילה ואתגרים'), t('פיד, אתגרים עם חברים ותחרויות'), go(HASH.feed)),
+      proOn() ? menuItem('crown', 'Pro', isPro() ? t('המנוי שלך והחשבוניות') : t('יותר הודעות לעוזר, דוח חודשי ועוד'), go(HASH.pro)) : '',
       menuItem('week', t('תוכניות אימון'), t('5 ק"מ ב-8 שבועות, כוח בבית ועוד'), go(HASH.plans)),
       menuItem('music', t('מוזיקה'), t('Spotify ו-Apple Music לאימונים'), go(HASH.music)),
       menuItem('star', t('המטרות שלי'), t('מה חשוב לך, והאפליקציה מתאימה את עצמה'), go(HASH.goals)),

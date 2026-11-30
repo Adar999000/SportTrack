@@ -10,16 +10,17 @@
  */
 import {
   admin, adminEmails, anon, audit, bump, checkCode, clearCounter, dailyCount, dropCode, fail, getCode, getSetting, loadProfile, type Me, must, peekCounter,
-  type Profile, publicUser, putCode, type Req, savePhoto, sendMail, twoFactorOn,
+  type Profile, putCode, type Req, savePhoto, sendMail, twoFactorOn,
 } from './ctx.ts';
 import {
   checkLegacyPassword, cleanProfile, LOCK_MINUTES, LOGIN_MAX_FAILS, maskEmail, normEmail, parseJSON, passwordProblem, RESET_MAX_TRIES,
   RESET_MINUTES, sixDigits, validEmail,
 } from './logic.ts';
+import { cancelOnDelete, userWithPlan } from './billing.ts';
 
 interface Session { access_token: string; refresh_token: string }
 
-const out = (s: Session, p: Profile) => ({ token: s.access_token, refresh: s.refresh_token, user: publicUser(p) });
+const out = async (s: Session, p: Profile) => ({ token: s.access_token, refresh: s.refresh_token, user: await userWithPlan(p) });
 
 async function signIn(email: string, password: string): Promise<Session | null> {
   const { data, error } = await anon().auth.signInWithPassword({ email, password });
@@ -116,7 +117,7 @@ export async function login(req: Req) {
     const challenge = crypto.randomUUID();
     await putCode('2fa:' + challenge, code, 10, p!.id, { refresh: s!.refresh_token });
     const sent = await sendMail(email, 'קוד כניסה · משמעת אישית', 'קוד הכניסה שלך: ' + code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ניסית להיכנס, מומלץ להחליף סיסמה.', true);
-    if (!sent) { await dropCode('2fa:' + challenge); await admin().auth.admin.signOut(s!.access_token, 'local'); fail('לא הצלחנו לשלוח את קוד הכניסה כרגע. נסו שוב בעוד כמה דקות.'); }
+    if (!sent) { await dropCode('2fa:' + challenge); await admin().auth.admin.signOut(s!.access_token, 'local'); fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.'); }
     await audit(p!.id, '2fa_sent', '');
     return { needCode: true, challenge, email: maskEmail(email) };
   }
@@ -163,7 +164,8 @@ export async function requestReset(req: Req) {
   const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p>שלום ' + escapeHtml(p.name) + ',</p><p>הקוד לאיפוס הסיסמה שלך:</p>' +
     '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">' + code + '</p><p>הקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.</p><p>משמעת אישית</p></div>';
   if (!(await sendMail(email, 'קוד לאיפוס סיסמה · משמעת אישית', text, true, html))) {
-    fail('לא הצלחנו לשלוח מייל כרגע (מכסת המיילים היומית נגמרה). נסו שוב מחר או פנו למנהל.');
+    await dropCode('reset:' + email); // a retry later isn't blocked by the one-minute wait
+    fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
   }
   return { ok: true };
 }
@@ -208,7 +210,7 @@ export async function setTwoFactor(me: Me, req: Req) {
   if (!(await passwordSession(me.p.email, String(req.password || '')))) fail('הסיסמה שגויה');
   must(await admin().from('profiles').update({ two_factor: !!req.enabled }).eq('id', me.id), 'profile');
   await audit(me.id, req.enabled ? '2fa_on' : '2fa_off', '');
-  return { user: publicUser({ ...me.p, two_factor: !!req.enabled }) };
+  return { user: await userWithPlan({ ...me.p, two_factor: !!req.enabled }) };
 }
 
 // ------------------------------------------------------------------ email verification
@@ -222,7 +224,8 @@ export async function sendVerifyCode(me: Me) {
   const code = sixDigits();
   await putCode(key, code, 30, me.id);
   if (!(await sendMail(me.p.email, 'קוד אימות · משמעת אישית', 'שלום ' + me.p.name + ',\n\nקוד האימות שלך: ' + code + '\n\nהקוד בתוקף ל-30 דקות.', true))) {
-    fail('לא הצלחנו לשלוח מייל כרגע. נסו שוב מאוחר יותר.');
+    await dropCode(key);
+    fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
   }
   return { ok: true };
 }
@@ -234,7 +237,7 @@ export async function verifyEmail(me: Me, req: Req) {
   if (!(await checkCode(rec!, String(req.code || ''), 6))) fail('הקוד לא נכון');
   must(await admin().from('profiles').update({ email_verified: true }).eq('id', me.id), 'profile');
   await audit(me.id, 'email_verified', '');
-  return { user: publicUser({ ...me.p, email_verified: true }) };
+  return { user: await userWithPlan({ ...me.p, email_verified: true }) };
 }
 
 // ------------------------------------------------------------------ profile
@@ -246,7 +249,7 @@ export async function updateProfile(me: Me, req: Req) {
   if (req.photo !== undefined) patch.photo_path = (await savePhoto(req.photo || null, me.id + '/profile-' + crypto.randomUUID().slice(0, 8) + '.jpg', me.p.photo_path)) || null;
   // The caller's own client: RLS + column grants allow exactly these columns on their own row.
   if (Object.keys(patch).length) must(await me.db.from('profiles').update(patch).eq('id', me.id), 'profile');
-  return { user: publicUser((await loadProfile(admin(), me.id))!) };
+  return { user: await userWithPlan((await loadProfile(admin(), me.id))!) };
 }
 
 /** Permanently delete the caller's account and all their data (password required). */
@@ -256,6 +259,7 @@ export async function deleteAccount(me: Me, req: Req) {
     const { count } = await admin().from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin');
     if ((count || 0) < 2) fail('אי אפשר למחוק את המנהל היחיד. קודם צריך למנות מנהל נוסף.');
   }
+  await cancelOnDelete(me.p); // a paying account stops renewing first (throws if Paddle can't confirm)
   // Photos: everything under the user's folder.
   const store = admin().storage.from('photos');
   const files = must(await store.list(me.id, { limit: 1000 }), 'photos') as { name: string }[];

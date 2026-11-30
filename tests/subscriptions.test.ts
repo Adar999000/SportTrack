@@ -78,6 +78,16 @@ describe('launch gift and trial', () => {
     expect(w.log().filter((r: any[]) => r[2] === 'launch_gift')).toHaveLength(1);
   });
 
+  it('an existing user who asks for a trial first gets the launch gift and keeps the trial', () => {
+    const w = world({ enabled: false });
+    const old = w.reg('old');
+    w.at(1); w.enable();
+    expect(w.be.post({ action: 'startTrial', token: old.token }).error).toMatch(/כבר יש לך Pro/);
+    expect(w.plan(old.token)).toMatchObject({ pro: true, source: 'launch', trialAvailable: false });
+    w.at(32);
+    expect(w.plan(old.token)).toMatchObject({ pro: false, trialAvailable: true });
+  });
+
   it('a trial is 14 days and only once', () => {
     const w = world();
     const u = w.reg('u');
@@ -213,5 +223,18 @@ describe('admin', () => {
     expect(w.be.post({ action: 'adminGrantPro', token: w.admin.token, userId: a.user.userId, days: 0 })).toMatchObject({ tier: 'free' });
     expect(w.plan(a.token).pro).toBe(false);
     expect(w.be.post({ action: 'adminSubscriptions', token: w.admin.token }).pro).toBe(3);
+  });
+});
+
+describe('public site config for the landing pricing section', () => {
+  it('says whether Pro is on and gives the prices, without signing in; founding is null when sold out', () => {
+    const off = world({ enabled: false });
+    expect(off.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: false, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 100, currency: 'ILS' } });
+    const w = world();
+    expect(w.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: true, prices: { founding: 9.9, foundingLeft: 100 } });
+    // 100 founding activations in the log: sold out
+    w.be.post({ action: 'startTrial', token: w.reg('x').token }); // creates the Subscriptions sheet
+    for (let i = 0; i < 100; i++) w.be.sheets.Subscriptions.data.push([new Date(T0).toISOString(), 'u' + i, 'activated', 'active', 'founding', '', 'paddle', '']);
+    expect(w.be.post({ action: 'siteConfig' }).config.prices).toEqual({ monthly: 19.9, yearly: 149, founding: null, foundingLeft: 0, currency: 'ILS' });
   });
 });

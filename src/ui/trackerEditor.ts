@@ -1,5 +1,7 @@
+import { canAddTracker } from '../plan';
+import { lockLine } from './upsell';
 import { t, tr } from '../i18n';
-import { CELL_TYPES, ICONS, TEMPLATES, deleteTracker, mainCfg, saveMainCfg, saveTracker, uid, type CellType, type TCol, type TRow, type Tracker } from '../trackers';
+import { CELL_TYPES, ICONS, TEMPLATES, deleteTracker, listTrackers, mainCfg, saveMainCfg, saveTracker, uid, type CellType, type TCol, type TRow, type Tracker } from '../trackers';
 import { confirmButton, h, openSheet, toast } from './dom';
 import { HASH, navigate } from './router';
 import { track } from '../analytics';
@@ -49,7 +51,10 @@ const clean = <T extends { label: string }>(list: T[]) => list.map((x) => ({ ...
 
 /** Create (from a template) or edit a tracker. */
 export function openTrackerEditor(existing?: Tracker): void {
-  if (!existing) return pickTemplate();
+  if (!existing) {
+    if (!canAddTracker(listTrackers().length)) { const close = openSheet(t('מעקב חדש'), lockLine('M3', () => close())); return; }
+    return pickTemplate();
+  }
   const tr0: Tracker = structuredClone(existing);
   const name = h('input', { class: 'input', id: 'trk-name', value: tr0.name, maxlength: 40 }) as HTMLInputElement;
   const corner = h('input', { class: 'input', id: 'trk-corner', value: tr0.corner ?? '', maxlength: 30, placeholder: t('משימה') }) as HTMLInputElement;

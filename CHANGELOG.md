@@ -1,5 +1,23 @@
 # Changelog
 
+## 6.22.0 (2026-11-30)
+- Content T44: terms (subscription, no-card trial, 14-day distance cancel, refunds, Paddle) and privacy. Landing FAQ: Pro items show only when siteConfig.proEnabled; the free answer shows otherwise. QA fixes (i18n), PM audit re-check, backend T62 chunk 1 (Supabase support messages).
+
+## 6.21.0 (2026-11-30)
+- Frontend T52 accurate data-location text + "איפה הנתונים שלי" card; T55 time-aware greeting and next-up (`src/today.ts`).
+
+## 6.20.0 (2026-11-30)
+- siteConfig returns proEnabled + prices (backend version kept; design's duplicate resolved), landing pricing reads them; Supabase mirror of T54/T60; frontend gift/launch source + https-only manage link. SERVER_VERSION 6.20.0.
+
+## 6.19.0 (2026-11-30)
+- Frontend T42: Pro client on user.plan (moments M1–M8 with caps, #pro page, trial, checkout, badges); hidden while PRO_ENABLED is off. Backend T54/T60: deleteAccount cancels Paddle first, cancelSubscription, exportData with plan history; mail quota in adminSettings with 80% warning, codes say try again in an hour. SERVER_VERSION 6.19.0.
+
+## 6.18.0 (2026-11-30)
+- Design T45: landing pricing section (renders only when siteConfig.proEnabled), Pro tokens/components (.pro-badge, .pro-btn, .pro-card, .pro-locked, .unlock-sheet), refreshed install screenshots and og.jpg. PM launch audit + T51–T60.
+
+## 6.17.1 (2026-11-30)
+- Backend T41 step 3: launch gift before first trial for existing users; Supabase billing mirror (plans, subscriptions table, RLS, parity tests, optional Paddle-Signature check). SERVER_VERSION 6.17.1.
+
 ## 6.17.0 (2026-11-30)
 - Backend T41: plans and entitlements, startTrial, checkoutUrl (Paddle), paddleWebhook verified by API fetch, adminGrantPro, Subscriptions sheet, MRR, tier limits; all inert until PRO_ENABLED='1'; 12 tests with a mocked Paddle API. QA: survey card + offline queue e2e. SERVER_VERSION 6.17.0.
 

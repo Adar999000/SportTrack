@@ -244,6 +244,65 @@ Priority: P1 now, P2 next, P3 later. Status is mirrored on the office dashboard.
 - A pricing section for the landing, an announcement for founding subscribers, and an official team post text; every claim matches the matrix exactly.
 - Messages for existing users about the 30-day gift and what stays free.
 
+## Launch readiness (`team/specs/launch-audit.md`)
+
+| id | P | Task | Owner | Status |
+|---|---|---|---|---|
+| T51 | P1 | "Stranger can pay" e2e gate in the sandbox: sign-up → Pro page → trial → feature unlocked → cancel; must pass before Pro goes live | qa | todo |
+| T52 | P1 | Accurate data-location text for signed-in users and a small "איפה הנתונים שלי" card in Settings (export, delete, sync) | frontend | todo |
+| T53 | P1 | Privacy and data-safety wording for paying users (landing FAQ, sign-up hint, Settings card), honest about Google Sheets until Supabase | content | todo |
+| T54 | P1 | Account deletion, export and subscription cancel verified end to end (deleting a paying account stops renewal) | backend | todo |
+| T55 | P1 | Today: evening-aware "next up" and greeting (no breakfast prompt at 22:00) | frontend | todo |
+| T56 | P1 | Landing: fix "אין מנוי ואין תשלום" FAQ and "✓ חינם" hero claims, remove chip/FAB overlap at 390 px, add Pro/pricing section behind the Pro flag | frontend | todo |
+| T57 | P2 | "אני" tab grouped into 4 sections with a "התוכנית שלי / משמעת פרו" row first | frontend | todo |
+| T58 | P2 | Store/rewards first-run: hide admin-jargon bonus text for users with no history, collapse category tabs, add "Pro unlocks all" hook | frontend | todo |
+| T59 | P2 | Day-3/7/14 timeline fixtures (mock clock) for survey, quest expiry and grant reminders, plus a 390×844 screenshot pack of the whole new-user journey | qa | todo |
+| T60 | P2 | E-mail code capacity: monitor the daily quota in the admin screen, warn at 80%, "try again later" path for codes, reserve for critical mails | backend | todo |
+
+**T51** (qa)
+- One spec runs the full path against the mock: new account, open the Pro page from the "אני" tab, start the 14-day trial (no card), see a Pro-only feature unlock, cancel in two taps, see Pro end at period end.
+- A free account cannot use a Pro feature by calling the API directly (AI over limit, 3rd tracker).
+- Runs in `npm run e2e` under 60 s; fails with the name of the step that broke; skipped with a visible message while `PRO_ENABLED` is off.
+
+**T52** (frontend)
+- No signed-in user sees "נשמרים רק במכשיר הזה"; the text says what is synced and what stays on the device, in Hebrew and English.
+- Settings has a short card: where data lives, export, delete account, with working buttons.
+- `npx tsc --noEmit && npx vitest run && node scripts/i18n-keys.mjs --missing` pass.
+
+**T53** (content)
+- Three short texts (FAQ answer, sign-up one-liner, Settings card), Hebrew and English with feminine forms, true to the current architecture and easy to update when Supabase goes live.
+- Marks every claim that depends on a technical fact for the chief to verify; no promises about encryption or location beyond what exists.
+
+**T54** (backend)
+- `deleteAccount` removes or anonymizes the user's rows, posts and photos and cancels any active subscription; export returns the plan history; both are covered by tests in `tests/gas/mock.mjs`.
+- Deleting twice or while a payment webhook arrives is safe (idempotent, no error loops).
+
+**T55** (frontend)
+- From 21:00, if breakfast and lunch are empty, "next up" suggests "סגור את היום" (mark what happened) instead of breakfast; the greeting matches the time of day and does not contradict the suggestion.
+- Unit tests for 07:00, 13:00, 19:00 and 22:00 with empty and partly filled days.
+
+**T56** (frontend; copy from growth/content)
+- The FAQ answer and hero checks are true once Pro exists ("חינם להתחלה", free plan and Pro described); gated by the same flag as Pro.
+- No floating element overlaps the demo tiles at 390×844; screenshot attached to the handoff.
+- A pricing section (matrix, ₪19.90 / ₪149, 14-day trial, founding offer) appears only when the Pro flag is on; accessible and mobile-friendly.
+
+**T57** (frontend)
+- The "אני" list has four labelled groups (community and store, my progress tools, help, settings); "התוכנית שלי" row is first once Pro exists.
+- Bug/idea and "about" move under Help; every item still reachable in at most 2 taps; keyboard and screen-reader order matches the visual order.
+
+**T58** (frontend)
+- A user with no history does not see the "בונוס פתיחה מוגבל… מנהל האפליקציה" paragraph; category tabs are 4 or fewer with "more".
+- When Pro is on, locked mascots/auras show a Pro badge that opens the Pro page (no popup); no fake scarcity text.
+
+**T59** (qa)
+- Fixtures advance the mock clock to day 3, 7, 12, 14 and 29 and assert which survey, quest state and reminder appears; a snooze test included.
+- A script saves 390×844 screenshots of landing, sign-up, onboarding, Today, feed, store, "אני" and Settings for review; run on demand, not in CI.
+
+**T60** (backend)
+- The admin screen shows mail quota left and skipped mails, with a visible warning at 80% used.
+- When the quota is exhausted, sign-in and reset codes get a clear "נסו שוב בעוד שעה" message instead of a silent failure; critical codes keep their reserve.
+- Test with a mocked quota.
+
 ## Owns (areas)
 - frontend: `src/ui/*` (except admin/legal), `src/styles.css`
 - backend: `apps-script/*`, `backend/*`, `src/api.ts`, `src/sync.ts`, `scripts/load-test.mjs`
