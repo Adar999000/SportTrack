@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.23.0 (2026-11-30)
+- Frontend: 2-tap Pro cancel with cancelAt state. QA T43 bug bash fixes (a11y, i18n) and landing Lighthouse 97/100/100. Backend T62 chunks 2–3: Supabase duels, events, Strava (all user-facing actions ported).
+
 ## 6.22.0 (2026-11-30)
 - Content T44: terms (subscription, no-card trial, 14-day distance cancel, refunds, Paddle) and privacy. Landing FAQ: Pro items show only when siteConfig.proEnabled; the free answer shows otherwise. QA fixes (i18n), PM audit re-check, backend T62 chunk 1 (Supabase support messages).
 
