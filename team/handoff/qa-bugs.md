@@ -21,4 +21,4 @@ No horizontal overflow, no page errors and no unnamed controls on any screen/vie
 
 ## Still to do
 - Lighthouse for the signed-in app shell (Today/feed/settings): the automated run through a logged-in Chrome hung in this sandbox; needs another approach (Lighthouse user-flow API).
-- T43.4: trial / upgrade prompt / limits e2e once frontend T42 and backend T41 land.
+- (done) Pro e2e: `tests/e2e/pro.e2e.mjs`, 7 tests with `PRO_ENABLED=1` (run.mjs starts the mock with `MOCK_PRO=1` for this file): free plan limits, API refuses the 3rd tracker (`PRO:`), upgrade line in the UI, AI-limit message with upgrade link, #pro page, trial start, limits lifted, trial can't restart. Paddle checkout/cancel not covered (no sandbox keys).
