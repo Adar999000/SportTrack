@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.19.0 (2026-11-30)
+- Frontend T42: Pro client on user.plan (moments M1–M8 with caps, #pro page, trial, checkout, badges); hidden while PRO_ENABLED is off. Backend T54/T60: deleteAccount cancels Paddle first, cancelSubscription, exportData with plan history; mail quota in adminSettings with 80% warning, codes say try again in an hour. SERVER_VERSION 6.19.0.
+
 ## 6.18.0 (2026-11-30)
 - Design T45: landing pricing section (renders only when siteConfig.proEnabled), Pro tokens/components (.pro-badge, .pro-btn, .pro-card, .pro-locked, .unlock-sheet), refreshed install screenshots and og.jpg. PM launch audit + T51–T60.
 
