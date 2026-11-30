@@ -9,13 +9,16 @@
  *
  * Deploy: supabase functions deploy api --no-verify-jwt   (sign-in actions run without a user token)
  */
+import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
-import { admin, authenticate, bump, fail, getSetting, type Me, must, publicUser, type Req, UserError } from '../_shared/ctx.ts';
+import * as billing from '../_shared/billing.ts';
+import * as chatBot from '../_shared/chat.ts';
+import { admin, authenticate, bump, fail, getSetting, type Me, must, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { todayStr } from '../_shared/logic.ts';
+import { todayStr, weeklyPlanPrompt } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -57,12 +60,18 @@ const PUBLIC: Record<string, Public> = {
     try { who = jwt ? await authenticate(jwt) : null; } catch { /* signed out */ }
     return clientError(r, who);
   },
-  // TODO: publicChat (OpenAI FAQ bot for visitors).
+  publicChat: (r) => chatBot.publicChat(r),
 };
 
 /** Actions for signed-in users (admin checks inside). */
 const PRIVATE: Record<string, Private> = {
-  me: (me) => Promise.resolve({ user: publicUser(me.p) }),
+  me: async (me) => ({ user: await billing.userWithPlan(me.p) }),
+  plan: (me) => billing.planAction(me),
+  startTrial: (me) => billing.startTrial(me),
+  checkoutUrl: billing.checkoutUrl,
+  weeklyPlan: async (me, r) => { await billing.requirePro(me); return chatBot.chat(me, { messages: [{ role: 'user', content: weeklyPlanPrompt(r.goal) }] }); },
+  adminGrantPro: billing.adminGrantPro,
+  adminSubscriptions: (me) => billing.adminSubscriptions(me),
   updateProfile: auth.updateProfile,
   changePassword: auth.changePassword,
   logoutAll: (me) => auth.logoutAll(me),
@@ -105,6 +114,8 @@ const PRIVATE: Record<string, Private> = {
 
   adminFunnel: metrics.adminFunnel,
   setTestAccount: metrics.setTestAccount,
+  listUsers: (me) => adminScreens.listUsers(me),
+  chat: chatBot.chat,
   surveyStatus: (me) => metrics.surveyStatus(me),
   submitSurvey: metrics.submitSurvey,
   dismissSurvey: metrics.dismissSurvey,
@@ -122,12 +133,10 @@ export const NOT_PORTED = [
   'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
   // TODO support messages: contactAdmin, myMessages, unreadCount, adminInbox, adminThread, adminReply
   'contactAdmin', 'myMessages', 'unreadCount', 'adminInbox', 'adminThread', 'adminReply',
-  // TODO moderation & admin: modQueue, modAction, listUsers, userSummary, createInvite, listInvites, setRole, approveHistory,
+  // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
   //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
-  'modQueue', 'modAction', 'listUsers', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
+  'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
   'auditLog', 'adminSettings', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
-  // TODO AI assistant (OpenAI, monthly budget): chat
-  'chat',
   // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
   // TODO Strava OAuth (callback becomes its own function `strava-callback`)
   'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',
@@ -178,7 +187,13 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return new Response(JSON.stringify({ ok: true, app: 'mishmaat-ishit' }), { headers });
   let out: unknown;
   try {
-    const body = (await request.json().catch(() => ({}))) as Req;
+    const raw = await request.text();
+    let body: Req = {};
+    try { body = JSON.parse(raw || '{}'); } catch { /* not JSON */ }
+    // Paddle posts its own event body (event_type + data, no action); only the id is used, the state is fetched from Paddle.
+    if (body.action === 'paddleWebhook' || (!body.action && body.event_type && body.data)) {
+      return new Response(JSON.stringify(await billing.paddleWebhook(body, raw, request.headers.get('paddle-signature'))), { headers });
+    }
     const jwt = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     // The anon key is also sent as a bearer token when signed out; it is not a user.
     const userJwt = jwt && jwt !== Deno.env.get('SUPABASE_ANON_KEY') ? jwt : '';

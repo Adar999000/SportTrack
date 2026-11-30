@@ -6,7 +6,10 @@ import { createBackend } from '../tests/gas/mock.mjs';
 
 // Simulated OpenAI: "תסמן" asks for an action; "פנייה" contacts the admin; anything else gets a canned reply.
 const today = () => new Date().toISOString().slice(0, 10);
+// test helper: GET /__advance?days=N moves the backend's clock forward (surveys, funnels and other day-based rules)
+let skewDays = 0;
 const be = createBackend({
+  now: () => Date.now() + skewDays * 864e5,
   openaiReply: (p) => {
     const last = [...p.messages].reverse().find((m) => m.role === 'user')?.content ?? '';
     if (p.tools && /תסמן|mark/i.test(last)) {
@@ -25,6 +28,7 @@ createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   // test helper: emails the backend would have sent (password reset codes)
   if (req.method === 'GET' && req.url === '/__mails') return res.end(JSON.stringify(be.mails));
+  if (req.method === 'GET' && req.url?.startsWith('/__advance')) { skewDays += Number(new URL(req.url, 'http://x').searchParams.get('days')) || 0; return res.end(JSON.stringify({ skewDays })); }
   if (req.method !== 'POST') return res.end(JSON.stringify({ ok: true }));
   let body = '';
   req.on('data', (c) => (body += c));

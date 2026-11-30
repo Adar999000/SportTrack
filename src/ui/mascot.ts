@@ -9,7 +9,7 @@ export type Outfit = Partial<Record<Slot, string>>;
 
 /** Characters for the assistant (3D art: Microsoft Fluent Emoji, MIT). `free` ones need no purchase. */
 export const MASCOTS: { id: string; name: string; free?: boolean }[] = [
-  { id: 'lion', name: 'אריה', free: true },
+  { id: 'lion', name: 'אריה (עם הבעות פנים)', free: true },
   { id: 'smiley', name: 'סמיילי (עם הבעות פנים)', free: true },
   { id: 'robot', name: 'רובוט', free: true },
   { id: 'dog', name: 'כלב', free: true },

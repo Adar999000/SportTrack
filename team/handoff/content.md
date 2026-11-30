@@ -70,3 +70,10 @@
 - `{price}` is a placeholder. The CEO must set the amount; frontend/backend fill it from config.
 - "יכולות Pro נוספות" has no feature list. The CEO/pm must define what Pro includes.
 - Payment-failed email: the retry and grace-period behavior ("עדכנו את אמצעי התשלום") depends on the Paddle setup; backend to confirm.
+
+## T44 follow-up (trial decision, 6.17.1 merge)
+- Merged release 6.17.1. One conflict in `src/i18n-en.ts` resolved by keeping both sides.
+- Decision applied (from the chief): the 14-day trial needs no card, and nothing auto-charges after it. At the end the account returns to Free unless the user chose a paid plan.
+- Updated: Terms "מנוי Pro" section, `team/specs/pro-copy.md` (trial-started, 3-days-left and ended emails, pricing and upgrade copy, FAQ), and the landing/in-app FAQ price answers. The EN values match.
+- The payment-failed email still applies only to paid plans.
+- Lawyer items from the earlier note still stand (fee cap, distance-sale rules, refund wording).

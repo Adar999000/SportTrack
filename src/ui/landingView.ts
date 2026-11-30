@@ -1,6 +1,6 @@
 import { cycleMark } from '../model';
 import type { Mark } from '../types';
-import { h } from './dom';
+import { countUp, h } from './dom';
 import { aiBadge, icon, logo } from './icons';
 import { lang, setLang, t, tr } from '../i18n';
 import { APP_VERSION } from '../version';
@@ -123,6 +123,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   const sticky = h('div', { class: 'sticky-cta', hidden: true }, signup(t('להרשמה בחינם'), 'sticky-btn'));
   const page = h('div', { class: 'landing' },
     h('div', { class: 'hero-band' },
+      h('div', { class: 'hb-aurora', 'aria-hidden': 'true' }, h('i', { class: 'hb-a' }), h('i', { class: 'hb-b' }), h('i', { class: 'hb-c' })),
       landingHeader(go),
       h('section', { class: 'hero' },
         h('div', { class: 'hero-copy' },
@@ -139,7 +140,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
         h('div', { class: 'hero-visual' },
           h('p', { class: 'mock-label' }, t('דוגמה: כך נראה מסך היום')),
           h('div', { class: 'phone' },
-            h('div', { class: 'phone-top' }, h('span', { class: 'phone-brand' }, logo(20), t('משמעת אישית')), h('span', { class: 'coin-pill' }, h('span', { class: 'coin' }), '520 · ', t('רמה'), ' 3')),
+            h('div', { class: 'phone-top' }, h('span', { class: 'phone-brand' }, logo(20), t('משמעת אישית')), h('span', { class: 'coin-pill' }, h('span', { class: 'coin' }), h('span', { class: 'coin-num' }, '520'), ' · ', t('רמה'), ' 3')),
             todayMock(demoLive), demoLive,
             h('div', { class: 'mock-story' }, h('span', { class: 'mock-story-ring' }, '🏃'), h('span', null, t('סטורי לדוגמה: 8.1 ק"מ')), h('span', { class: 'mock-five' }, '🙌')),
           ),
@@ -188,7 +189,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
         h('p', null, t('יום מלא 5 מטבעות, אימון 10, אתגר יומי 15, רצף של שבוע 20. בחנות קונים סקינים לאפליקציה, דמויות לעוזר, מסגרות פרופיל, אפקטים וצבעים, ויש פריטים שנפתחים רק מרמות גבוהות.')),
       ),
       h('ol', { class: 'level-ladder', 'aria-label': t('רמות') },
-        ...([[1, 'מתחיל'], [3, 'ממושמע'], [5, 'אלוף השכונה'], [10, 'יהלום'], [11, 'אגדה'], [15, 'משמעת אישית']] as const).map(([n, name]) => h('li', null, h('b', null, String(n)), t(name)))),
+        ...([[1, 'מתחיל'], [3, 'ממושמע'], [5, 'אלוף השכונה'], [10, 'יהלום'], [11, 'אגדה'], [15, 'משמעת אישית']] as const).map(([n, name]) => h('li', null, h('b', { 'data-count': String(n) }, String(n)), t(name)))),
     ),
 
     h('section', { class: 'shots', id: 'peek', 'aria-labelledby': 'shots-title' },
@@ -232,7 +233,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
 
     h('section', { class: 'faq', id: 'faq' },
       h('h2', null, t('שאלות נפוצות')),
-      faq(t('כמה זה עולה?'), t('הליבה חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים. Pro הוא מנוי בתשלום אחרי 14 ימי ניסיון חינם. המחיר מופיע במסך המנוי.')),
+      faq(t('כמה זה עולה?'), t('הליבה חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים. Pro הוא מסלול בתשלום שבוחרים בו, ויש ניסיון חינם של 14 ימים בלי כרטיס אשראי. המחיר מופיע במסך המנוי.')),
       faq(t('מה חינם?'), t('כל הליבה חינמית, ולשימוש הבסיסי לא צריך מנוי.')),
       faq(t('איך מבטלים מנוי?'), t('בכל עת, מתוך הגדרות ← מנוי. הביטול נכנס לתוקף בסוף תקופת החיוב, ובתוך 14 ימים מהעסקה אפשר לבטל לפי החוק.')),
       faq(t('מי גובה את התשלום?'), t('Paddle. היא מטפלת בתשלום ובחשבוניות, ואנחנו לא רואים את פרטי הכרטיס.')),
@@ -263,9 +264,63 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     sticky,
   );
   root.replaceChildren(page);
+  landingMotion(page);
   // Mobile: a sign-up bar appears once the hero buttons scroll away.
   const heroCta = page.querySelector('.hero-cta');
   if (heroCta && 'IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => (sticky.hidden = e.isIntersecting || !document.body.contains(page))).observe(heroCta);
+  }
+}
+
+/**
+ * Landing motion: scroll-reveal with stagger, count-up numbers, hero aurora and gentle phone parallax.
+ * Everything is skipped under prefers-reduced-motion / .a11y-motion (no class is added, so the page is static).
+ * Only opacity and transforms animate (no layout shift), and the hero is never hidden.
+ */
+function landingMotion(page: HTMLElement): void {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion');
+  if (reduce || !('IntersectionObserver' in window)) return;
+  page.classList.add('landing-motion');
+
+  // Scroll-reveal: groups of siblings get a stagger index.
+  const groups: [string, string][] = [
+    ['.origin', ':scope'], ['.steps', 'h2, .step-list li'], ['.features', 'h2, :scope > .feature-grid > .feature, .more-features'], ['.levels-band', ':scope > div, .level-ladder li'],
+    ['.shots', 'h2, .demo-wrap, .shots-row'], ['.install-guide', 'h2, .install-col'], ['.trust', 'h2, .trust-item'], ['.quote', ':scope'], ['.faq', 'h2, .faq-item'], ['.final-cta', ':scope > *'],
+  ];
+  const targets: HTMLElement[] = [];
+  for (const [sec, sel] of groups) {
+    const root = page.querySelector<HTMLElement>(sec);
+    if (!root) continue;
+    const list = sel === ':scope' ? [root] : [...root.querySelectorAll<HTMLElement>(sel)];
+    list.forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--rv-i', String(Math.min(i, 6))); targets.push(el); });
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const el = e.target as HTMLElement;
+      io.unobserve(el);
+      el.classList.add('rv-in');
+      // After the entrance, drop the classes so hover transforms work normally.
+      el.addEventListener('animationend', () => el.classList.remove('rv', 'rv-in'), { once: true });
+      if (el.matches('.level-ladder li')) { const b = el.querySelector<HTMLElement>('b[data-count]'); if (b) countUp(b, Number(b.dataset.count), 900); }
+    }
+  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+  targets.forEach((el) => io.observe(el));
+
+  // Hero: count the coin pill up once, pause the aurora when the hero is off screen, parallax the phone.
+  const coin = page.querySelector<HTMLElement>('.coin-num');
+  if (coin) countUp(coin, Number(coin.textContent) || 0, 1100);
+  const band = page.querySelector<HTMLElement>('.hero-band');
+  const visual = page.querySelector<HTMLElement>('.hero-visual');
+  let heroVisible = true;
+  if (band) new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; band.classList.toggle('hb-paused', !e.isIntersecting); }).observe(band);
+  if (visual) {
+    let ticking = false;
+    const update = () => { ticking = false; if (!heroVisible || !visual.isConnected) return; visual.style.setProperty('--py', Math.min(40, Math.max(0, window.scrollY * 0.08)).toFixed(1) + 'px'); };
+    const onScroll = () => {
+      if (!visual.isConnected) { removeEventListener('scroll', onScroll); return; }
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    };
+    addEventListener('scroll', onScroll, { passive: true });
   }
 }
