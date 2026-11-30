@@ -111,7 +111,7 @@ test('after the 48-hour grace the usual verification rule applies again', async 
   assert.notEqual(sv.launchMode, true, 'the verification mail is sent again for older accounts');
 });
 
-test('UI: a launch-mode account sees the composer, not the verify card (needs the frontend part of T67)', async (t) => {
+test('UI: in launch mode the verify card hands over to the composer (no code, no mail), and stays away after a reload', async () => {
   await helper('/__advance?days=-3'); // back inside the grace window for a fresh account
   const u = await reg('uinew');
   await api('updateProfile', { profile: { completed: true } }, u.token);
@@ -122,9 +122,22 @@ test('UI: a launch-mode account sees the composer, not the verify card (needs th
     await p.goto(`${BASE}/#login`);
     await p.fill('#auth-email', u.email); await p.fill('#auth-pass', PASS); await p.click('button[type=submit]');
     await p.locator('.today-btn').first().waitFor();
+    for (let pass = 0; pass < 2; pass++) {
+      await p.waitForTimeout(900);
+      for (let i = 0; i < 8; i++) { const b = p.locator('.welcome .link-btn, .tour-tip .link-btn').first(); if (!(await b.count())) break; await b.click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(150); }
+    }
     await p.goto(`${BASE}/#feed`);
-    await p.waitForTimeout(1500);
-    if (await p.locator('.verify-card').count()) return t.skip('frontend still shows the verify card in launch mode (T67 client part not shipped yet)');
-    assert.ok(await p.locator('textarea').count(), 'composer visible');
+    const m0 = (await mails()).length;
+    await p.locator('.verify-card button').first().click(); // "send me a code"
+    await p.locator('textarea').waitFor(); // answered launchMode: the composer replaces the card
+    assert.equal(await p.locator('.verify-card').count(), 0);
+    assert.equal((await mails()).length, m0, 'no verification mail');
+    await p.fill('textarea', 'פוסט ראשון בימי ההשקה');
+    await p.locator('button[type=submit].btn-primary').first().click();
+    let ok = false;
+    for (let i = 0; i < 10 && !ok; i++) { await p.waitForTimeout(400); ok = JSON.stringify(await api('feed', {}, u.token)).includes('פוסט ראשון בימי ההשקה'); }
+    assert.ok(ok, 'the post went through without verification');
+    await p.reload(); await p.locator('textarea').waitFor();
+    assert.equal(await p.locator('.verify-card').count(), 0, 'the card does not come back after a reload');
   } finally { await browser.close(); }
 });
