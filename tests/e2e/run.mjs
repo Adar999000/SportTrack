@@ -25,9 +25,10 @@ for (let i = 0; i < 60; i++) { if (await fetch(`http://localhost:${WEB_PORT}/`).
 // Each spec file gets a fresh in-memory backend, so nothing leaks between them (and "first user" is really first).
 // `--trace off` is accepted for parity with Playwright runners; this suite never records traces.
 let failed = 0;
-for (const file of ['newuser.e2e.mjs', 'survey.e2e.mjs', 'pro.e2e.mjs', 'app.e2e.mjs'].filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
+const SCREENS = process.argv.includes('--screens'); // `npm run screens`: the screenshot pack instead of the tests
+for (const file of (SCREENS ? ['screens.mjs'] : ['newuser.e2e.mjs', 'survey.e2e.mjs', 'pro.e2e.mjs', 'timeline.e2e.mjs', 'app.e2e.mjs']).filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
   await start(file === 'pro.e2e.mjs' ? { MOCK_PRO: '1' } : {}); // the Pro spec runs with subscriptions switched on
-  const res = sh('node', ['--test', '--test-concurrency=1', `tests/e2e/${file}`], {
+  const res = sh('node', SCREENS ? [`tests/e2e/${file}`] : ['--test', '--test-concurrency=1', `tests/e2e/${file}`], {
     E2E_BASE: `http://localhost:${WEB_PORT}`, E2E_API: `http://localhost:${API_PORT}`,
     NODE_PATH: [process.env.NODE_PATH, '/opt/node-tools/node_modules'].filter(Boolean).join(':'),
   });
