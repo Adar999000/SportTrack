@@ -11,7 +11,7 @@
  *   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET (not ported yet)
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { decodePhoto, legacyHash, mailStatusFor, parseJSON, safeEqual, todayStr } from './logic.ts';
+import { decodePhoto, inLaunchGrace, LAUNCH_GRACE_HOURS, legacyHash, mailStatusFor, parseJSON, safeEqual, todayStr } from './logic.ts';
 
 export const env = (k: string) => Deno.env.get(k) ?? '';
 
@@ -117,8 +117,14 @@ export async function rewardsStart(): Promise<string> {
 export async function verifyRequired() { return (await getSetting<string>('VERIFY_POSTING', '1')) !== '0'; }
 
 /** Community actions need a verified email; admins are exempt (requireVerified). */
+export const launchModeOn = async () => (await getSetting<string>('LAUNCH_MODE', env('LAUNCH_MODE') || '0')) === '1';
+export async function launchStatus() {
+  return { on: await launchModeOn(), since: (await getSetting<string>('LAUNCH_SINCE', '')) || null, graceHours: LAUNCH_GRACE_HOURS };
+}
+
 export async function requireVerified(me: Me) {
   if (me.p.role === 'admin' || me.p.email_verified || !(await verifyRequired())) return;
+  if (inLaunchGrace(await launchModeOn(), me.p.created_at)) return; // launch mode: new sign-ups post without verifying for 48 h
   fail('VERIFY: כדי לפרסם בקהילה צריך לאמת את כתובת המייל. שלחנו קוד במסך "אני".');
 }
 

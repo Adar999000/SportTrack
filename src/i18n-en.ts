@@ -2486,4 +2486,5 @@ export const EN: Record<string, string> = {
   "צפו במסך Pro": "Viewed the Pro page",
   "רגע": "Moment",
   "תזכורות ניסיון ומתנה": "Trial and gift reminders",
+  "מוכנות להשקה: מכסת העוזר לפי התקציב, מצב השקה בלי אימות מייל ל-48 שעות": "Launch readiness: assistant cap follows the budget, launch mode without e-mail verification for 48 hours",
 };

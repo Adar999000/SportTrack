@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.28.0 (2026-11-30)
+- Backend T67: budget-driven shared chat cap (floor 1000, Pro bypass), track/landing skip when the lock is busy, LAUNCH_MODE (48h verify-free posting for new accounts, shown in admin). QA T65: load test + quota risk table in docs/SCALING.md. SERVER_VERSION 6.28.0.
+
 ## 6.27.0 (2026-11-30)
 - Frontend T64: weekly AI plan card, monthly report screen (#report, shareable), 12-week SVG trends; locked previews for free users only when Pro is on. QA: stats header buttons at 390px.
 

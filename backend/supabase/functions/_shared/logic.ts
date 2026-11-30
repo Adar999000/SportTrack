@@ -786,7 +786,6 @@ export const CHAT_MAX_REPLY_TOKENS = 500;
 export const CHAT_HISTORY = 12;          // messages kept, each up to 1200 chars
 export const PUBLIC_CHAT_HISTORY = 6;    // visitor messages kept, each up to 500 chars
 export const CHAT_DAILY_LIMIT = 20;
-export const CHAT_GLOBAL_DAILY_LIMIT = 150;
 export const DEFAULT_AI_BUDGET = 5;      // USD per month
 
 const APP_GUIDE = [
@@ -1344,7 +1343,7 @@ export function siteConfigPatch(cur: Record<string, string>, req: Record<string,
     if (!(b >= 0 && b <= 1000)) throw new Error('תקציב לא תקין');
     aiBudget = b;
   }
-  return { config: c, aiBudget, verifyPosting: typeof req.verifyPosting === 'boolean' ? req.verifyPosting : undefined };
+  return { config: c, aiBudget, verifyPosting: typeof req.verifyPosting === 'boolean' ? req.verifyPosting : undefined, launchMode: typeof req.launchMode === 'boolean' ? req.launchMode : undefined };
 }
 
 // ------------------------------------------------------------------ team posts (welcome, image series, content calendar) — copied from server.js
@@ -1589,3 +1588,17 @@ export function proKpisFor(analytics: AnalyticsRow[], log: SubLogRow[], cohort: 
     prompts: { shown: shownAll, dismissed: dismissAll, dismissRate: pct(dismissAll, shownAll), byMoment: moments, trialsWithoutPrompt: attributedNone },
   };
 }
+
+// ------------------------------------------------------------------ launch capacity (T67) — mirrors server.js
+
+export const CHAT_GLOBAL_FLOOR = 1000;
+export const LAUNCH_GRACE_HOURS = 48;
+/** Shared daily cap for free users: the override if set, else what the monthly budget pays for over 30 days (≥ 1000). */
+export function chatGlobalLimitFor(override: number, budget: number, model: string, priceIn?: number, priceOut?: number): number {
+  if (override > 0) return override;
+  const perMsg = chatCost(model, { prompt_tokens: 2000, completion_tokens: 300 }, priceIn, priceOut);
+  return Math.max(CHAT_GLOBAL_FLOOR, Math.floor(budget / perMsg / 30));
+}
+/** Launch mode: accounts younger than 48 hours may post without a verified e-mail. */
+export const inLaunchGrace = (launchOn: boolean, createdAt: string, now = Date.now()) =>
+  launchOn && now - (Date.parse(String(createdAt)) || 0) < LAUNCH_GRACE_HOURS * 36e5;

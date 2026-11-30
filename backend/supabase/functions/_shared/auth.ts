@@ -13,10 +13,11 @@ import {
   type Profile, putCode, type Req, savePhoto, sendMail, twoFactorOn,
 } from './ctx.ts';
 import {
-  checkLegacyPassword, cleanProfile, LOCK_MINUTES, LOGIN_MAX_FAILS, maskEmail, normEmail, parseJSON, passwordProblem, RESET_MAX_TRIES,
+  checkLegacyPassword, cleanProfile, inLaunchGrace, LOCK_MINUTES, LOGIN_MAX_FAILS, maskEmail, normEmail, parseJSON, passwordProblem, RESET_MAX_TRIES,
   RESET_MINUTES, sixDigits, validEmail,
 } from './logic.ts';
 import { cancelOnDelete, userWithPlan } from './billing.ts';
+import { launchModeOn } from './ctx.ts';
 
 interface Session { access_token: string; refresh_token: string }
 
@@ -217,6 +218,7 @@ export async function setTwoFactor(me: Me, req: Req) {
 
 export async function sendVerifyCode(me: Me) {
   if (me.p.email_verified) return { ok: true, verified: true };
+  if (inLaunchGrace(await launchModeOn(), me.p.created_at)) return { ok: true, launchMode: true }; // no mail during launch grace
   const key = 'verify:' + me.id;
   const prev = await getCode(key);
   if (prev && Date.now() - Date.parse(prev.sent_at) < 60_000) return { ok: true };

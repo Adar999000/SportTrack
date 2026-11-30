@@ -125,6 +125,10 @@ export async function setSiteConfig(me: Me, req: Req, settingsView: (me: Me) => 
   await setSetting('SITE_CONFIG', p.config);
   if (p.verifyPosting !== undefined) await setSetting('VERIFY_POSTING', p.verifyPosting ? '1' : '0');
   if (p.aiBudget !== undefined) await setSetting('MONTHLY_AI_BUDGET', p.aiBudget);
+  if (p.launchMode !== undefined) {
+    await setSetting('LAUNCH_MODE', p.launchMode ? '1' : '0');
+    if (p.launchMode) await setSetting('LAUNCH_SINCE', new Date().toISOString());
+  }
   await audit(me.id, 'site_config', '');
   return settingsView(me);
 }
