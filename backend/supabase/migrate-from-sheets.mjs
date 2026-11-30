@@ -130,7 +130,7 @@ for (const u of users) {
     `two_factor=${typeof x.twoFactor === 'boolean' ? x.twoFactor : 'null'}, history_approved=${x.historyApproved === true}, frame=${str(x.frame || '')}, ` +
     `chat_credits=${Number(x.chatCredits) || 0}, consent_at=${x.consentAt ? ts(x.consentAt) : 'null'}, consent=${lit(x.consent)}, ` +
     `test_account=${x.testAccount === true}, survey=${jlit(x.survey && typeof x.survey === 'object' ? x.survey : {})}, ` +
-    `plan=${jlit(x.plan && typeof x.plan === 'object' ? x.plan : {})} where id=${uid(u.id)};`);
+    `plan=${jlit(x.plan && typeof x.plan === 'object' ? x.plan : {})}, weekly_plan=${jlit(x.weeklyPlan && typeof x.weeklyPlan === 'object' ? x.weeklyPlan : null)} where id=${uid(u.id)};`);
   if (u.hash) add(`insert into public.legacy_passwords (user_id, hash, salt) values (${uid(u.id)}, ${lit(u.hash)}, ${lit(u.salt)}) on conflict do nothing;`);
   for (const b of x.blocks || []) if (idMap[b]) add(`insert into public.blocks (blocker_id, blocked_id) values (${uid(u.id)}, ${uid(b)}) on conflict do nothing;`);
   if (x.strava && x.strava.refresh) {

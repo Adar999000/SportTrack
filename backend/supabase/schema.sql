@@ -55,6 +55,7 @@ create index if not exists profiles_role_idx on public.profiles (role) where rol
 -- Added after T3 (server 6.10.0). ALTER ... IF NOT EXISTS keeps the file re-runnable on an existing project.
 alter table public.profiles add column if not exists test_account boolean not null default false; -- left out of the funnel (setTestAccount)
 alter table public.profiles add column if not exists survey jsonb not null default '{}'::jsonb;    -- beta survey state: { d3: {state, snoozes, until, at}, d7: ... }
+alter table public.profiles add column if not exists weekly_plan jsonb;                            -- T63: { week, plan, at, regenerations } (cached AI plan)
 alter table public.profiles add column if not exists plan jsonb not null default '{}'::jsonb;      -- subscription (T41): { tier, until, source, trialUsed, subscriptionId, status, priceId, ... }
 
 -- Old Sheet password hashes, checked once on sign-in and then deleted (see functions/_shared/auth.ts).

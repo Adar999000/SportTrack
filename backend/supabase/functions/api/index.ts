@@ -19,10 +19,11 @@ import * as strava from '../_shared/strava.ts';
 import { admin, authenticate, bump, fail, getSetting, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
+import * as pro from '../_shared/pro.ts';
 import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { todayStr, weeklyPlanPrompt } from '../_shared/logic.ts';
+import { todayStr } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -74,7 +75,9 @@ const PRIVATE: Record<string, Private> = {
   plan: (me) => billing.planAction(me),
   startTrial: (me) => billing.startTrial(me),
   checkoutUrl: billing.checkoutUrl,
-  weeklyPlan: async (me, r) => { await billing.requirePro(me); return chatBot.chat(me, { messages: [{ role: 'user', content: weeklyPlanPrompt(r.goal) }] }); },
+  weeklyPlan: pro.weeklyPlan,
+  monthlyReport: pro.monthlyReport,
+  advancedStats: (me) => pro.advancedStats(me),
   adminGrantPro: billing.adminGrantPro,
   adminSubscriptions: (me) => billing.adminSubscriptions(me),
   cancelSubscription: (me) => billing.cancelSubscription(me),

@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
+import {
+  advancedStatsFor, chatUserContext, cleanPlan, monthlyReportFor, rewardsFor, weeklyPlanPrompt, weeklyPlanSystem,
+} from '../backend/supabase/functions/_shared/logic';
 
 const DAY = 864e5;
 const planJson = (tag = 'A') => JSON.stringify({
@@ -122,5 +125,50 @@ describe('advancedStats: 12 weekly points for the charts', () => {
     expect(s.at(-1)).toEqual({ weekStart: '2026-12-06', mealsPct: 100, workouts: 1, fullDays: 1, weight: 80.4, minutes: 21, km: 4 });
     expect(s[0]).toMatchObject({ mealsPct: null, workouts: 0, weight: null });
     expect(s[2]).toMatchObject({ mealsPct: null, workouts: 0, weight: null });
+  });
+});
+
+describe('T63 parity: the Supabase port computes the same', () => {
+  const json = (v: unknown, fb: any) => { try { return v ? JSON.parse(String(v)) : fb; } catch { return fb; } };
+  const sheetData = (be: any, uid: string) => ({
+    weeks: be.sheets.Weeks.data.slice(1).filter((r: any[]) => r[0] === uid).map((r: any[]) => ({ sunday: String(r[1]), data: r[7] })),
+    workouts: (be.sheets.Docs?.data.slice(1) ?? []).filter((r: any[]) => r[0] === uid && /^wo:/.test(String(r[1])) && r[3]).map((r: any[]) => json(r[3], null)),
+  });
+
+  it('monthly report and 12-week trends', () => {
+    const w = world({ enabled: false });
+    w.be.post({ action: 'putWeeks', token: w.u.token, weeks: [
+      wk('2026-10-25', [full(true), full(true), day({ breakfast: 'V' })], 83),
+      wk('2026-11-22', [full(true), day(), full(false), day(), day(), day(), full(true)], 82),
+      wk('2026-11-29', [day(), day(), full(true), full(false, ['V', 'V', 'V']), full(true), day({ breakfast: 'X' }), day()], 81.5),
+      wk('2026-12-06', [full(true), day({ lunch: 'V' }), day(), day()], 80.7),
+    ] });
+    w.be.post({ action: 'putDocs', token: w.u.token, docs: [
+      { id: 'wo:a', updatedAt: 1, data: { start: Date.parse('2026-11-30T21:30:00Z'), durationS: 1800, distanceM: 5000 } }, // Israel: 1 Dec
+      { id: 'wo:b', updatedAt: 1, data: { start: Date.parse('2026-11-12T05:00:00Z'), durationS: 999, distanceM: 2222 } },
+    ] });
+    const d = sheetData(w.be, w.u.user.userId);
+    for (const month of ['2026-10', '2026-11', '2026-12']) {
+      expect(monthlyReportFor(d.weeks, d.workouts, month, '2026-12-09')).toEqual(w.be.post({ action: 'monthlyReport', token: w.u.token, month }).report);
+    }
+    expect(advancedStatsFor(d.weeks, d.workouts, '2026-12-09', 12)).toEqual(w.be.post({ action: 'advancedStats', token: w.u.token }));
+  });
+
+  it('weekly plan: same request (system + user prompt, JSON mode) and the same cleaned plan', () => {
+    const w = world();
+    w.be.properties.set('REWARDS_START', '2026-11-01');
+    w.be.post({ action: 'putWeeks', token: w.u.token, weeks: [wk('2026-12-06', [full(true)], 80)] });
+    w.be.post({ action: 'startTrial', token: w.u.token });
+    const r = w.be.post({ action: 'weeklyPlan', token: w.u.token, goal: '  חצי מרתון  ' });
+    const sent = w.calls[0];
+    const row = w.be.sheets.Users.data.find((x: any[]) => x[0] === w.u.user.userId);
+    const weeks = w.be.sheets.Weeks.data.slice(1).filter((x: any[]) => x[0] === row[0]);
+    const num = (v: unknown) => (v === '' || v === null || v === undefined ? null : Number(v));
+    const rw = rewardsFor({ user: { id: row[0], createdAt: String(row[6]), role: row[3], historyApproved: false, profile: json(row[9], {}), invitedBy: null, frame: '', chatCredits: 0 },
+      weeks: weeks.map((x: any[]) => ({ sunday: String(x[1]), data: x[7] })), ledger: [], invitees: [], rewardsStart: '2026-11-01', today: '2026-12-09' });
+    const context = chatUserContext({ name: row[2], profile: json(row[9], {}) }, weeks.map((x: any[]) => ({ sunday: String(x[1]), weight: num(x[2]), workouts: num(x[3]), mealsPct: num(x[4]), data: x[7] })), rw, 6);
+    expect(sent.messages).toEqual([{ role: 'system', content: weeklyPlanSystem(context) }, { role: 'user', content: weeklyPlanPrompt('חצי מרתון', '2026-12-13') }]);
+    expect(cleanPlan(planJson(), '2026-12-13')).toEqual(r.plan);
+    expect(() => cleanPlan('nope', '2026-12-13')).toThrow(/לא הצלחנו לבנות תוכנית/);
   });
 });
