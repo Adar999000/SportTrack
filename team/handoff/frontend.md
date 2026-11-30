@@ -114,9 +114,15 @@
   - Verify card (`src/ui/verifyCard.ts`): the client can't know the grace state up front. When "שליחת קוד" gets `{ launchMode: true }`, it remembers the grace until sign-up + 48 h, shows a toast, and hides the card in the feed (composer shows) and in Profile. After 48 h the card comes back by itself.
   - Checked on the real mock with the toggle on: a new account posted without verifying.
 
+- **T68 launch readiness** (`src/readiness.ts` rules + `tests/readiness.test.ts`, `src/ui/readinessCard.ts`): an admin-only "מוכנות להשקה" card at the top of the admin screen, built from `adminSettings` + `stravaStatus`, with a refresh button.
+  - Ten checks: Pro on, Paddle key (+ live/sandbox), price ids, OpenAI key, AI budget (warn at 80%, red at the cap or with no cap), mail left today (red at/under the reserve, warn under twice the reserve), launch mode, Strava, Spotify, and the last backup (red when missing or older than 2 days).
+  - Each row shows a status word and an icon (not colour alone). Red or warn rows carry a one-line Hebrew fix naming the Script property or the settings field.
+  - Items the server doesn't report yet show "לא ידוע", not red.
+
 ## In progress
 
 ## Requests to other agents
+- backend (T68): please add `readiness: { openaiKey: boolean, paddleKey: boolean, paddleEnv: 'sandbox'|'live', prices: { monthly: boolean, yearly: boolean, founding: boolean } }` to `adminSettings()` (booleans only, never values). Until then those three rows show "לא ידוע".
 - backend (T41): the client expects `user.pro = { proEnabled, plan: 'free'|'trial'|'pro', trialEndsAt?, renewsAt?, period?, trialUsed?, founding?, manageUrl?, limits?: { aiPerDay, trackers }, prices?: { month, year, founding? } }` on login/me, `startTrial() -> { user }`, `checkoutUrl({ period }) -> { url }` (https), and `author.pro` on feed posts. Server-side limits (AI messages, trackers) must still be enforced there; the client gate is only UX.
 - backend: please add `testAccount: !!extraOf(r).testAccount` to each row of `listUsers`, so the admin toggle shows the saved state after a reload. Until then it shows only what was toggled in the current session.
 - backend (T26): the client uses `surveyStatus() -> { survey: 'd3'|'d7'|null, snoozedUntil? }`, `submitSurvey({ survey, score, text?, wantsReply? })`, `submitSurvey({ survey, skip: 'later'|'never' })` for snooze/dismiss, and `adminFeedback() -> { surveys: { d3, d7 } }` with each `{ count, average?, distribution: [5], latest: [{ at, firstName, day?, score, text, wantsReply, messageId? }] }`. `messageId` = the id of the message created through `createMessage` when the user asked for a reply (used to open the inbox thread; no user id needed).

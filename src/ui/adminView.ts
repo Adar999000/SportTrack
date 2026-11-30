@@ -1,3 +1,4 @@
+import { readinessCard } from './readinessCard';
 import { proAdminCard } from './proAdminCard';
 import { feedbackCard } from './feedbackCard';
 import { funnelCard } from './funnelCard';
@@ -390,6 +391,7 @@ export function renderAdmin(root: HTMLElement): void {
     h('p', { class: 'hint' }, t('בסוף: להרחיב, לתקן קודם או לעצור, נושא אחד לשבוע הבא, ושורה ב-decisions.md.')));
   root.replaceChildren(
     quick,
+    readinessCard(),
     review,
     h('section', { class: 'card' }, h('h2', { class: 'card-title' }, t('לוח מנהל')), overview,
       h('button', { class: 'btn ai-btn', onclick: () => navigate(HASH.chatAll) }, aiBadge(), ' ', t('שאל את העוזר על כל המשתמשים'))),
