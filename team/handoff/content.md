@@ -49,3 +49,31 @@
 - All strings are gender-neutral, so he-fem equals he and no `i18n-fem.ts` entries were needed. Checked for masculine-only forms.
 - `src/i18n-en.ts`: 21 new entries added. "שליחה" already existed (value "Send").
 - Checks: tsc passes, `i18n-keys --missing` prints `[]`, vitest 124 passed / 5 skipped.
+
+## T44 (legal and copy for selling)
+- Merged release 6.14.0 into `team/content` (no conflicts).
+- `src/ui/legalPages.ts`:
+  - Terms: new "מנוי Pro" section (free core, 14-day trial, auto-renewal, cancel any time in settings, 14-day distance-sale cancellation with cancellation-fee caveat, Paddle as seller, invoices from Paddle) and a new "מדיניות החזרים" section.
+  - Privacy: new "תשלומים" section (card data goes to Paddle only; we get subscription status only).
+  - Date bumped to 29/11/2026.
+- `src/ui/landingView.ts`: FAQ price answer replaced (the old "חינם. אין מנוי" answer contradicted the plan). New items: מה חינם?, איך מבטלים מנוי?, מי גובה את התשלום?
+- `team/specs/pro-copy.md`: key / he / he-fem / en for the pricing screen, upgrade prompts, trial banner, emails (trial starts, 3 days left, ended, payment failed) and FAQ. 42 rows, all EN entries in `src/i18n-en.ts`.
+
+### For the lawyer (not in the UI)
+- Israeli Consumer Protection Law, distance-sale 14-day cancellation and the cancellation-fee amount/caveat. The text says "לפי החוק" and "דמי ביטול בהתאם לחוק"; the exact fee cap and the rule for a service already started with consent must be checked.
+- Refund wording ("בהתאם לחוק הגנת הצרכן ולתנאים של Paddle") and the invoice-number request path.
+- Whether Paddle is the merchant of record in the terms as described, and whether the company's name/address must appear in the terms.
+
+### Must be true before this ships (chief)
+- The terms, privacy and FAQ describe a Pro subscription, Paddle billing and a 14-day trial that are not built in this repo. Do not merge these legal texts before the feature and the Paddle account exist, or they promise things the app doesn't do.
+- The landing still says "האפליקציה חינמית." elsewhere (key in landing copy). Review with the pricing decision.
+- `{price}` is a placeholder. The CEO must set the amount; frontend/backend fill it from config.
+- "יכולות Pro נוספות" has no feature list. The CEO/pm must define what Pro includes.
+- Payment-failed email: the retry and grace-period behavior ("עדכנו את אמצעי התשלום") depends on the Paddle setup; backend to confirm.
+
+## T44 follow-up (trial decision, 6.17.1 merge)
+- Merged release 6.17.1. One conflict in `src/i18n-en.ts` resolved by keeping both sides.
+- Decision applied (from the chief): the 14-day trial needs no card, and nothing auto-charges after it. At the end the account returns to Free unless the user chose a paid plan.
+- Updated: Terms "מנוי Pro" section, `team/specs/pro-copy.md` (trial-started, 3-days-left and ended emails, pricing and upgrade copy, FAQ), and the landing/in-app FAQ price answers. The EN values match.
+- The payment-failed email still applies only to paid plans.
+- Lawyer items from the earlier note still stand (fee cap, distance-sale rules, refund wording).
