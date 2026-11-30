@@ -874,7 +874,7 @@ body.is-landing .fab-panel { bottom: calc(150px + env(safe-area-inset-bottom)); 
 .tracker-bar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
 .tracker-bar .chip { flex: none; white-space: nowrap; text-decoration: none; color: inherit; }
 .tracker-bar .chip[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.tracker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tracker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .tracker-head h2 { margin: 0; font-size: 1.15rem; }
 .week-nav h3 { margin: 0; font-size: 1rem; }
 .custom-table th[scope="row"] { font-weight: 600; }
@@ -1523,7 +1523,7 @@ body.scrolled .topbar { box-shadow: 0 1px 0 var(--line); }
 .wo-splits { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; }
 .wo-split { background: var(--surface-2); border-radius: 8px; padding: 6px 8px; display: flex; justify-content: space-between; font-size: 0.85rem; }
 .leaflet-container { font: inherit; }
-.wo-head-btns { display: flex; gap: 6px; }
+.wo-head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .strava-btn { background: #fc4c02 !important; color: #fff !important; border-color: #fc4c02 !important; }
 
 /* draggable assistant button; hide ✕ on the accessibility button */
