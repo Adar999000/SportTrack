@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
-import { inboxFor, type MsgRow } from '../backend/supabase/functions/_shared/logic';
+import { type EventIn, listEventsFor, planEvent, stravaActivities, type DuelIn, duelOutFor, duelScore, duelWinners, inboxFor, type MsgRow, planDuel, rewardsFor, todayStr } from '../backend/supabase/functions/_shared/logic';
 
 const NOW = '2026-12-09T10:00:00Z';
 
@@ -25,5 +25,115 @@ describe('T62: support messages', () => {
     w.be.post({ action: 'contactAdmin', token: a.token, subject: 'עוד', text: 'תודה' });
     const rows: MsgRow[] = w.be.sheets.Messages.data.slice(1).map((r: any[]) => ({ id: r[0], key: r[1], at: String(r[2]), from: r[3], subject: r[4], text: r[5], status: r[6] }));
     expect(inboxFor(rows, people(w.be))).toEqual(w.be.post({ action: 'adminInbox', token: w.admin.token }).threads);
+  });
+});
+
+const json = (v: unknown, fb: any) => { try { return v ? JSON.parse(String(v)) : fb; } catch { return fb; } };
+
+/** Port inputs for one duel read straight from the mock Sheet. */
+function duelFromSheet(be: any, id: string): DuelIn {
+  const r = be.sheets.Duels.data.slice(1).find((x: any[]) => x[0] === id);
+  return { id: r[0], by: r[1], title: r[2], metric: r[3], start: String(r[4]), end: String(r[5]), members: json(r[6], []), code: r[7], status: r[8], winners: json(r[10], []) };
+}
+function scoreFromSheet(be: any, d: DuelIn, today: string) {
+  return (uid: string) => {
+    const weeks = be.sheets.Weeks.data.slice(1).filter((w: any[]) => w[0] === uid).map((w: any[]) => ({ sunday: String(w[1]), data: w[7] }));
+    const u = be.sheets.Users.data.find((x: any[]) => x[0] === uid);
+    const x = json(u[10], {});
+    const ledger = (be.sheets.Ledger?.data.slice(1) ?? []).filter((l: any[]) => l[0] === uid).map((l: any[]) => ({ at: String(l[1]), amount: Number(l[2]), ref: String(l[3]), label: String(l[4]) }));
+    const invitees = be.sheets.Users.data.slice(1).filter((y: any[]) => json(y[10], {}).invitedBy === uid)
+      .map((y: any[]) => ({ id: y[0], name: y[2], createdAt: String(y[6]), weeks: be.sheets.Weeks.data.slice(1).filter((w: any[]) => w[0] === y[0]).map((w: any[]) => ({ sunday: String(w[1]), data: w[7] })) }));
+    const rw = rewardsFor({ user: { id: uid, createdAt: String(u[6]), role: u[3], historyApproved: x.historyApproved === true, profile: json(u[9], {}), invitedBy: x.invitedBy || null, frame: x.frame || '', chatCredits: 0 },
+      weeks, ledger, invitees, rewardsStart: be.properties.get('REWARDS_START'), today });
+    return duelScore(d.metric, d.start, d.end, weeks, rw.items, today);
+  };
+}
+
+describe('T62: duels', () => {
+  it('standings, scores (all metrics), team goals and settling match Apps Script', () => {
+    let t = Date.parse('2026-12-01T10:00:00Z');
+    const w = world(() => t);
+    w.be.properties.set('REWARDS_START', '2026-11-01');
+    const a = w.reg('a');
+    const code = w.be.post({ action: 'myInvite', token: a.token }).code;
+    const b = w.be.post({ action: 'register', email: 'b@example.com', password: 'secret12', name: 'b שם', invite: code });
+    const day = (o: any = {}) => ({ breakfast: 'V', lunch: 'V', dinner: 'X', sport: { status: 'V', label: 'ריצה', countsAsWorkout: true }, ...o });
+    const wk = (days: any[]) => [{ sundayDate: '2026-11-29', updatedAt: 5, summary: {}, data: { sundayDate: '2026-11-29', days } }];
+    w.be.post({ action: 'putWeeks', token: a.token, weeks: wk([day(), day(), day({ sport: { status: 'V', label: 'כוח', countsAsWorkout: true } }), day()]) });
+    w.be.post({ action: 'putWeeks', token: b.token, weeks: wk([day({ lunch: 'X' }), day({ breakfast: 'V', dinner: 'V' }), day()]) });
+    const ids: string[] = [];
+    for (const req of [{ metric: 'workouts' }, { metric: 'runs' }, { metric: 'healthy' }, { metric: 'fullDays' }, { metric: 'coins' }, { metric: 'workouts', team: true, target: 3 }]) {
+      // at most 5 active challenges per creator: the team goal is created by b, inviting a
+      const [by, other] = (req as any).team ? [b, a] : [a, b];
+      const r = w.be.post({ action: 'createDuel', token: by.token, days: 3, invite: [other.user.userId], ...req });
+      expect(r.error).toBeUndefined();
+      ids.push(r.duel.id);
+      w.be.post({ action: 'respondDuel', token: other.token, id: r.duel.id, accept: true });
+    }
+    t = Date.parse('2026-12-02T12:00:00Z');
+    const today = todayStr(new Date(t));
+    const people = Object.fromEntries(w.be.post({ action: 'leaderboard', token: a.token, period: 'all' }).leaders.map((l: any) => [l.userId, l]));
+    const gas = w.be.post({ action: 'duels', token: a.token }).duels;
+    for (const g of gas) {
+      const d = duelFromSheet(w.be, g.id);
+      expect(duelOutFor(d, a.user.userId, scoreFromSheet(w.be, d, today), people)).toEqual(g);
+    }
+    // after the end: settled the same way (winners), team goal paid to everyone who helped
+    t = Date.parse('2026-12-05T12:00:00Z');
+    const before = ids.map((id) => duelFromSheet(w.be, id));
+    w.be.post({ action: 'duels', token: a.token });
+    const end = todayStr(new Date(t));
+    for (const d of before) {
+      const score = scoreFromSheet(w.be, d, end);
+      const port = duelWinners(d.metric, d.members.filter((m) => m.status === 'in').map((m) => ({ userId: m.userId, score: score(m.userId) })));
+      expect(port.winners).toEqual(duelFromSheet(w.be, d.id).winners);
+    }
+    expect(duelFromSheet(w.be, ids[5]).winners.length).toBe(2);
+  });
+
+  it('validates new challenges with the same messages and dates', () => {
+    const w = world();
+    const a = w.reg('a');
+    for (const req of [{ metric: 'nope' }, { metric: 'workouts', team: true, target: 0 }, { metric: 'workouts', team: true, target: 9999 }]) {
+      const gasErr = w.be.post({ action: 'createDuel', token: a.token, ...req }).error;
+      expect(() => planDuel(req, '2026-12-09')).toThrow(gasErr);
+    }
+    const g = w.be.post({ action: 'createDuel', token: a.token, metric: 'healthy', team: true, target: 30, days: 40, startToday: false }).duel;
+    expect(planDuel({ metric: 'healthy', team: true, target: 30, days: 40, startToday: false }, '2026-12-09')).toEqual({ metric: 'team:healthy:30', title: g.title, start: g.start, end: g.end });
+  });
+});
+
+describe('T62: events and Strava', () => {
+  it('lists and validates events like Apps Script', () => {
+    const w = world();
+    const u = w.reg('u');
+    const ev = (t: string, p: object) => w.be.post({ action: 'suggestEvent', token: t, ...p });
+    ev(w.admin.token, { title: 'מרתון', date: '2027-01-10', type: 'run', url: 'https://x.example/m' });
+    ev(u.token, { title: 'טריאתלון', date: '2026-12-20', type: 'triathlon', location: 'אילת' });
+    ev(w.reg('v').token, { title: 'של מישהו אחר', date: '2026-12-25' });
+    const rows: EventIn[] = w.be.sheets.Events.data.slice(1).map((r: any[]) => ({ id: r[0], title: r[1], date: String(r[2]), location: r[3], type: r[4], url: r[5], details: r[6], status: r[7], by: r[8] }));
+    expect(listEventsFor(rows, u.user.userId, '2026-12-09')).toEqual(w.be.post({ action: 'events', token: u.token }).events);
+    for (const req of [{ title: '' }, { title: 'x', date: '2020-01-01' }, { title: 'x', date: '2026-12-30', url: 'http://no' }]) {
+      const gasErr = ev(u.token, req).error;
+      expect(() => planEvent(req, false, '2026-12-09')).toThrow(gasErr);
+    }
+    expect(planEvent({ title: ' x ', date: '2026-12-30', type: 'bogus' }, true, '2026-12-09')).toMatchObject({ title: 'x', type: 'other', status: 'approved' });
+  });
+
+  it('maps Strava activities exactly like stravaImport', () => {
+    const w = world();
+    const u = w.reg('u');
+    // connect through the mock's OAuth stub, then import (the mock returns a run and a yoga session)
+    w.be.properties.set('STRAVA_CLIENT_ID', 'id'); w.be.properties.set('STRAVA_CLIENT_SECRET', 'secret');
+    const url = w.be.post({ action: 'stravaAuthUrl', token: u.token }).url;
+    const state = decodeURIComponent(/state=([^&]+)/.exec(url)![1]);
+    w.be.get({ state, code: 'abc' });
+    const gas = w.be.post({ action: 'stravaImport', token: u.token }).activities;
+    const raw = [
+      { id: 11, name: 'ריצת בוקר', sport_type: 'Run', start_date: '2026-11-20T05:00:00Z', moving_time: 1800, distance: 5012.3, map: { summary_polyline: '_p~iF~ps|U_ulLnnqC' } },
+      { id: 12, name: 'יוגה', sport_type: 'Yoga', start_date: '2026-11-21T05:00:00Z', moving_time: 1200, distance: 0, map: {} },
+    ];
+    expect(stravaActivities(raw)).toEqual(gas);
+    expect(gas).toHaveLength(1);
   });
 });

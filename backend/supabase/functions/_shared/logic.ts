@@ -1112,3 +1112,129 @@ export function inboxFor(rows: MsgRow[], people: Record<string, { name: string; 
   });
   return Object.values(threads).sort((a, b) => String(b.last!.at).localeCompare(String(a.last!.at)));
 }
+
+// ------------------------------------------------------------------ friend challenges / duels (T62) — mirrors server.js
+
+export const DUEL_METRICS: Record<string, string> = {
+  workouts: 'הכי הרבה אימונים', runs: 'הכי הרבה ריצות', healthy: 'הכי הרבה ארוחות בריאות', fullDays: 'הכי הרבה ימים מלאים', coins: 'הכי הרבה מטבעות',
+};
+const DUEL_UNITS: Record<string, string> = { workouts: 'אימונים', runs: 'ריצות', healthy: 'ארוחות בריאות', fullDays: 'ימים מלאים', coins: 'מטבעות' };
+export const DUEL_PRIZE = 100;
+export const TEAM_PRIZE = 50;
+
+/** Group challenges are stored as metric "team:<metric>:<target>". */
+export function duelMeta(m: string) {
+  const t = /^team:(\w+):(\d+)$/.exec(String(m));
+  return t ? { base: t[1], team: true, target: Number(t[2]) } : { base: String(m), team: false, target: 0 };
+}
+
+/**
+ * A member's score between two dates (inclusive) from their own weeks (duelScore).
+ * `coinItems`: the member's rewardsFor(...).items (only needed for the coins metric; like the server, its last 60 items).
+ */
+export function duelScore(metric: string, start: string, end: string, weeks: RewardWeek[], coinItems: { date: string; amount: number; kind: string }[] | null, today = todayStr()): number {
+  const base = duelMeta(metric).base;
+  const until = end < today ? end : today;
+  if (start > until) return 0;
+  if (base === 'coins') return (coinItems || []).filter((x) => x.amount > 0 && x.date >= start && x.date <= until && x.kind !== 'spend').reduce((s, x) => s + x.amount, 0);
+  let n = 0;
+  weeks.forEach((w) => {
+    const sunday = String(w.sunday);
+    if (addDaysStr(sunday, 6) < start || sunday > until) return;
+    const d = parseJSON<any>(w.data, null);
+    if (!d || !d.days) return;
+    d.days.forEach((day: any, i: number) => {
+      const date = addDaysStr(sunday, i);
+      if (date < start || date > until || !day) return;
+      if (base === 'workouts' && isWorkout(day)) n++;
+      if (base === 'runs' && isWorkout(day) && /ריצ|run|jog/i.test(String(day.sport.label || ''))) n++;
+      if (base === 'healthy') ['breakfast', 'lunch', 'dinner'].forEach((k) => { if (day[k] === 'V') n++; });
+      if (base === 'fullDays' && isFullDay(day)) n++;
+    });
+  });
+  return n;
+}
+
+export interface DuelIn { id: string; by: string; title: string; metric: string; start: string; end: string; members: { userId: string; status: string }[]; code: string; status: string; winners: string[] }
+export interface DuelPerson { name?: string; photoId?: string | null; frame?: string }
+
+/** The duel object the client expects (duelOut). `score(userId)` is called only for members who are in. */
+export function duelOutFor(d: DuelIn, uid: string, score: (userId: string) => number, people: Record<string, DuelPerson>) {
+  const standings = d.members.filter((m) => m.status !== 'declined').map((m) => {
+    const p = people[m.userId] || {};
+    return { userId: m.userId, name: p.name || '—', photoId: p.photoId || null, frame: p.frame || '', status: m.status, score: m.status === 'in' ? score(m.userId) : 0 };
+  }).sort((a, b) => b.score - a.score);
+  const me = d.members.find((m) => m.userId === uid);
+  const meta = duelMeta(d.metric);
+  return {
+    id: d.id, title: d.title, metric: meta.base, metricName: DUEL_METRICS[meta.base] || '', start: d.start, end: d.end,
+    team: meta.team, target: meta.target, total: standings.reduce((s, x) => s + x.score, 0), teamPrize: TEAM_PRIZE,
+    code: me && me.status === 'in' ? d.code : '', status: d.status, mine: d.by === uid, myStatus: me ? me.status : '',
+    winners: d.winners || [], prize: DUEL_PRIZE, standings,
+  };
+}
+
+/** Who wins a finished duel (settleDuels): top score above 0 with 2+ members, or everyone who helped reach a team goal. */
+export function duelWinners(metric: string, scores: { userId: string; score: number }[]) {
+  const meta = duelMeta(metric);
+  const top = Math.max(...scores.map((s) => s.score).concat([0]));
+  const total = scores.reduce((s, x) => s + x.score, 0);
+  const winners = meta.team ? (total >= meta.target ? scores.filter((s) => s.score > 0).map((s) => s.userId) : [])
+    : scores.length > 1 && top > 0 ? scores.filter((s) => s.score === top).map((s) => s.userId) : [];
+  return { winners, prize: meta.team ? TEAM_PRIZE : DUEL_PRIZE, label: meta.team ? 'יעד קבוצתי הושג: ' : 'ניצחון באתגר: ' };
+}
+
+/** Validate a new duel (createDuel, without the database checks). `invite` = ids already filtered to friends. */
+export function planDuel(req: Record<string, any>, today = todayStr()) {
+  let metric = DUEL_METRICS[req.metric] ? String(req.metric) : '';
+  if (!metric) throw new Error('נא לבחור על מה מתחרים');
+  if (req.team) {
+    const target = Math.round(Number(req.target) || 0);
+    if (target < 1 || target > 5000) throw new Error('נא לבחור יעד קבוצתי (1 עד 5000)');
+    metric = 'team:' + metric + ':' + target;
+  }
+  const days = Math.max(1, Math.min(31, Number(req.days) || 7));
+  const meta = duelMeta(metric);
+  const title = String(req.title || '').trim().slice(0, 60) || (req.team ? 'ביחד: ' + meta.target + ' ' + DUEL_UNITS[meta.base] : DUEL_METRICS[metric]);
+  const start = req.startToday === false ? addDaysStr(today, 1) : today;
+  return { metric, title, start, end: addDaysStr(start, days - 1) };
+}
+
+// ------------------------------------------------------------------ competitions & events (T62)
+
+export interface EventIn { id: string; title: string; date: string; location: string; type: string; url: string; details: string; status: string; by: string | null }
+export const eventOutFor = (r: EventIn, uid = '') =>
+  ({ id: r.id, title: r.title, date: String(r.date), location: r.location, type: r.type, url: r.url, details: r.details, status: r.status, mine: !!uid && r.by === uid });
+
+/** What a user sees (listEvents): approved upcoming events and their own pending suggestions, by date. */
+export function listEventsFor(rows: EventIn[], uid: string, today = todayStr()) {
+  return rows.filter((r) => (r.status === 'approved' && String(r.date) >= today) || (r.by === uid && r.status === 'pending'))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map((r) => eventOutFor(r, uid));
+}
+
+/** Validate a suggestion (suggestEvent); admins' events are approved at once. */
+export function planEvent(req: Record<string, any>, isAdmin: boolean, today = todayStr()) {
+  const title = String(req.title || '').trim().slice(0, 120);
+  const date = String(req.date || '');
+  const url = String(req.url || '').trim();
+  if (!title) throw new Error('נא לכתוב שם לתחרות');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) throw new Error('נא לבחור תאריך עתידי');
+  if (url && !/^https:\/\/[^\s]{3,300}$/.test(url)) throw new Error('הקישור צריך להתחיל ב-https://');
+  return {
+    title, date, location: String(req.location || '').trim().slice(0, 120), type: EVENT_TYPES.indexOf(req.type) >= 0 ? String(req.type) : 'other',
+    url, details: String(req.details || '').trim().slice(0, 1000), status: isAdmin ? 'approved' : 'pending',
+  };
+}
+
+// ------------------------------------------------------------------ Strava (T62)
+
+export const STRAVA_TYPES: Record<string, string> = { Run: 'run', TrailRun: 'run', VirtualRun: 'run', Walk: 'walk', Hike: 'hike', Ride: 'bike', VirtualRide: 'bike', EBikeRide: 'bike', GravelRide: 'bike', MountainBikeRide: 'bike' };
+
+/** Recent activities as the app stores them (stravaImport). */
+export function stravaActivities(list: any[]) {
+  return (Array.isArray(list) ? list : []).filter((a) => STRAVA_TYPES[a.sport_type || a.type]).map((a) => ({
+    id: 's' + a.id, type: STRAVA_TYPES[a.sport_type || a.type], name: String(a.name || '').slice(0, 80), start: Date.parse(a.start_date),
+    durationS: Number(a.moving_time) || 0, distanceM: Math.round(Number(a.distance) || 0), polyline: (a.map && a.map.summary_polyline) || '',
+  }));
+}

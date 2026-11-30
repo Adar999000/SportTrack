@@ -42,7 +42,7 @@ function canSeePost(uid: string, r: PostRow, friends: Set_): boolean {
 }
 
 /** Names, photos, frames and levels for authors (peopleIndex). */
-async function peopleIndex(): Promise<Record<string, Person>> {
+export async function peopleIndex(): Promise<Record<string, Person>> {
   const out: Record<string, Person> = {};
   (await leaderList()).forEach((l) => (out[l.userId] = l));
   return out;
