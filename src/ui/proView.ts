@@ -1,4 +1,5 @@
 /** #pro (M7): the plan matrix, prices, the free trial, checkout and the current plan (T42, spec pro.md §1, §5). */
+import { weeklyPlanCard } from './proFeatures';
 import { t, tr } from '../i18n';
 import { call } from '../api';
 import { currentUser, setUser } from '../session';
@@ -177,6 +178,7 @@ export function renderPro(main: HTMLElement): void {
       h('h1', { class: 'page-title' }, icon('crown', 26), ' ', t('משמעת פרו')),
       h('p', { class: 'muted' }, t('הליבה נשארת חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים.')),
       stateCard(draw),
+      isPro() ? weeklyPlanCard('pro') : '',
       h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, t('מה כלול ב-Pro')), matrix()),
       kind === 'pro' && isPro() ? '' : buy,
       faq(),

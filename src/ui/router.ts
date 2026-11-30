@@ -23,7 +23,8 @@ export type Route =
   | { name: 'music' }
   | { name: 'goals' }
   | { name: 'plans' }
-  | { name: 'pro' };
+  | { name: 'pro' }
+  | { name: 'report'; month?: string };
 
 /** Hashes are plain names: #week-2026-11-22, #history, #stats, #prefs, #profile, #admin, #chat … */
 export const HASH = {
@@ -52,6 +53,8 @@ export const HASH = {
   goals: '#goals',
   plans: '#plans',
   pro: '#pro',
+  report: '#report',
+  reportMonth: (m: string) => `#report-${m}`,
 };
 
 export function parseRoute(hash: string): Route {
@@ -74,6 +77,8 @@ export function parseRoute(hash: string): Route {
   if (h === 'goals') return { name: 'goals' };
   if (h === 'plans') return { name: 'plans' };
   if (h === 'pro') return { name: 'pro' };
+  if (h === 'report') return { name: 'report' };
+  { const rm = /^report-(\d{4}-\d{2})$/.exec(h); if (rm) return { name: 'report', month: rm[1] }; }
   const j = /^join-([A-Za-z0-9]{4,12})$/.exec(h);
   if (j) return { name: 'join', code: j[1].toUpperCase() };
   if (h === 'chat') return { name: 'chat', scope: 'me' };
