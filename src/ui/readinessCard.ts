@@ -28,11 +28,8 @@ export function readinessCard(): HTMLElement {
     body.setAttribute('aria-busy', 'true');
     refresh.disabled = true;
     try {
-      const [s, strava] = await Promise.all([
-        call<Omit<ReadinessInput, 'now' | 'strava'>>('adminSettings'),
-        call<{ configured?: boolean }>('stravaStatus').catch(() => null),
-      ]);
-      const checks = readinessChecks({ ...s, strava, now: Date.now() });
+      const s = await call<Omit<ReadinessInput, 'now'>>('adminSettings');
+      const checks = readinessChecks({ readiness: s.readiness, mail: s.mail, launch: s.launch, now: Date.now() });
       const sum = readinessSummary(checks);
       body.replaceChildren(
         h('p', { class: 'rd-summary' }, tr`${sum.ok} מתוך ${sum.total} תקינים`, sum.bad ? ' · ' + tr`${sum.bad} דורשים טיפול` : ''),

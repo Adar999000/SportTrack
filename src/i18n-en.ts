@@ -2540,4 +2540,11 @@ export const EN: Record<string, string> = {
   "רענון": "Refresh",
   "תקין": "OK",
   "תקציב עוזר AI": "AI assistant budget",
+  // readiness on T69
+  "Webhook מ-Paddle": "Paddle webhook",
+  "אומת לאחרונה {0}": "Last verified {0}",
+  "ב-Paddle ← Developer tools ← Notifications: כתובת ה-webhook היא כתובת השרת (web app). ודאו ש-PADDLE_API_KEY שייך לאותה סביבה.": "In Paddle → Developer tools → Notifications: the webhook URL is the server (web app) URL. Make sure PADDLE_API_KEY belongs to the same environment.",
+  "מגיע ({0}) אבל עוד לא אומת מול Paddle": "Arrives ({0}) but not yet verified with Paddle",
+  "מוגדר · מודל {0}": "Set · model {0}",
+  "עוד לא הגיע webhook": "No webhook has arrived yet",
 };

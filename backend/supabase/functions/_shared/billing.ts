@@ -128,6 +128,7 @@ export async function paddleWebhook(body: Req, raw: string, signature: string | 
   try { await bump('paddle-hook-' + new Date().toISOString().slice(0, 13), 600, 3700, 'flood'); } catch { return { ok: false }; }
   const id = String(body?.data?.id || body?.id || '');
   if (!/^(sub|txn)_[a-z0-9]{10,40}$/.test(id)) return { ok: false };
+  await setSetting('WEBHOOK_LAST_SEEN', new Date().toISOString()); // launch readiness: Paddle reaches us
   let subId = id;
   if (id.startsWith('txn_')) {
     const t = await paddle('GET', '/transactions/' + id);
@@ -136,6 +137,7 @@ export async function paddleWebhook(body: Req, raw: string, signature: string | 
   }
   const s = await paddle('GET', '/subscriptions/' + subId);
   if (s.code !== 200 || !s.data) return { ok: false };
+  await setSetting('WEBHOOK_LAST_OK', new Date().toISOString()); // ...and our key can read the subscription back
   const uid = String(s.data.custom_data?.userId || '');
   const p = uid ? must(await admin().from('profiles').select('*').eq('id', uid).maybeSingle(), 'profile') as WithPlan | null : null;
   if (!p) return { ok: false };

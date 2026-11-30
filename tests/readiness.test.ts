@@ -1,46 +1,71 @@
+/** T69: launch-readiness payload in adminSettings (secrets only as booleans). */
 import { describe, expect, it } from 'vitest';
-import { readinessChecks, readinessSummary, type ReadinessInput } from '../src/readiness';
+// @ts-expect-error plain JS helper
+import { createBackend } from './gas/mock.mjs';
+import { readinessFor } from '../backend/supabase/functions/_shared/logic';
 
-const NOW = Date.parse('2026-12-01T10:00:00Z');
-const ready: ReadinessInput = {
-  now: NOW, subscriptions: { enabled: true }, ai: { spend: 3, budget: 20 }, mail: { left: 80, reserve: 20 },
-  launch: { on: true, since: '2026-12-01T08:00:00Z' }, config: { spotifyClientId: 'abc' }, backups: [{ at: '2026-12-01T02:00:00Z' }],
-  readiness: { openaiKey: true, paddleKey: true, paddleEnv: 'live', prices: { monthly: true, yearly: true, founding: true } }, strava: { configured: true },
-};
-const byId = (c: ReturnType<typeof readinessChecks>, id: string) => c.find((x) => x.id === id)!;
+const SECRETS = { PADDLE_API_KEY: 'pdl_secret_value_123', PADDLE_PRICE_MONTHLY: 'pri_monthly_secret_01', PADDLE_PRICE_YEARLY: 'pri_yearly_secret_001',
+  OPENAI_API_KEY: 'sk-secret-openai', STRAVA_CLIENT_ID: 'strava-id-secret', STRAVA_CLIENT_SECRET: 'strava-secret-value' };
 
-describe('launch readiness', () => {
-  it('all green when everything is set', () => {
-    const c = readinessChecks(ready);
-    expect(c.every((x) => x.state === 'ok')).toBe(true);
-    expect(readinessSummary(c)).toEqual({ ok: 10, bad: 0, total: 10 });
+function world() {
+  const subs: Record<string, any> = {};
+  const be = createBackend({
+    now: '2026-12-09T10:00:00Z',
+    fetchHandler: (url: string) => {
+      const m = /^https:\/\/sandbox-api\.paddle\.com\/subscriptions\/(sub_\w+)$/.exec(url);
+      if (m) return subs[m[1]] ? { body: { data: subs[m[1]] } } : { code: 404, body: {} };
+      return undefined;
+    },
+  });
+  const admin = be.post({ action: 'register', email: 'admin@example.com', password: 'secret12', name: 'admin' });
+  return { be, admin, subs, readiness: () => be.post({ action: 'adminSettings', token: admin.token }).readiness };
+}
+
+describe('adminSettings.readiness', () => {
+  it('starts with everything off and fills in as the owner configures; never exposes a secret', () => {
+    const w = world();
+    expect(w.readiness()).toEqual({
+      proEnabled: false, paddleApiKey: false, paddleEnv: 'sandbox', priceMonthly: false, priceYearly: false, priceFounding: false,
+      openaiKey: false, model: 'gpt-4.1-mini', aiBudget: 5, aiSpent: 0, mailLeftToday: 100, launchMode: false,
+      stravaConfigured: false, spotifyConfigured: false, lastBackupAt: null, webhookLastSeenAt: null, webhookLastOkAt: null,
+    });
+    for (const [k, v] of Object.entries(SECRETS)) w.be.properties.set(k, v);
+    w.be.properties.set('PRO_ENABLED', '1'); w.be.properties.set('PADDLE_ENV', 'live'); w.be.properties.set('OPENAI_MODEL', 'gpt-4o-mini');
+    w.be.properties.set('AI_SPEND_2026-12', '1.23456'); w.be.properties.set('LAUNCH_MODE', '1');
+    w.be.post({ action: 'setSiteConfig', token: w.admin.token, spotifyClientId: 'a'.repeat(32) });
+    w.be.post({ action: 'backupNow', token: w.admin.token });
+    w.be.setMailQuota(42);
+    const r = w.readiness();
+    expect(r).toMatchObject({
+      proEnabled: true, paddleApiKey: true, paddleEnv: 'live', priceMonthly: true, priceYearly: true, priceFounding: false,
+      openaiKey: true, model: 'gpt-4o-mini', aiSpent: 1.2346, mailLeftToday: 42, launchMode: true, stravaConfigured: true, spotifyConfigured: true,
+    });
+    expect(r.lastBackupAt).toMatch(/^2026-/);
+    const text = JSON.stringify(r);
+    for (const v of Object.values(SECRETS)) expect(text).not.toContain(v);
+    expect(text).not.toContain('a'.repeat(32));
   });
 
-  it('red items name the Script property to fix', () => {
-    const c = readinessChecks({ ...ready, subscriptions: { enabled: false }, readiness: { openaiKey: false, paddleKey: false, prices: { monthly: true } }, backups: [] });
-    for (const id of ['pro', 'paddle', 'prices', 'openai', 'backup']) expect(byId(c, id).state).toBe('bad');
-    expect(byId(c, 'pro').fix).toContain('PRO_ENABLED');
-    expect(byId(c, 'paddle').fix).toContain('PADDLE_API_KEY');
-    expect(byId(c, 'prices').detail).toContain('yearly, founding');
-    expect(byId(c, 'openai').fix).toContain('OPENAI_API_KEY');
+  it('records when a Paddle webhook last arrived and when one was verified', () => {
+    const w = world();
+    w.be.properties.set('PADDLE_API_KEY', 'k');
+    w.be.post({ event_type: 'subscription.updated', data: { id: 'sub_unknown000001' } }); // arrives, Paddle says 404
+    expect(w.readiness()).toMatchObject({ webhookLastSeenAt: '2026-12-09T10:00:00.000Z', webhookLastOkAt: null });
+    w.subs.sub_known00000001 = { id: 'sub_known00000001', status: 'active', custom_data: { userId: 'nobody' }, items: [] };
+    w.be.post({ event_type: 'subscription.updated', data: { id: 'sub_known00000001' } });
+    expect(w.readiness().webhookLastOkAt).toBe('2026-12-09T10:00:00.000Z');
+    w.be.post({ event_type: 'subscription.updated', data: { id: 'junk' } }); // junk never counts as seen
   });
 
-  it('unknown, not red, when the server does not report secrets yet', () => {
-    const rest: ReadinessInput = { ...ready, readiness: undefined, strava: null };
-    const c = readinessChecks(rest);
-    for (const id of ['paddle', 'prices', 'openai', 'strava']) expect(byId(c, id).state).toBe('unknown');
-  });
-
-  it('warnings: sandbox, budget near the cap, launch mode off; an old backup is red', () => {
-    const c = readinessChecks({ ...ready, readiness: { ...ready.readiness, paddleEnv: 'sandbox' }, ai: { spend: 17, budget: 20 }, launch: { on: false }, backups: [{ at: '2026-11-27T02:00:00Z' }] });
-    expect(byId(c, 'paddle').state).toBe('warn');
-    expect(byId(c, 'budget').state).toBe('warn');
-    expect(byId(c, 'launch').state).toBe('warn');
-    expect(byId(c, 'backup').state).toBe('bad');
-  });
-
-  it('mail at or under the reserve is red, under twice the reserve a warning', () => {
-    expect(byId(readinessChecks({ ...ready, mail: { left: 15, reserve: 20 } }), 'mail').state).toBe('bad');
-    expect(byId(readinessChecks({ ...ready, mail: { left: 30, reserve: 20 } }), 'mail').state).toBe('warn');
+  it('the Supabase port builds the same object from the same facts', () => {
+    const w = world();
+    for (const [k, v] of Object.entries(SECRETS)) w.be.properties.set(k, v);
+    w.be.properties.set('PRO_ENABLED', '1');
+    const gas = w.readiness();
+    const port = readinessFor({
+      env: (k: string) => w.be.properties.get(k) || '', spotifyClientId: '', aiBudget: 5, aiSpent: 0, mailLeftToday: 100, launchMode: false,
+      lastBackupAt: null, webhookLastSeenAt: null, webhookLastOkAt: null,
+    });
+    expect(port).toEqual(gas);
   });
 });

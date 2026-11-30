@@ -16,14 +16,14 @@ import * as chatBot from '../_shared/chat.ts';
 import * as duels from '../_shared/duels.ts';
 import * as events from '../_shared/events.ts';
 import * as strava from '../_shared/strava.ts';
-import { admin, authenticate, bump, fail, getSetting, launchStatus, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
+import { admin, authenticate, bump, fail, getSetting, launchModeOn, launchStatus, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
 import * as pro from '../_shared/pro.ts';
 import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { todayStr, trackAllowed } from '../_shared/logic.ts';
+import { readinessFor, todayStr, trackAllowed } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -181,14 +181,23 @@ async function adminSettingsView(me: Me) {
   requireAdmin(me);
   const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
   const month = new Date().toISOString().slice(0, 7);
+  const mail = await mailStatus();
   return {
     config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' },
     ai: { month, spend: Math.round((await getSetting<number>('AI_SPEND_' + month, 0)) * 10000) / 10000, budget: Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5 },
     backups: [],
-    mail: await mailStatus(),
+    mail,
     verifyPosting: await verifyRequired(),
     subscriptions: await billing.adminSubscriptions(me),
     launch: await launchStatus(),
+    // Supabase keeps its own daily backups; LAST_BACKUP_AT is set only if the owner schedules an extra export.
+    readiness: readinessFor({
+      env: (k) => Deno.env.get(k) || '', spotifyClientId: c.spotifyClientId || '',
+      aiBudget: Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5,
+      aiSpent: await getSetting<number>('AI_SPEND_' + month, 0), mailLeftToday: mail.left, launchMode: await launchModeOn(),
+      lastBackupAt: (await getSetting<string>('LAST_BACKUP_AT', '')) || null,
+      webhookLastSeenAt: (await getSetting<string>('WEBHOOK_LAST_SEEN', '')) || null, webhookLastOkAt: (await getSetting<string>('WEBHOOK_LAST_OK', '')) || null,
+    }),
   };
 }
 

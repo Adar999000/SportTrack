@@ -1,6 +1,16 @@
 # Handoff: backend
 
 ## Done
+### T69 — launch readiness payload (status: review)
+- `adminSettings.readiness` = `{proEnabled, paddleApiKey, paddleEnv, priceMonthly, priceYearly, priceFounding, openaiKey, model,
+  aiBudget, aiSpent, mailLeftToday, launchMode, stravaConfigured, spotifyConfigured, lastBackupAt, webhookLastSeenAt, webhookLastOkAt}`.
+- Decision: "booleans only, never values" applied to secrets — keys, price ids and client ids are only set/not set. Non-secret facts
+  are values so the checklist is useful: `paddleEnv` 'sandbox'|'live', `model` name, budget/spent numbers, mail left, ISO timestamps.
+- Webhook: `webhookLastSeenAt` = last well-formed Paddle webhook that arrived; `webhookLastOkAt` (extra) = last one whose
+  subscription our key could read back from Paddle — the second proves the key/environment are right.
+- Supabase: same shape (`logic.readinessFor`); `lastBackupAt` comes from a `LAST_BACKUP_AT` setting only if the owner schedules an
+  extra export (Supabase keeps its own daily backups), otherwise null. Tests: `tests/readiness.test.ts` (incl. no secret in the payload, parity).
+
 ### T67 — launch capacity (status: review)
 - (a) Shared daily chat cap: `CHAT_GLOBAL_DAILY_LIMIT` if set, else budget ÷ cost of a typical message (2000 in / 300 out tokens at
   the model's price) ÷ 30, never below 1000 (at $5 and gpt-4.1-mini that's the floor; $100 → 2604). Pro users — and everyone while

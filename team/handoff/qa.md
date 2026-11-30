@@ -31,3 +31,8 @@
 - `npm run screens`: 20 screenshots at 390x844 in `team/screens/` (README lists them); on demand, not CI.
 - 2 bugs found and fixed (see qa-bugs.md items 6, 7).
 - Still open: stats target-size at 390px EN (item 5).
+
+## T67 tests done
+- `tests/e2e/launch.e2e.mjs` (MOCK_PRO=1): 40 free users x 5 chats = 200 replies with no shared-cap error, the 6th message meets the personal limit (and the 40th user is not locked out); `track`/`landing` under a busy script lock answer `skipped` at once while the user's own `putWeeks` fails loudly and works again after (data intact); LAUNCH_MODE: unverified new account can post (control: refused with mode off), no verification mail, 2FA sign-in code and reset code still mailed, after 3 days the VERIFY rule is back. UI case (composer instead of verify card in launch mode) is skipped with a visible reason until the frontend part ships.
+- `scripts/load-test.mjs`: `--chat-rate` (1 = everyone chats every loop) and an errors-by-kind breakdown. 40 users, chat-rate 1: 1,590 chats, 903 refused, all personal-limit ("הגעת למגבלת ההודעות היומית"), none the shared cap.
+- Mock helpers added: `GET /__lock?busy=1|0`, `GET /__prop`, `GET /__advance`. Note the mock turns `VERIFY_POSTING` off by default (production default is on); specs that test verification set it.
