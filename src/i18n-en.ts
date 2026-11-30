@@ -2410,4 +2410,6 @@ export const EN: Record<string, string> = {
   // Pro features (server messages, T63)
   "אפשר לבנות את התוכנית מחדש עד פעמיים בשבוע": "You can rebuild the plan up to twice a week",
   "לא הצלחנו לבנות תוכנית כרגע. נסו שוב בעוד רגע.": "We couldn't build a plan right now. Please try again in a moment.",
+  "לשונית \"אני\" מסודרת בארבעה חלקים ברורים": "The \"Me\" tab is organized into four clear sections",
+  "החנות מסודרת יותר: לשוניות ראשיות ו\"עוד\"": "A tidier store: main tabs and \"More\"",
 };

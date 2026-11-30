@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.25.0 (2026-11-30)
+- Frontend T57 (Me tab in 4 sections, plan row) and T58 (store first-run, tabs + more, Pro badges). Backend T63 (Apps Script): structured weeklyPlan with cache and 2 regenerations, monthlyReport, advancedStats (Pro-only when on). SERVER_VERSION 6.25.0.
+
 ## 6.24.0 (2026-11-30)
 - Frontend T56: free/pro hero claims via data-only, 390px layout without overlap. QA: Pro e2e (7 tests, 36 total). Backend T62: Supabase port complete (admin, events, Strava callback, team posts), migratePhotos admin action, runbook go-live checklist. SERVER_VERSION 6.24.0.
 
