@@ -13,7 +13,7 @@
  */
 import { currentUser } from './session';
 
-export type Source = 'trial' | 'paddle' | 'admin' | 'launch' | null;
+export type Source = 'trial' | 'paddle' | 'admin' | 'launch' | 'gift' | null;
 export interface Entitlements {
   enabled: boolean;
   tier?: 'free' | 'pro';
@@ -24,6 +24,8 @@ export interface Entitlements {
   trialAvailable?: boolean;
   limits?: { chatDaily?: number; trackers?: number | null };
   features?: { weeklyPlan?: boolean; gpsExport?: boolean };
+  /** Paddle customer portal, when the server provides one (hidden otherwise). */
+  manageUrl?: string | null;
   prices?: { monthly?: number; year?: number; yearly?: number; founding?: number | null; foundingLeft?: number; currency?: string };
 }
 /** What the UI shows: free, a trial, the 30-day launch gift, or a paid/admin Pro. */
@@ -51,7 +53,7 @@ export function isPro(e: Entitlements | null = entitlements(), now = Date.now())
 
 export function planKind(e: Entitlements | null = entitlements(), now = Date.now()): PlanKind {
   if (!isPro(e, now)) return 'free';
-  return e!.source === 'trial' ? 'trial' : e!.source === 'launch' ? 'gift' : 'pro';
+  return e!.source === 'trial' ? 'trial' : e!.source === 'launch' || e!.source === 'gift' ? 'gift' : 'pro';
 }
 
 /** Whole days left (rounded up) of a trial or the launch gift; null otherwise. */

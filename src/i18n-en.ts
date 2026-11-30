@@ -2332,4 +2332,5 @@ export const EN: Record<string, string> = {
   "מסך \"משמעת פרו\" מוכן (יופעל בהשקה)": "The \"Mishmaat Pro\" screen is ready (turns on at launch)",
   "קודי אימות במייל: הודעה ברורה כשהמכסה היומית נגמרת": "E-mail codes: a clear message when the daily quota runs out",
   "מחיקת חשבון מבטלת גם מנוי פעיל": "Deleting your account also cancels an active subscription",
+  "תיקונים קטנים בתשתית המנויים": "Small fixes in the subscription infrastructure",
 };

@@ -46,6 +46,7 @@ describe('entitlements from the server', () => {
     expect(planKind(gift(9), NOW)).toBe('gift');
     expect(daysLeft(gift(9), NOW)).toBe(9);
     expect(trialDaysLeft(gift(9), NOW)).toBeNull();
+    expect(planKind({ ...gift(9), source: 'gift' }, NOW)).toBe('gift');
     expect(planKind(paid, NOW)).toBe('pro');
     expect(daysLeft(paid, NOW)).toBeNull();
     expect(trackerLimit(paid)).toBe(Infinity);

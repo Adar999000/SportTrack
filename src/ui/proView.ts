@@ -112,7 +112,8 @@ function stateCard(): HTMLElement | '' {
   else {
     if (e.status === 'past_due') lines.push(h('p', { class: 'form-error' }, t('התשלום לא עבר'), '. ', t('אפשר לעדכן את אמצעי התשלום בכל עת.')));
     lines.push(h('p', null, e.until ? tr`המנוי פעיל עד ${end}, ומתחדש אוטומטית.` : t('המנוי פעיל')));
-    if (e.source === 'paddle') lines.push(h('p', { class: 'hint' }, t('ביטול המנוי יתווסף כאן לפני ההשקה. עד אז אפשר לבטל דרך "פנייה למנהל" במסך "אני".')));
+    if (e.manageUrl && /^https:\/\//.test(e.manageUrl)) lines.push(h('a', { class: 'btn', href: e.manageUrl, target: '_blank', rel: 'noopener' }, t('ניהול המנוי והחשבוניות')));
+    else if (e.source === 'paddle') lines.push(h('p', { class: 'hint' }, t('ביטול המנוי יתווסף כאן לפני ההשקה. עד אז אפשר לבטל דרך "פנייה למנהל" במסך "אני".')));
   }
   return h('section', { class: 'card stack pro-state', 'aria-labelledby': 'pro-state-h' },
     h('h2', { class: 'card-title', id: 'pro-state-h' }, proBadge('', kind === 'gift'), ' ',
