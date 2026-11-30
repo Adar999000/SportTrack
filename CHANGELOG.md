@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.26.0 (2026-11-30)
+- QA T59: timeline e2e on the mock clock (10 tests, 46 total), screenshot pack (`npm run screens`, team/screens), fixes for Pro reminder logging and RTL password field. Backend T63 Supabase mirror; T66 Pro analytics allow-list + adminPro. SERVER_VERSION 6.26.0.
+
 ## 6.25.0 (2026-11-30)
 - Frontend T57 (Me tab in 4 sections, plan row) and T58 (store first-run, tabs + more, Pro badges). Backend T63 (Apps Script): structured weeklyPlan with cache and 2 regenerations, monthlyReport, advancedStats (Pro-only when on). SERVER_VERSION 6.25.0.
 

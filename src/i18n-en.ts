@@ -2412,4 +2412,6 @@ export const EN: Record<string, string> = {
   "לא הצלחנו לבנות תוכנית כרגע. נסו שוב בעוד רגע.": "We couldn't build a plan right now. Please try again in a moment.",
   "לשונית \"אני\" מסודרת בארבעה חלקים ברורים": "The \"Me\" tab is organized into four clear sections",
   "החנות מסודרת יותר: לשוניות ראשיות ו\"עוד\"": "A tidier store: main tabs and \"More\"",
+  "תיקון: הסיסמה בהרשמה כבר לא מוסתרת מתחת לכפתור \"הצגה\"": "Fix: the sign-up password no longer hides under the \"Show\" button",
+  "תיקון: תזכורות פרו לא נעלמות אחרי רענון": "Fix: Pro reminders no longer vanish after a refresh",
 };
