@@ -2455,4 +2455,5 @@ export const EN: Record<string, string> = {
   // T64
   "אפשר לבנות מחדש עוד פעם אחת השבוע": "You can rebuild it once more this week",
   "פרו: תוכנית שבועית מהעוזר, דוח חודשי לשיתוף וגרפים של 12 שבועות (יופעלו בהשקה)": "Pro: a weekly plan from the assistant, a shareable monthly report and 12-week charts (turn on at launch)",
+  "מוכנות להשקה: מכסת העוזר לפי התקציב, מצב השקה בלי אימות מייל ל-48 שעות": "Launch readiness: assistant cap follows the budget, launch mode without e-mail verification for 48 hours",
 };

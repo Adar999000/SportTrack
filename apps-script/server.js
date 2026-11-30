@@ -8,7 +8,7 @@
  *   OPENAI_API_KEY  (required for the chat bot)
  *   OPENAI_MODEL    (optional, default below)
  *   CHAT_DAILY_LIMIT (optional, messages per user per day, default 20)
- *   CHAT_GLOBAL_DAILY_LIMIT (optional, messages per day for everyone together, default 150)
+ *   CHAT_GLOBAL_DAILY_LIMIT (optional, messages per day for free users together; default from the AI budget, at least 1000)
  *   CHAT_MAX_REPLY_TOKENS (optional, default 350)
  * A signing secret is created automatically on first run.
  */
@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.26.0';
+const SERVER_VERSION = '6.28.0';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -333,13 +333,28 @@ function emailVerified(r) {
 }
 function verifyRequired() { return props().getProperty('VERIFY_POSTING') !== '0'; }
 /** Community actions need a verified email (spam and fake accounts). Admins are exempt. */
+/**
+ * Launch mode (T67, Script property LAUNCH_MODE = '1', or the admin switch): people who signed up less than 48 hours ago
+ * can post without verifying their e-mail and get no verification mail, so launch-day mail goes to sign-in and reset
+ * codes only. After 48 hours the usual rule applies again.
+ */
+const LAUNCH_GRACE_HOURS = 48;
+function launchMode() { return props().getProperty('LAUNCH_MODE') === '1'; }
+function inLaunchGrace(r) {
+  return launchMode() && Date.now() - (Date.parse(String(r[U.created])) || 0) < LAUNCH_GRACE_HOURS * 36e5;
+}
+function launchStatus() {
+  return { on: launchMode(), since: props().getProperty('LAUNCH_SINCE') || null, graceHours: LAUNCH_GRACE_HOURS };
+}
+
 function requireVerified(me) {
-  if (!verifyRequired() || me.r[U.role] === 'admin' || emailVerified(me.r)) return;
+  if (!verifyRequired() || me.r[U.role] === 'admin' || emailVerified(me.r) || inLaunchGrace(me.r)) return;
   throw new Error('VERIFY: כדי לפרסם בקהילה צריך לאמת את כתובת המייל. שלחנו קוד במסך "אני".');
 }
 
 function sendVerifyCode(me) {
   if (emailVerified(me.r)) return { ok: true, verified: true };
+  if (inLaunchGrace(me.r)) return { ok: true, launchMode: true }; // no mail during the launch grace period
   const cache = CacheService.getScriptCache();
   const key = 'ver-' + me.r[U.id];
   const prev = parseJSON(cache.get(key), null);
@@ -421,6 +436,13 @@ function targetId(me, userId) {
 
 function normEmail(e) {
   return String(e || '').trim().toLowerCase();
+}
+
+/** Like withLock, but gives up at once when the lock is busy (returns null). For analytics only, never user data. */
+function tryWithLock(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(0)) return null;
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 
 function withLock(fn) {
@@ -1511,6 +1533,10 @@ function setSiteConfig(me, req) {
   const c = siteConfig();
   ['a11yName', 'a11yPhone', 'a11yEmail'].forEach((k) => { if (typeof req[k] === 'string') c[k] = req[k].trim().slice(0, 120); });
   if (typeof req.verifyPosting === 'boolean') props().setProperty('VERIFY_POSTING', req.verifyPosting ? '1' : '0');
+  if (typeof req.launchMode === 'boolean') {
+    props().setProperty('LAUNCH_MODE', req.launchMode ? '1' : '0');
+    if (req.launchMode) props().setProperty('LAUNCH_SINCE', new Date().toISOString());
+  }
   if (typeof req.spotifyClientId === 'string') {
     const id = req.spotifyClientId.trim();
     if (id && !/^[a-f0-9]{32}$/.test(id)) throw new Error('מזהה Spotify צריך להיות 32 תווים (Client ID)');
@@ -1534,6 +1560,7 @@ function adminSettings() {
     mail: mailStatus(),
     verifyPosting: verifyRequired(),
     subscriptions: subscriptionStats(),
+    launch: launchStatus(),
   };
 }
 
@@ -1704,7 +1731,7 @@ function chat(me, req) {
   const limit = chatBaseLimit(me) + (function () {
     try { return perksFor(rewardsFor(me.r).level.n).chatBonus; } catch (e) { return 0; }
   })();
-  const globalLimit = Number(props().getProperty('CHAT_GLOBAL_DAILY_LIMIT')) || 150;
+  const globalLimit = chatGlobalLimit();
   const cache = CacheService.getScriptCache();
   const day = new Date().toISOString().slice(0, 10);
   const ck = 'chat-' + me.r[U.id] + '-' + day;
@@ -1716,7 +1743,8 @@ function chat(me, req) {
     if ((Number(extraOf(me.r).chatCredits) || 0) > 0) useCredit = true;
     else throw new Error('הגעת למגבלת ההודעות היומית לבוט (' + limit + '). אפשר לחזור מחר או לקנות הודעות במטבעות.');
   }
-  if (usedAll >= globalLimit) throw new Error('הבוט הגיע למגבלה היומית הכללית. אפשר לחזור מחר.');
+  // Pro (and everyone while subscriptions are off) isn't stopped by the shared daily cap; the monthly budget still applies.
+  if (usedAll >= globalLimit && !entitlements(me).pro) throw new Error('הבוט הגיע למגבלה היומית הכללית. אפשר לחזור מחר.');
 
   const weeks = rows('Weeks');
   const isAdmin = me.r[U.role] === 'admin';
@@ -1770,6 +1798,23 @@ function chat(me, req) {
 }
 
 const DEFAULT_AI_BUDGET = 5; // USD per month
+/** A typical assistant message (system prompt with the user's data + reply), for the budget-based daily cap. */
+const TYPICAL_CHAT_TOKENS = { prompt_tokens: 2000, completion_tokens: 300 };
+const CHAT_GLOBAL_FLOOR = 1000;
+/**
+ * Messages per day for all free users together (T67): the property CHAT_GLOBAL_DAILY_LIMIT if set, otherwise what the
+ * monthly AI budget pays for spread over 30 days at the model's price, never below 1000. The monthly budget itself is
+ * still enforced on every call (openai()), so the cap only spreads usage over the month.
+ */
+function chatGlobalLimit() {
+  const set = Number(props().getProperty('CHAT_GLOBAL_DAILY_LIMIT'));
+  if (set > 0) return set;
+  const model = props().getProperty('OPENAI_MODEL') || DEFAULT_MODEL;
+  const mp = MODEL_PRICES[model] || MODEL_PRICES[DEFAULT_MODEL];
+  const perMsg = (TYPICAL_CHAT_TOKENS.prompt_tokens * (Number(props().getProperty('AI_PRICE_IN')) || mp[0]) +
+    TYPICAL_CHAT_TOKENS.completion_tokens * (Number(props().getProperty('AI_PRICE_OUT')) || mp[1])) / 1e6;
+  return Math.max(CHAT_GLOBAL_FLOOR, Math.floor(aiBudget() / perMsg / 30));
+}
 function aiMonthKey() { return 'AI_SPEND_' + new Date().toISOString().slice(0, 7); }
 function aiBudget() { return Number(props().getProperty('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET; }
 function aiSpend() { return Number(props().getProperty(aiMonthKey())) || 0; }
@@ -2594,7 +2639,8 @@ function track(me, events) {
   if (!keys.length) return { ok: true };
   const day = todayStr();
   const uid = me.r[U.id];
-  return withLock(() => {
+  // Analytics may be lost under load; user writes must not wait behind it (T67).
+  const done = tryWithLock(() => {
     const sh = analyticsSheet();
     const n = sh.getLastRow();
     const from = Math.max(2, n - 400);
@@ -2615,6 +2661,7 @@ function track(me, events) {
     appendRows(sh, appends);
     return { ok: true };
   });
+  return done || { ok: true, skipped: true };
 }
 
 function adminAnalytics(days) {
@@ -2662,7 +2709,7 @@ function landingHit(req) {
   if (n >= LANDING_HOURLY_CAP) return { ok: true }; // flood: drop silently
   cache.put(hk, String(n + 1), 3700);
   const day = todayStr();
-  withLock(() => {
+  const done = tryWithLock(() => {
     const sh = analyticsSheet();
     const last = sh.getLastRow();
     const from = Math.max(2, last - 400);
@@ -2670,8 +2717,9 @@ function landingHit(req) {
     const i = recent.findIndex((r) => String(r[AN.day]) === day && r[AN.event] === e);
     if (i >= 0) sh.getRange(from + i, AN.count + 1).setValue((Number(recent[i][AN.count]) || 0) + 1);
     else appendRows(sh, [[day, e, 1, '[]']]);
+    return true;
   });
-  return { ok: true };
+  return done ? { ok: true } : { ok: true, skipped: true };
 }
 
 /** The calendar day (Asia/Jerusalem) of an ISO timestamp. */

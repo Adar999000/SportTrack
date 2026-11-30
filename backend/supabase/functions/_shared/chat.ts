@@ -9,7 +9,7 @@
 import { admin, bump, env, fail, getSetting, type Me, must, peekCounter, type Req, selectAll, setSetting } from './ctx.ts';
 import { summaryOf } from './admin.ts';
 import {
-  adminChatContext, CHAT_GLOBAL_DAILY_LIMIT, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
+  adminChatContext, chatGlobalLimitFor, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
   chatUserContext, DEFAULT_AI_BUDGET, DEFAULT_MODEL, perksFor, PUBLIC_CHAT_HISTORY, publicSystemPrompt, todayStr, toolAction, TOOLS_GUIDE,
 } from './logic.ts';
 import { entitlementsOf } from './billing.ts';
@@ -66,14 +66,16 @@ export async function chat(me: Me, req: Req) {
   const rw = await rewardsOf(me.p).catch(() => null);
   // free 5 / pro 60 when subscriptions are on, otherwise CHAT_DAILY_LIMIT (20); plus the level bonus
   const limit = (await entitlementsOf(me.p)).limits.chatDaily + (rw ? perksFor(rw.level.n).chatBonus : 0);
-  const globalLimit = Number(env('CHAT_GLOBAL_DAILY_LIMIT')) || CHAT_GLOBAL_DAILY_LIMIT;
+  const budget = Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(env('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET;
+  const globalLimit = chatGlobalLimitFor(Number(env('CHAT_GLOBAL_DAILY_LIMIT')), budget, env('OPENAI_MODEL') || DEFAULT_MODEL, Number(env('AI_PRICE_IN')), Number(env('AI_PRICE_OUT')));
   const ck = 'chat-' + me.id + '-' + day(), gk = 'chat-all-' + day();
   let useCredit = false;
   if ((await peekCounter(ck)) >= limit) {
     if ((Number(me.p.chat_credits) || 0) > 0) useCredit = true;
     else fail('הגעת למגבלת ההודעות היומית לבוט (' + limit + '). אפשר לחזור מחר או לקנות הודעות במטבעות.');
   }
-  if ((await peekCounter(gk)) >= globalLimit) fail('הבוט הגיע למגבלה היומית הכללית. אפשר לחזור מחר.');
+  // Pro (and everyone while subscriptions are off) isn't stopped by the shared cap; the monthly budget still applies.
+  if ((await peekCounter(gk)) >= globalLimit && !(await entitlementsOf(me.p)).pro) fail('הבוט הגיע למגבלה היומית הכללית. אפשר לחזור מחר.');
 
   const isAdmin = me.p.role === 'admin';
   const adminScope = isAdmin && (req.scope === 'all' || (req.userId && req.userId !== me.id));
