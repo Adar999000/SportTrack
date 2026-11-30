@@ -1,3 +1,4 @@
+import { proAdminCard } from './proAdminCard';
 import { feedbackCard } from './feedbackCard';
 import { funnelCard } from './funnelCard';
 import { photoUrl } from '../session';
@@ -369,6 +370,7 @@ export function renderAdmin(root: HTMLElement): void {
     h('summary', { class: 'card-title' }, t('סקירה שבועית (30 דקות)')),
     h('ol', { class: 'review-list' }, ([
       ['.funnel-card', t('משפך'), t('השלב החלש ביותר הוא הנושא של השבוע')],
+      ['.pro-admin', 'Pro', t('ניסיונות, תשלום, נטישה, ואיזה רגע עובד')],
       ['.feedback-card', t('משוב'), t('ממוצע יום 3 ויום 7, תשובות כתובות ומי ביקש תשובה')],
       ['.inbox-card', t('פניות'), t('לענות על הכל תוך 24 שעות, מהישנה לחדשה')],
       ['.admin-analytics', t('אנליטיקס'), t('פעילים השבוע, ומה משתמשים בו ומה לא')],
@@ -389,6 +391,7 @@ export function renderAdmin(root: HTMLElement): void {
       list,
     ),
     funnelCard(),
+    proAdminCard(),
     feedbackCard((id, name) => void openThreadFor(id, name)),
     analyticsCard(),
     serverCard(),

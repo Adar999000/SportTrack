@@ -109,7 +109,7 @@ export const canStartTrial = (e: Entitlements | null = entitlements()) => proOn(
  * M5 GPS export / history, M6 Pro-only character, M8 trial day 12 / 14. M7 is the #pro page itself.
  * Proactive cards (M1, M4, M8) share one cap: at most one per 7 days, none within 7 days of a dismissal.
  */
-export type Moment = 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M8';
+export type Moment = 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8';
 export const PROACTIVE: Moment[] = ['M1', 'M4', 'M8'];
 const WEEK = 7 * 864e5;
 

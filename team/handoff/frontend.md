@@ -94,6 +94,21 @@
   - Access: free users with Pro on see locked previews linking to #pro; with Pro off, report and trends are open to all.
   - Checked against the mock with PRO_ENABLED=1: the real monthlyReport/advancedStats, and a stubbed weeklyPlan (the mock's AI reply isn't JSON).
 
+- **T46 Pro events + admin Pro card**:
+  - Events go through `promptShown`/`promptDismissed` in `src/ui/upsell.ts`, using the server's allow-listed names `pro:prompt:m1..m8` and `pro:prompt-dismiss:m1..m8`:
+    - Proactive cards are counted once per app session (they used to be counted on every Today re-render).
+    - M2 is counted when the inline limit message shows (it used to be on the link tap).
+    - The Pro page sends `pro:view` plus `pro:prompt:m7` (server attribution treats m7 as the page).
+    - The unsupported `pro:prompt:locked` is gone.
+    - `pro:trial-start`, `pro:checkout-start` and `pro:cancel` are unchanged.
+    - Verified against the PRO_ENABLED mock: the server stored m3, the m3 dismiss, m7, view and trial-start.
+  - `src/ui/proAdminCard.ts` (admin screen, after the funnel card; hidden when Pro is off or `adminPro` is unknown):
+    - 7/30/90 toggle.
+    - Tiles: trial starts and rate, trial→paid (converted / ended), paid now, MRR, 30-day churn, founding used, Pro page viewers, checkouts and cancels.
+    - A per-moment table: shown / dismissed / dismiss rate / credited trials, plus trials with no offer.
+    - Rates show "מעט מדי" when the server sends null.
+    - Also added to the weekly-review list.
+
 ## In progress
 
 ## Requests to other agents
