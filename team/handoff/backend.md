@@ -1,6 +1,20 @@
 # Handoff: backend
 
 ## Done
+### Chat 6.14.0 mirrored in the Supabase port (status: review)
+- `chat` and `publicChat` were not ported yet, so they are now (`_shared/chat.ts`): same system prompts (generated from server.js
+  into `logic.ts`), 12-message history (1200 chars) / 6 for visitors (500), max_tokens 500, temperature 0.7, `gpt-4.1-mini`,
+  `MODEL_PRICES` + monthly budget, daily limits + level chat bonus + chat credits, tools (actions returned to the app, contact_admin
+  via createMessage). Not yet: the admin's statistical views (scope "all" / another user) — they need `userSummary`.
+- `tests/supabase-chat.test.ts` compares the exact OpenAI request (system prompt incl. user context, history, model, tokens,
+  temperature, tools), the budget cost and tool validation with Apps Script. If the prompt changes again, update both
+  (or regenerate the `logic.ts` block from server.js); the test fails when they differ.
+
+### listUsers testAccount (follow-up, status: review)
+- `listUsers` (Apps Script) returns `testAccount` per user, so the admin switch shows the real state after a reload.
+- Supabase: `listUsers` is now ported (`_shared/admin.ts`, rules in `logic.ts` `listUserRow`), with `testAccount`; removed from NOT_PORTED.
+- Tests: `tests/metrics.test.ts` (flag on/off in listUsers), `tests/supabase-metrics.test.ts` (port rows deep-equal Apps Script). SERVER_VERSION kept 6.13.0.
+
 ### T31 — Supabase port kept complete (status: review)
 - Ported to `backend/supabase`: `landing` (public), `adminFunnel` (cached 10 min in `settings`), `setTestAccount`, `surveyStatus`,
   `submitSurvey`, `dismissSurvey`, `adminFeedback`, plus `createMessage` (for the survey's reply thread). Quest `claimed`/`expiresAt`
@@ -71,6 +85,7 @@
 - Port the rest: duels (+ nightly settle via pg_cron), events, support messages, moderation/admin, chat/publicChat, Strava, team drip posts.
 - Photo copy Drive → Storage script (step 10 in the .md).
 - Leaderboard is still computed for all users (cached 5 min) like today; for scale make it a table refreshed by a scheduled job.
+- Chat: the admin's statistical views (scope all / another user) wait for `userSummary`.
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
