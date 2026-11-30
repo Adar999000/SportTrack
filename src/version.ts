@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '6.29.0',
+    date: '2026-11-30',
+    items: ['ניהול: כרטיס פרו עם נתוני מנויים, ומתג "מצב השקה"'],
+  },
+  {
     version: '6.28.0',
     date: '2026-11-30',
     items: ['מוכנות להשקה: מכסת העוזר לפי התקציב, מצב השקה בלי אימות מייל ל-48 שעות'],

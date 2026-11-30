@@ -2492,4 +2492,5 @@ export const EN: Record<string, string> = {
   "חשבונות ב-{0} השעות הראשונות מפרסמים בלי אימות מייל ולא מקבלים מייל אימות, כדי לחסוך מיילים ביום ההשקה. קודי כניסה ואיפוס נשלחים כרגיל.": "Accounts in their first {0} hours can post without verifying their email and get no verification mail, to save mail on launch day. Sign-in and reset codes are sent as usual.",
   "מצב השקה": "Launch mode",
   "פעיל מאז {0}.": "On since {0}.",
+  "ניהול: כרטיס פרו עם נתוני מנויים, ומתג \"מצב השקה\"": "Admin: a Pro card with subscription numbers, and a \"Launch mode\" switch",
 };

@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.29.0 (2026-11-30)
+- Frontend T46: admin Pro card (adminPro, 7/30/90), Pro events per moment (lowercase allow-list), proactive cards counted once per session; launch-mode admin toggle and verify-card grace.
+
 ## 6.28.0 (2026-11-30)
 - Backend T67: budget-driven shared chat cap (floor 1000, Pro bypass), track/landing skip when the lock is busy, LAUNCH_MODE (48h verify-free posting for new accounts, shown in admin). QA T65: load test + quota risk table in docs/SCALING.md. SERVER_VERSION 6.28.0.
 
