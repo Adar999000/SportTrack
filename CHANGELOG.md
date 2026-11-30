@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.17.1 (2026-11-30)
+- Backend T41 step 3: launch gift before first trial for existing users; Supabase billing mirror (plans, subscriptions table, RLS, parity tests, optional Paddle-Signature check). SERVER_VERSION 6.17.1.
+
 ## 6.17.0 (2026-11-30)
 - Backend T41: plans and entitlements, startTrial, checkoutUrl (Paddle), paddleWebhook verified by API fetch, adminGrantPro, Subscriptions sheet, MRR, tier limits; all inert until PRO_ENABLED='1'; 12 tests with a mocked Paddle API. QA: survey card + offline queue e2e. SERVER_VERSION 6.17.0.
 

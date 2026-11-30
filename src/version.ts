@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '6.17.1',
+    date: '2026-11-30',
+    items: ['תיקונים קטנים בתשתית המנויים'],
+  },
+  {
     version: '6.17.0',
     date: '2026-11-30',
     items: ['תשתית: מערכת מנויים מוכנה בשרת (כבויה עד ההשקה, שום דבר לא משתנה בינתיים)'],
