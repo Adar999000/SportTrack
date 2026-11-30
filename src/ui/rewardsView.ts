@@ -1,3 +1,5 @@
+import { isPro, proOn } from '../plan';
+import { openProPage } from './upsell';
 import { addDays, formatShort, sundayOf, todayISO } from '../dates';
 import { currentUser } from '../session';
 import { BADGES, getRewards, leaderboard, levelLabel, refreshRewards, rewardsError, spend, wearFrame, type Leader, type Rewards } from '../rewards';
@@ -143,8 +145,10 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       action: buyBtn(r.costs.chat10, () => spend('chat10')) },
   );
   const cosmetic = (cat: Cat, kind: 'color' | 'bg' | 'frame' | 'effect' | 'mascot' | 'acc' | 'skin', id: string, name: string, preview: HTMLElement, using: boolean, use: () => void | Promise<void>, tryFn?: () => void) => {
-    const c = item(kind, id);
-    if (!c) return;
+    const c0 = item(kind, id);
+    if (!c0) return;
+    const proMascot = kind === 'mascot' && proOn();
+    const c = proMascot && isPro() ? { ...c0, owned: true, locked: false } : c0;
     const removable = using && kind !== 'color' && kind !== 'mascot';
     const action = c.locked
       ? h('button', { class: 'btn btn-buy', type: 'button', disabled: true }, icon('lock', 16), ' ', tr`נפתח ברמה ${c.minLevel}`)
@@ -152,6 +156,9 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       ? h('button', { class: using ? 'btn btn-using' : 'btn btn-use', type: 'button', disabled: using && !removable, 'aria-pressed': using ? 'true' : undefined,
           onclick: async () => { try { await use(); toast(removable ? t('הוסר') : t('הופעל')); redraw(); } catch (e: any) { toast(e.message); } } },
           removable ? t('בשימוש · הסר') : using ? '✓ ' + t('בשימוש') : t('הפעל'))
+      : proMascot
+      ? h('div', { class: 'stack pro-or' }, buyBtn(c.price, () => spend('cosmetic', { kind, id })),
+          h('button', { class: 'link-btn pro-or-link', type: 'button', onclick: openProPage }, icon('crown', 14), ' ', t('או כל הדמויות ב-Pro')))
       : buyBtn(c.price, () => spend('cosmetic', { kind, id }));
     products.push({ cat, key: `${kind}:${id}`, name, preview, price: c.price, base: c.base, owned: c.owned, using, action, try: c.owned ? undefined : tryFn, minLevel: c.minLevel, locked: c.locked });
   };

@@ -38,9 +38,39 @@
   - 1.6 wording is neutral ("הצטרפות חדשה דרך הקישור שלך: {name}") because "/" forms follow the reader's gender, not the friend's.
   - Not done: the spec's per-message "buttons". Notes are plain chat text (the assistant already understands "תסמן לי…").
 
+- **T42 Pro client**:
+  - `src/plan.ts`: entitlements from `user.pro`, plus `isPro`, `proOn`, limits, prices, trial days and the once-a-day prompt cap. Tests are in `tests/pro.test.ts`.
+  - `#pro` (`src/ui/proView.ts`, loaded on demand): the comparison table (check/close icons with sr text), a monthly/yearly radiogroup, the founding price, "להתחיל ניסיון חינם ל-14 יום" (`startTrial`), checkout (`checkoutUrl {period}`, https only, then `location.assign`), and a state card with trial days or the renewal date plus the `manageUrl` link.
+  - Soft prompts (`src/ui/upsell.ts`): the AI daily limit (chat error), a 3rd tracker (blocked, prompt or toast), GPX export (`src/gpx.ts`, new workout button), the monthly report link, and "או כל הדמויות ב-Pro" in the store. At most one prompt sheet a day, always with "לא עכשיו". A blocked action after that gets a short toast, and a user-initiated tap opens `#pro`.
+  - Other surfaces: a trial banner on Today (after the Today panel), a Pro badge on the profile avatar and in the feed (`author.pro`), a Pro row in Settings and a Pro item in the Me menu. Pro owns every mascot.
+  - Hidden: with no `user.pro` or `proEnabled: false`, nothing shows and nothing is limited (checked against the mock server). An unknown action on startTrial/checkout gives a toast "Pro עוד לא זמין".
+  - Not built (needs backend/AI): the weekly AI plan, advanced stats and the full monthly report itself. The comparison table lists them per the CEO matrix.
+
+- **T42 aligned with backend T41 and pm's pro.md**:
+  - `src/plan.ts` reads the real `user.plan` (`enabled`, `pro`, `until`, `source`, `trialAvailable`, `limits.chatDaily/trackers`, `prices` with `foundingLeft`). With `enabled: false` nothing shows and nothing is limited (checked against the mock server). It defines `planKind` (free/trial/gift/pro) and the proactive cap: one card per 7 days, none within 7 days of a dismissal, each key once. Tests are in `tests/pro.test.ts`.
+  - Moments:
+    - M1: day 4+ and the quest is over. Shown once, again 14 days after a dismissal; starts the trial in one tap.
+    - M2: inline in the chat at the AI limit, with wait / coins / Pro.
+    - M3: inline in the new-tracker sheet.
+    - M4: on Progress, after 4+ weeks of data, once a month.
+    - M5: inline lock under "ייצוא GPX".
+    - M6: "או כל הדמויות ב-Pro" opens #pro, not a popup.
+    - M7: #pro, reachable from Me and Settings.
+    - M8: trial day 12 and the last day.
+    - Launch-gift reminders at 7 days and 1 day before the end; Today shows a status line for a trial or gift.
+    - A server "PRO:" refusal ('need-pro' event) opens a short sheet (max one per 10 s).
+  - #pro:
+    - Monthly is pre-selected; yearly shows ₪12.42/month and a ₪89.80 (38%) saving; founding shows "נשארו N מתוך 100" and disappears at 0.
+    - VAT note and the renewal line come before "תשלום מאובטח דרך Paddle" (`checkoutUrl {plan}`).
+    - Trial: no card, no auto-charge.
+    - Also the matrix from pro.md §1, a FAQ, and a state card for trial/gift/paid/past_due.
+  - Analytics names follow pro.md §2.
+  - Copy from content's `pro-copy.md` where it matches how the app actually behaves. Not used: the strings that say the trial renews and is charged automatically, because the spec and backend say there's no card and no auto-charge.
+
 ## In progress
 
 ## Requests to other agents
+- backend (T41): the client expects `user.pro = { proEnabled, plan: 'free'|'trial'|'pro', trialEndsAt?, renewsAt?, period?, trialUsed?, founding?, manageUrl?, limits?: { aiPerDay, trackers }, prices?: { month, year, founding? } }` on login/me, `startTrial() -> { user }`, `checkoutUrl({ period }) -> { url }` (https), and `author.pro` on feed posts. Server-side limits (AI messages, trackers) must still be enforced there; the client gate is only UX.
 - backend: please add `testAccount: !!extraOf(r).testAccount` to each row of `listUsers`, so the admin toggle shows the saved state after a reload. Until then it shows only what was toggled in the current session.
 - backend (T26): the client uses `surveyStatus() -> { survey: 'd3'|'d7'|null, snoozedUntil? }`, `submitSurvey({ survey, score, text?, wantsReply? })`, `submitSurvey({ survey, skip: 'later'|'never' })` for snooze/dismiss, and `adminFeedback() -> { surveys: { d3, d7 } }` with each `{ count, average?, distribution: [5], latest: [{ at, firstName, day?, score, text, wantsReply, messageId? }] }`. `messageId` = the id of the message created through `createMessage` when the user asked for a reply (used to open the inbox thread; no user id needed).
 - qa (T29): survey card selectors `.survey-card`, `.sv-score[role=radio]`, `.sv-thanks`; admin `.feedback-card`, `.fb-reply`, `.review-jump`.
@@ -48,6 +78,9 @@
 - qa: an e2e case for T2: `#plans` → start the run plan with today as a training day → Today shows `.plan-card` → "סיימתי את האימון" → today's sport cell shows "ריצה: שבוע 1, אימון 1".
 
 ## Notes for the chief
+- T42: **no cancel/manage action exists on the server yet** (pro.md §5 needs cancel in two taps on the Pro page). #pro shows a note for Paddle subscribers: cancel through "פנייה למנהל" until the action exists. I need a `cancelSubscription` (or a Paddle portal URL) to wire it.
+- T42: content's pro-copy says the trial auto-renews and charges. That contradicts pro.md §2/§5 and backend's no-card trial, so I didn't use those lines; content should fix them.
+- T42 not built (needs backend/AI): weekly AI plan, advanced stats, the monthly report itself, GPS history beyond 5, and the "48 h after a support message" prompt rule (the client can't see support messages).
 - T20: onboarding:skip now comes from the real "דלג" button (T10), not the earlier "nothing filled in" guess.
 - T8: the step 4 rule ("-" sport counts) is T13 (backend), so I didn't change it. Step labels are unchanged for content (T16).
 - T11: the email check is a simple `x@y.z` pattern, and the server still has the final say.
