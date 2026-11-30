@@ -128,6 +128,8 @@ function route(req) {
     case 'startTrial': return startTrial(me);
     case 'checkoutUrl': return checkoutUrl(me, req);
     case 'weeklyPlan': return weeklyPlan(me, req);
+    case 'monthlyReport': return monthlyReport(me, req);
+    case 'advancedStats': return advancedStats(me, req);
     case 'adminGrantPro': requireAdmin(me); return adminGrantPro(me, req);
     case 'cancelSubscription': return cancelSubscription(me);
     case 'exportData': return exportData(me);
@@ -1771,7 +1773,7 @@ function aiMonthKey() { return 'AI_SPEND_' + new Date().toISOString().slice(0, 7
 function aiBudget() { return Number(props().getProperty('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET; }
 function aiSpend() { return Number(props().getProperty(aiMonthKey())) || 0; }
 
-function openai(key, messages, tools) {
+function openai(key, messages, tools, opts) {
   if (aiSpend() >= aiBudget()) throw new Error('העוזר הגיע לתקציב החודשי שלו ויחזור בתחילת החודש הבא.');
   const payload = {
     model: props().getProperty('OPENAI_MODEL') || DEFAULT_MODEL,
@@ -1780,6 +1782,8 @@ function openai(key, messages, tools) {
     temperature: 0.7,
   };
   if (tools && tools.length) payload.tools = tools;
+  if (opts && opts.json) payload.response_format = { type: 'json_object' };
+  if (opts && opts.maxTokens) payload.max_tokens = opts.maxTokens;
   const res = UrlFetchApp.fetch('https://api.openai.com/v1/chat/completions', {
     method: 'post',
     contentType: 'application/json',
@@ -3043,10 +3047,163 @@ function subscriptionStats() {
 }
 
 /** A simple weekly workout + habits plan from the assistant (Pro). Counts as one assistant message. */
+// ----- Pro features (T63): weekly plan (AI, cached), monthly report and 12-week trends (computed)
+
+const PLAN_REGENERATIONS = 2;
+const PLAN_TEXT_MAX = 140;
+
+/** The week a plan is for: this week on Sunday, otherwise the coming one. */
+function planWeekStart(today) { return dowStr(today) === 0 ? today : addDaysStr(sundayStr(today), 7); }
+
+function weeklyPlanPrompt(goal, week) {
+  const dates = []; for (let i = 0; i < 7; i++) dates.push(addDaysStr(week, i));
+  return [
+    'בנה תוכנית שבועית פשוטה ומציאותית לשבוע ' + week + ' (ראשון עד שבת) לפי הנתונים שלי' + (goal ? ', למטרה: ' + goal : '') + '.',
+    'החזר JSON בלבד, בדיוק במבנה: {"habit": "הרגל אחד לשבוע", "days": [{"date": "YYYY-MM-DD", "workout": "...", "meal": "...", "tip": "..."}]}.',
+    'days: 7 ימים בדיוק, בתאריכים ' + dates.join(', ') + '. workout קצר וברור (מותר "מנוחה"), meal רעיון לארוחה בריאה ופשוטה, tip משפט קצר אחד. עד 140 תווים לכל שדה, בעברית.',
+  ].join('\n');
+}
+
+/** Keep only what the app shows: 7 days on the right dates, short strings. Throws if the model gave nothing usable. */
+function cleanPlan(raw, week) {
+  const p = typeof raw === 'string' ? parseJSON(raw, null) : raw;
+  if (!p || !Array.isArray(p.days)) throw new Error('לא הצלחנו לבנות תוכנית כרגע. נסו שוב בעוד רגע.');
+  const txt = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, PLAN_TEXT_MAX);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = p.days[i] || {};
+    days.push({ date: addDaysStr(week, i), workout: txt(d.workout) || 'מנוחה', meal: txt(d.meal), tip: txt(d.tip) });
+  }
+  return { week: week, habit: txt(p.habit), days: days };
+}
+
+function planText(plan) {
+  const names = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  return plan.days.map((d, i) => '• ' + names[i] + ': ' + d.workout + (d.meal ? ' · ' + d.meal : '')).join('\n') + (plan.habit ? '\n\nהרגל לשבוע: ' + plan.habit : '');
+}
+
+/** A structured weekly plan (Pro). Cached per user per week; `regenerate` makes a new one (2 a week). */
 function weeklyPlan(me, req) {
   requirePro(me);
+  const week = planWeekStart(todayStr());
+  const saved = extraOf(me.r).weeklyPlan || null;
+  const regen = !!req.regenerate;
+  const sameWeek = saved && saved.week === week;
+  const used = sameWeek ? Number(saved.regenerations) || 0 : 0;
+  if (sameWeek && !regen) return { plan: saved.plan, cached: true, regenerationsLeft: PLAN_REGENERATIONS - used, reply: planText(saved.plan) };
+  if (sameWeek && regen && used >= PLAN_REGENERATIONS) throw new Error('אפשר לבנות את התוכנית מחדש עד פעמיים בשבוע');
+  const key = props().getProperty('OPENAI_API_KEY');
+  if (!key) throw new Error('הבוט עדיין לא הוגדר (חסר מפתח OpenAI)');
   const goal = String(req.goal || '').trim().slice(0, 200);
-  return chat(me, { messages: [{ role: 'user', content: 'בנה לי תוכנית שבועית פשוטה לשבוע הבא (ראשון עד שבת): אימונים לפי הימים, רעיון לארוחה בריאה ביום, והרגל אחד לשבוע. התאם לנתונים שלי' + (goal ? ' ולמטרה: ' + goal : '') + '. רשימה קצרה, בלי הקדמות.' }] });
+  const system = 'אתה מאמן כושר והרגלים זהיר ומעשי של אפליקציית "משמעת אישית". אינך רופא: בלי דיאטות קיצוניות ובלי יעדים לא בטוחים. ' +
+    'עונים ב-JSON בלבד.\n\n' + APP_GUIDE + '\n\nנתוני המשתמש:\n\n' + userContext(me.r, rows('Weeks'), 6);
+  const msg = openai(key, [{ role: 'system', content: system }, { role: 'user', content: weeklyPlanPrompt(goal, week) }], null, { json: true, maxTokens: 900 });
+  const plan = cleanPlan(msg.content, week);
+  const regenerations = sameWeek ? used + 1 : 0;
+  setExtra(me, { weeklyPlan: { week: week, plan: plan, at: new Date().toISOString(), regenerations: regenerations } });
+  return { plan: plan, cached: false, regenerationsLeft: PLAN_REGENERATIONS - regenerations, reply: planText(plan) };
+}
+
+/** Days by date from a user's weeks (only days that exist). */
+function dayMapOf(weeks) {
+  const map = {};
+  weeks.forEach((w) => { const d = parseJSON(w.data, null); if (d && Array.isArray(d.days)) d.days.forEach((x, i) => { if (x) map[addDaysStr(String(w.sunday), i)] = x; }); });
+  return map;
+}
+
+/** Statistics for one month, computed from the user's own data (no AI). `workouts` = recorded workouts {start, durationS, distanceM}. */
+function monthStatsFor(weeks, workouts, month, today) {
+  const map = dayMapOf(weeks);
+  const first = month + '-01';
+  const last = addDaysStr(addDaysStr(first, 40).slice(0, 7) + '-01', -1);
+  const end = last < today ? last : today;
+  const meals = {};
+  ['breakfast', 'lunch', 'dinner'].forEach((k) => { meals[k] = { v: 0, x: 0, pct: null }; });
+  let days = 0, full = 0, wo = 0, run = 0, best = 0;
+  const byDow = [0, 0, 0, 0, 0, 0, 0], fullByDow = [0, 0, 0, 0, 0, 0, 0];
+  for (let d = first; d <= end; d = addDaysStr(d, 1)) {
+    days++;
+    const x = map[d];
+    if (x) ['breakfast', 'lunch', 'dinner'].forEach((k) => { if (x[k] === 'V') meals[k].v++; else if (x[k] === 'X') meals[k].x++; });
+    if (isFullDay(x)) { full++; fullByDow[dowStr(d)]++; run++; if (run > best) best = run; } else run = 0;
+    if (isWorkout(x)) { wo++; byDow[dowStr(d)]++; }
+  }
+  let v = 0, xx = 0;
+  Object.keys(meals).forEach((k) => { const m = meals[k]; m.pct = m.v + m.x ? Math.round((m.v / (m.v + m.x)) * 100) : null; v += m.v; xx += m.x; });
+  const rec = (workouts || []).filter((w) => { const d = Utilities.formatDate(new Date(Number(w.start) || 0), 'Asia/Jerusalem', 'yyyy-MM-dd'); return d >= first && d <= end; });
+  const weighIns = weeks.map((w) => ({ d: String(w.sunday), data: parseJSON(w.data, null) }))
+    .filter((w) => w.data && typeof w.data.startWeight === 'number' && w.d >= addDaysStr(first, -6) && w.d <= end)
+    .sort((a, b) => a.d.localeCompare(b.d)).map((w) => w.data.startWeight);
+  const pick = (arr) => { let i = 0; arr.forEach((n, k) => { if (n > arr[i]) i = k; }); return arr[i] > 0 ? i : null; };
+  const topDay = pick(byDow) !== null ? pick(byDow) : pick(fullByDow);
+  return {
+    month: month, days: days, fullDays: full, fullDaysPct: days ? Math.round((full / days) * 100) : 0,
+    meals: meals, mealsPct: v + xx ? Math.round((v / (v + xx)) * 100) : null,
+    workouts: wo, recorded: { count: rec.length, minutes: Math.round(rec.reduce((s, w) => s + (Number(w.durationS) || 0), 0) / 60), km: Math.round(rec.reduce((s, w) => s + (Number(w.distanceM) || 0), 0) / 100) / 10 },
+    weightChange: weighIns.length > 1 ? Math.round((weighIns[weighIns.length - 1] - weighIns[0]) * 10) / 10 : null, weighIns: weighIns.length,
+    bestStreak: best, topDay: topDay,
+  };
+}
+
+/** Month report with the change from the month before. */
+function monthlyReportFor(weeks, workouts, month, today) {
+  const cur = monthStatsFor(weeks, workouts, month, today);
+  const prevMonth = addDaysStr(month + '-01', -1).slice(0, 7);
+  const prev = monthStatsFor(weeks, workouts, prevMonth, today);
+  const diff = (a, b) => (a === null || b === null ? null : a - b);
+  return Object.assign(cur, { previous: { month: prevMonth, fullDaysPct: prev.fullDaysPct, mealsPct: prev.mealsPct, workouts: prev.workouts, minutes: prev.recorded.minutes },
+    change: { fullDaysPct: diff(cur.fullDaysPct, prev.fullDaysPct), mealsPct: diff(cur.mealsPct, prev.mealsPct), workouts: cur.workouts - prev.workouts, minutes: cur.recorded.minutes - prev.recorded.minutes } });
+}
+
+/** 12 weekly points (oldest first) for the trend charts. */
+function advancedStatsFor(weeks, workouts, today, n) {
+  n = n || 12;
+  const map = dayMapOf(weeks);
+  const byWeek = {};
+  weeks.forEach((w) => { byWeek[String(w.sunday)] = parseJSON(w.data, null); });
+  const out = [];
+  const thisWeek = sundayStr(today);
+  for (let k = n - 1; k >= 0; k--) {
+    const s = addDaysStr(thisWeek, -7 * k);
+    let v = 0, x = 0, wo = 0, full = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDaysStr(s, i);
+      if (d > today) break;
+      const day = map[d];
+      if (!day) continue;
+      ['breakfast', 'lunch', 'dinner'].forEach((m) => { if (day[m] === 'V') v++; else if (day[m] === 'X') x++; });
+      if (isWorkout(day)) wo++;
+      if (isFullDay(day)) full++;
+    }
+    const rec = (workouts || []).filter((w) => { const d = Utilities.formatDate(new Date(Number(w.start) || 0), 'Asia/Jerusalem', 'yyyy-MM-dd'); return d >= s && d <= addDaysStr(s, 6); });
+    const data = byWeek[s];
+    out.push({ weekStart: s, mealsPct: v + x ? Math.round((v / (v + x)) * 100) : null, workouts: wo, fullDays: full,
+      weight: data && typeof data.startWeight === 'number' ? data.startWeight : null,
+      minutes: Math.round(rec.reduce((t, w) => t + (Number(w.durationS) || 0), 0) / 60), km: Math.round(rec.reduce((t, w) => t + (Number(w.distanceM) || 0), 0) / 100) / 10 });
+  }
+  return { weeks: out };
+}
+
+/** The caller's weeks and recorded workouts (docs "wo:<id>"). */
+function myStatsData(me) {
+  const uid = me.r[U.id];
+  const weeks = rows('Weeks').filter((r) => r[W.user] === uid).map((r) => ({ sunday: String(r[W.sunday]), data: r[W.data] }));
+  const workouts = allRows(docsSheet(), 4).filter((r) => r[D.user] === uid && /^wo:/.test(String(r[D.id])) && r[D.json]).map((r) => parseJSON(r[D.json], null)).filter(Boolean);
+  return { weeks: weeks, workouts: workouts };
+}
+
+function monthlyReport(me, req) {
+  requirePro(me);
+  const today = todayStr();
+  const month = /^\d{4}-\d{2}$/.test(String(req.month || '')) && String(req.month) <= today.slice(0, 7) ? String(req.month) : today.slice(0, 7);
+  const d = myStatsData(me);
+  return { report: monthlyReportFor(d.weeks, d.workouts, month, today) };
+}
+
+function advancedStats(me) {
+  requirePro(me);
+  const d = myStatsData(me);
+  return advancedStatsFor(d.weeks, d.workouts, todayStr(), 12);
 }
 
 // ------------------------------------------------------------------ moving photos to Supabase Storage (T62, migration only)

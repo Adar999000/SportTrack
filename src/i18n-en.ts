@@ -2358,6 +2358,8 @@ export const EN: Record<string, string> = {
   "קודי אימות במייל: הודעה ברורה כשהמכסה היומית נגמרת": "E-mail codes: a clear message when the daily quota runs out",
   "מחיקת חשבון מבטלת גם מנוי פעיל": "Deleting your account also cancels an active subscription",
   "הכנות אחרונות להשקת פרו: מחירים מהשרת בדף הנחיתה, ביטול מנוי עד סוף התקופה": "Final prep for the Pro launch: server prices on the landing page, cancel keeps Pro until the period ends",
+  // migration (server message, T62)
+  "חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט": "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are missing from the script properties",
   // data location (T52)
   "{0} שינויים ממתינים לסנכרון": "{0} changes waiting to sync",
   "איפה הנתונים שלי": "Where my data is",
@@ -2390,7 +2392,6 @@ export const EN: Record<string, string> = {
   // landing hero (T56)
   "חינם להתחלה": "Free to start",
   // migration (server message, T62)
-  "חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט": "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are missing from the script properties",
   "דף הנחיתה מסודר יותר בטלפון": "A tidier landing page on phones",
   "תשתית: המעבר לשרת שמחזיק קהל גדול מוכן במלואו": "Infrastructure: the move to a server for large audiences is fully ready",
   // Me tab groups (T57)
@@ -2406,4 +2407,7 @@ export const EN: Record<string, string> = {
   "עוד קטגוריות": "More categories",
   "או כל הסטייל ב-Pro": "Or every style with Pro",
   "{0}: כלול ב-Pro, לפרטים": "{0}: included in Pro, see details",
+  // Pro features (server messages, T63)
+  "אפשר לבנות את התוכנית מחדש עד פעמיים בשבוע": "You can rebuild the plan up to twice a week",
+  "לא הצלחנו לבנות תוכנית כרגע. נסו שוב בעוד רגע.": "We couldn't build a plan right now. Please try again in a moment.",
 };

@@ -190,7 +190,8 @@ describe('limits when subscriptions are on', () => {
     const u = w.reg('u');
     expect(w.be.post({ action: 'weeklyPlan', token: u.token }).error).toMatch(/^PRO: /);
     w.be.post({ action: 'startTrial', token: u.token });
-    expect(w.be.post({ action: 'weeklyPlan', token: u.token, goal: 'ריצת 5 ק"מ' }).reply).toBeTruthy();
+    // past the Pro gate (the mock's assistant doesn't answer JSON here; tests/pro-features.test.ts covers the plan itself)
+    expect(w.be.post({ action: 'weeklyPlan', token: u.token, goal: 'ריצת 5 ק"מ' }).error ?? '').not.toMatch(/^PRO:/);
   });
 
   it('custom trackers: 2 on free (existing ones keep syncing), unlimited on Pro', () => {
