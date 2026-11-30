@@ -7,9 +7,23 @@ import { h, toast } from './dom';
 
 let seq = 0;
 
+/** Launch mode (T67): the server said this account may post without verifying until 48 h after sign-up. */
+const graceKey = (uid: string) => 'launch-grace:' + uid;
+export function inLaunchGrace(): boolean {
+  const u = currentUser();
+  if (!u) return false;
+  try { const until = localStorage.getItem(graceKey(u.userId)); return !!until && Date.parse(until) > Date.now(); } catch { return false; }
+}
+function rememberGrace(): void {
+  const u = currentUser();
+  if (!u) return;
+  const until = new Date((Date.parse(u.createdAt) || Date.now()) + 48 * 36e5).toISOString();
+  try { localStorage.setItem(graceKey(u.userId), until); } catch { /* ignore */ }
+}
+
 export function verifyCard(opts: { reason?: string; onVerified?: () => void } = {}): HTMLElement | '' {
   const u = currentUser();
-  if (!u || u.emailVerified !== false) return '';
+  if (!u || u.emailVerified !== false || inLaunchGrace()) return '';
   const id = 'vc' + ++seq;
   const body = h('div', { class: 'stack' });
   // one live region for errors and confirmations, so nothing fails silently
@@ -50,7 +64,16 @@ export function verifyCard(opts: { reason?: string; onVerified?: () => void } = 
   };
   const send = async (resent = false) => {
     say(t('שולח…'));
-    try { await call('sendVerifyCode'); askCode(resent); } catch (e: any) { say(e.message, true); }
+    try {
+      const r = await call<{ launchMode?: boolean }>('sendVerifyCode');
+      if (r?.launchMode) { // no code is sent in launch mode: posting already works
+        rememberGrace();
+        toast(t('בימים הראשונים אפשר לפרסם גם בלי אימות מייל. נבקש לאמת בהמשך.'));
+        opts.onVerified?.();
+        return;
+      }
+      askCode(resent);
+    } catch (e: any) { say(e.message, true); }
   };
   const first = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => send() }, t('שליחת קוד למייל'));
   body.replaceChildren(
