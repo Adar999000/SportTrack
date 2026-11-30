@@ -225,3 +225,16 @@ describe('admin', () => {
     expect(w.be.post({ action: 'adminSubscriptions', token: w.admin.token }).pro).toBe(3);
   });
 });
+
+describe('public site config for the landing pricing section', () => {
+  it('says whether Pro is on and gives the prices, without signing in; founding is null when sold out', () => {
+    const off = world({ enabled: false });
+    expect(off.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: false, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 100, currency: 'ILS' } });
+    const w = world();
+    expect(w.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: true, prices: { founding: 9.9, foundingLeft: 100 } });
+    // 100 founding activations in the log: sold out
+    w.be.post({ action: 'startTrial', token: w.reg('x').token }); // creates the Subscriptions sheet
+    for (let i = 0; i < 100; i++) w.be.sheets.Subscriptions.data.push([new Date(T0).toISOString(), 'u' + i, 'activated', 'active', 'founding', '', 'paddle', '']);
+    expect(w.be.post({ action: 'siteConfig' }).config.prices).toEqual({ monthly: 19.9, yearly: 149, founding: null, foundingLeft: 0, currency: 'ILS' });
+  });
+});

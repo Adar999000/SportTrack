@@ -8,7 +8,7 @@
  */
 import { admin, audit, bump, dailyCount, env, fail, getSetting, type Me, must, type Profile, publicUser, type Req, requireAdmin, selectAll, setSetting } from './ctx.ts';
 import {
-  entitlementsFor, FOUNDING_SEATS, grantPatch, hasLiveSubscription, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, subscriptionPatch, subscriptionStatsFor,
+  entitlementsFor, FOUNDING_SEATS, grantPatch, hasLiveSubscription, publicPricesFor, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, subscriptionPatch, subscriptionStatsFor,
   trialPatch,
 } from './logic.ts';
 
@@ -22,6 +22,9 @@ async function launchAt(): Promise<string> {
   if (!t) { t = new Date().toISOString(); await setSetting('PRO_LAUNCH', t); }
   return t;
 }
+
+/** For the landing pricing section (siteConfig). */
+export async function publicPrices() { return publicPricesFor(await foundingLeft()); }
 
 async function foundingLeft(): Promise<number> {
   const rows = must(await admin().from('subscriptions').select('user_id').eq('plan', 'founding').eq('event', 'activated'), 'founding') as { user_id: string }[];

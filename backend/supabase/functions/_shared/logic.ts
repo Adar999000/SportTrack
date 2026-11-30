@@ -954,6 +954,11 @@ export interface Plan {
 export interface PlanConfig { enabled: boolean; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
 export type PriceIds = Record<'monthly' | 'yearly' | 'founding', string>;
 
+/** Plan prices for public pages and entitlements; founding is null when the seats are gone. */
+export const publicPricesFor = (foundingLeft: number) => ({
+  monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft, currency: 'ILS',
+});
+
 export const isProPlan = (p: Plan, now = Date.now()) => p.tier === 'pro' && !!p.until && Date.parse(p.until) > now;
 const daysFrom = (fromIso: string | null | undefined, days: number, now: number) => new Date(Math.max(now, Date.parse(fromIso || '') || 0) + days * 864e5).toISOString();
 
@@ -978,7 +983,7 @@ export function entitlementsFor(p: Plan, role: string, cfg: PlanConfig, now = Da
     status: p.status || null, cancelAt: own && p.cancelAt ? p.cancelAt : null, trialAvailable: !p.trialUsed && !own,
     limits: { chatDaily: pro ? (cfg.chatPro || 60) : (cfg.chatFree || 5), trackers: pro ? null : FREE_TRACKERS },
     features: { weeklyPlan: pro, gpsExport: pro },
-    prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: cfg.foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: cfg.foundingLeft, currency: 'ILS' },
+    prices: publicPricesFor(cfg.foundingLeft),
   };
 }
 

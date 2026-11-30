@@ -1,6 +1,10 @@
 # Handoff: backend
 
 ## Done
+### siteConfig pricing (status: review)
+- `siteConfig` (public) now also returns `proEnabled` and `prices {monthly, yearly, founding (null when sold out), foundingLeft, currency}`;
+  same in Supabase (`publicPricesFor` in logic.ts). Tests in `tests/subscriptions.test.ts` and `tests/supabase-subscriptions.test.ts`.
+
 ### T54 + T60 (status: review)
 - **T54** `deleteAccount` first cancels a live Paddle subscription with `effective_from: immediately` (a GET confirms an
   already-canceled one); if Paddle can't confirm, nothing is deleted ("…ולכן החשבון לא נמחק"), so nobody is charged after deleting.

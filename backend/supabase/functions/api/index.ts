@@ -53,7 +53,8 @@ const PUBLIC: Record<string, Public> = {
   },
   siteConfig: async () => {
     const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
-    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' } };
+    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '',
+      proEnabled: billing.proEnabled(), prices: await billing.publicPrices() } };
   },
   clientError: async (r, jwt) => {
     let who: Me | null = null;

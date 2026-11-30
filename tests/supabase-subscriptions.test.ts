@@ -142,3 +142,13 @@ describe('T54/T60 parity', () => {
     expect(w.be.post({ action: 'me', token: u.token }).user.plan.cancelAt).toBe(base.current_billing_period.ends_at);
   });
 });
+
+describe('public prices parity', () => {
+  it('publicPricesFor matches siteConfig.prices', async () => {
+    const { publicPricesFor } = await import('../backend/supabase/functions/_shared/logic');
+    const w = world();
+    w.be.properties.set('PRO_ENABLED', '1');
+    expect(publicPricesFor(100)).toEqual(w.be.post({ action: 'siteConfig' }).config.prices);
+    expect(publicPricesFor(0)).toMatchObject({ founding: null, foundingLeft: 0 });
+  });
+});
