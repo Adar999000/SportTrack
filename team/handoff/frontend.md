@@ -83,6 +83,17 @@
   - Category tabs: הכל / סקינים / שימושי / דמויות plus "עוד" (`aria-expanded`), which reveals the rest. Pressed state works across both rows.
   - With Pro on, unowned characters and assistant accessories ("auras") show a Pro badge that links to #pro (M6, no popup), plus the "או כל הדמויות/הסטייל ב-Pro" link. Pro users own them all.
 
+- **T64 Pro feature screens** (`src/ui/proFeatures.ts`, `src/ui/reportView.ts`, helpers `src/insights.ts` + `tests/insights.test.ts`):
+  - **Weekly plan** (`weeklyPlan`): card on Today (after the training-plan card) and on #pro for Pro users.
+    - The first time each week it shows "לבנות תוכנית לשבוע" (one assistant message); after that it auto-loads the server's cached plan.
+    - Shows the habit, then today's row prominently (or the first day, labelled "the week starting Sunday X", when the plan is for next week), and "כל השבוע" in a `details`.
+    - "תוכנית חדשה" with regenerationsLeft (2 a week); `aria-busy` while building.
+    - Hidden when Pro is off (an assistant cost nobody asked for). Free users get no Today card; M1 covers the offer.
+  - **Monthly report** (`#report`, `#report-YYYY-MM`, under the Progress tab): month navigation, tiles (full days %, healthy meals %, workouts, recorded minutes / km, weight change, best streak, strongest weekday), changes vs last month in words with ▲/▼ (not colour), meals by type as bars, and "שיתוף כתמונה" through `shareOutside`. Linked from Progress ("הדוח החודשי" card) and from the M4 moment.
+  - **12-week trends** (`advancedStats`) on Progress: five inline-SVG line charts (meals %, workouts, full days, weight, recorded minutes) with gaps for missing weeks. Each has `role="img"` and an aria-label summary (last value and change).
+  - Access: free users with Pro on see locked previews linking to #pro; with Pro off, report and trends are open to all.
+  - Checked against the mock with PRO_ENABLED=1: the real monthlyReport/advancedStats, and a stubbed weeklyPlan (the mock's AI reply isn't JSON).
+
 ## In progress
 
 ## Requests to other agents

@@ -1,3 +1,4 @@
+import { weeklyPlanCard } from './proFeatures';
 import { greetingFor, nextTaskFor } from '../today';
 import { proTodayCard } from './upsell';
 import { isRTL, lang, t, tr } from '../i18n';
@@ -412,6 +413,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     isCurrent ? todayPanel(today) : '',
     isCurrent ? proTodayCard() : '',
     isCurrent ? planCard() : '',
+    isCurrent ? weeklyPlanCard('today') : '',
     isCurrent ? questCard() : '',
     isCurrent ? surveyCard() : '',
     sundayNoWeight ? h('div', { class: 'banner' }, t('שבוע חדש — אפשר להזין משקל התחלתי'), h('button', { class: 'link-btn', onclick: () => weight.focus() }, t('הזן'))) : '',

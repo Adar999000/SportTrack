@@ -1,3 +1,4 @@
+import { advancedStatsCard, reportLinkCard } from './ui/proFeatures';
 import { initNeedPro, monthlyReportTeaser } from './ui/upsell';
 import { initSurveyQueue } from './survey';
 import './styles.css';
@@ -63,7 +64,7 @@ interface Tab { names: Route['name'][]; hash: string; label: string; icon: strin
 
 function tabs(): Tab[] {
   const today: Tab = { names: ['week', 'tracker'], hash: HASH.week(), label: t('היום'), icon: 'week' };
-  const progress: Tab = { names: ['stats', 'history', 'workout'], hash: HASH.stats, label: t('התקדמות'), icon: 'stats' };
+  const progress: Tab = { names: ['stats', 'history', 'workout', 'report'], hash: HASH.stats, label: t('התקדמות'), icon: 'stats' };
   if (!hasBackend()) return [today, progress, { names: ['settings'], hash: HASH.settings, label: t('הגדרות'), icon: 'settings' }];
   return [today, progress, { names: ['profile', 'settings', 'chat', 'rewards', 'share', 'feed', 'admin', 'adminUser', 'plans', 'pro'], hash: HASH.profile, label: t('אני'), icon: 'profile' }];
 }
@@ -185,7 +186,7 @@ function render() {
     return;
   }
   // Keep in-progress forms (chat, profile edit) from being wiped by background updates.
-  if (key === lastRoute && (route.name === 'chat' || (route.name === 'profile' && route.edit) || route.name === 'adminUser' || route.name === 'admin' || route.name === 'rewards' || route.name === 'share' || route.name === 'feed' || route.name === 'workout' || route.name === 'music' || route.name === 'goals' || route.name === 'plans' || route.name === 'pro')) return;
+  if (key === lastRoute && (route.name === 'chat' || (route.name === 'profile' && route.edit) || route.name === 'adminUser' || route.name === 'admin' || route.name === 'rewards' || route.name === 'share' || route.name === 'feed' || route.name === 'workout' || route.name === 'music' || route.name === 'goals' || route.name === 'plans' || route.name === 'pro' || route.name === 'report')) return;
 
   nav.hidden = false;
   nav.replaceChildren(
@@ -207,7 +208,7 @@ function render() {
     case 'stats': {
       const a = h('div', { class: 'stack' }), b = h('div', { class: 'stack' });
       renderStats(a); renderHistory(b);
-      main.replaceChildren(monthlyReportTeaser(), progressBento(), workoutsCard(), a, b);
+      main.replaceChildren(monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), workoutsCard(), a, b);
       break;
     }
     case 'settings': renderSettings(main); break;
@@ -230,6 +231,7 @@ function render() {
     case 'goals': renderGoals(main); break;
     case 'plans': renderPlans(main); break;
     case 'pro': hasBackend() ? renderPro(main) : renderWeek(main, sundayOf(todayISO())); break;
+    case 'report': hasBackend() ? renderReport(main, route.month) : renderWeek(main, sundayOf(todayISO())); break;
     case 'feed': hasBackend() ? renderFeed(main, route.tab ?? 'posts') : renderWeek(main, sundayOf(todayISO())); break;
     case 'duel':
       call('joinDuel', { code: route.code }).then(() => { toast(t('הצטרפת לאתגר! בהצלחה 💪')); track('duel:join-link'); }).catch((e) => toast(e.message)).finally(() => navigate(HASH.duels));
@@ -255,6 +257,7 @@ const renderRewards = (m: HTMLElement) => void import('./ui/rewardsView').then((
 const renderShare = (m: HTMLElement) => void import('./ui/shareView').then((x) => x.renderShare(m));
 const renderPlans = (m: HTMLElement) => void import('./ui/plansView').then((x) => x.renderPlans(m));
 const renderPro = (m: HTMLElement) => void import('./ui/proView').then((x) => x.renderPro(m));
+const renderReport = (m: HTMLElement, month?: string) => void import('./ui/reportView').then((x) => x.renderReport(m, month));
 
 /** Level up or a new badge since the last time we looked: celebrate it once. */
 function checkMilestones() {
