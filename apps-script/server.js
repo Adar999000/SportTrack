@@ -2827,6 +2827,7 @@ function startTrial(me) {
   if (!proEnabled()) throw new Error('המסלולים עוד לא פתוחים');
   return withLock(() => {
     const u = findUser((r) => r[U.id] === me.r[U.id]);
+    grantLaunchGift(u); // an existing user gets the launch gift first (and keeps the trial for later)
     const plan = planOf(u.r);
     if (plan.trialUsed) throw new Error('תקופת הניסיון כבר נוצלה');
     if (isPro(plan)) throw new Error('כבר יש לך Pro');
