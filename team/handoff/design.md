@@ -45,6 +45,15 @@ Merged the release branch (resolved icons.ts/styles.css: kept the chief's `mic`/
 - Hero is never hidden; only opacity/transform animate. 390px and 1280px check: CLS about 0.0004, no page errors, no leftover hidden elements after scrolling, reduced-motion run has none of the classes. `tsc`, vitest 167, i18n, e2e (18 + 4) pass.
 - No new strings, so no i18n changes. I did not touch mascot*.ts, peek.ts or chatPanel.ts.
 
+## T45 (sellable: pricing, Pro look, fresh visuals)
+Merged the release branch (icons.ts/styles.css conflicts resolved, kept the chief's `mic`/`send`).
+1. **Pricing section** (`pricingSection()` in `src/ui/landingView.ts`, nav link "מחירים"): free and Pro cards, monthly/yearly toggle, founding ribbon, trial CTA, T35 motion (reveal, hover lift, gold shimmer). Prices live in one `PRICING` object at the top of that function's block. **Placeholders for the CEO to confirm:** Pro ₪19.90/month, ₪149/year (shows the monthly equivalent and the % saved), founding ₪9.90 for the first 100, 7-day trial, "cancel anytime", and the three Pro perks (more assistant messages, Pro skins/colors/characters, advanced insights). The CTA currently goes to sign-up; there is no payment flow yet. English strings added.
+2. **Pro visual language** (end of `src/styles.css`, plus `crown` icon in icons.ts) for frontend T42:
+   - Tokens: `--pro` gold fill, `--pro-2` light, `--pro-3` deep, `--pro-ink` text on gold, `--pro-text` gold text (dark-mode aware), `--pro-soft` tint, `--pro-line` border, `--pro-grad`, `--pro-glow`. Gold is only for Pro.
+   - Components: `.pro-badge` (+ `.sm`; markup: `<span class="pro-badge">` crown icon + "Pro"), `.btn.pro-btn` (one per screen, the upgrade action), `.card.pro-card` and `.pro-ribbon`, `.pro-locked` (+ `.pro-lock-icon`, `.pro-text`) for locked features, and the unlock sheet: `openSheet(...)` body made of `.unlock-hero` (`.unlock-crown` icon tile, h3, p), `.unlock-perks` (li with check icon), `.unlock-price`, `.unlock-cta` (a `.btn.pro-btn` plus a `.link-btn` "not now"), with the sheet itself getting class `unlock-sheet` (gold top edge, tint). High-contrast mode and `.a11y-motion` are handled.
+3. **Fresh visuals:** `scripts/team-cards/install-shots.cjs` now also captures a chat screen (the assistant marking a meal, the lion avatar and the floating lion are visible) and regenerates both `public/install/*` (now 5, manifest lists them) and `public/shots/*` (landing peek) from the current app. `scripts/team-cards/og.cjs` renders the new `public/og.jpg` from those screenshots. Run order: build with `VITE_API_URL=http://localhost:8787`, `install-shots.cjs`, `og.cjs`.
+Checks: `tsc`, vitest (194), i18n, e2e (18 + 4) pass; 390px and 1280px pricing checked (light and dark), no horizontal scroll, no page errors. Did not touch mascot code.
+
 ## In progress
 Nothing.
 

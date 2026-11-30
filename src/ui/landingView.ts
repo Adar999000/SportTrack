@@ -15,7 +15,7 @@ function isDark(): boolean {
 
 /** Top menu: section links (scroll, not routes), theme, language, sign in / sign up; a ☰ menu on phones. */
 function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
-  const links: [string, string][] = [['features', 'תכונות'], ['peek', 'הצצה'], ['how', 'איך זה עובד'], ['coins', 'מטבעות ואתגרים'], ['trust', 'אבטחה ופרטיות'], ['faq', 'שאלות נפוצות']];
+  const links: [string, string][] = [['features', 'תכונות'], ['peek', 'הצצה'], ['how', 'איך זה עובד'], ['coins', 'מטבעות ואתגרים'], ['trust', 'אבטחה ופרטיות'], ['pricing', 'מחירים'], ['faq', 'שאלות נפוצות']];
   const jump = (id: string) => {
     menu.hidden = true; burger.setAttribute('aria-expanded', 'false');
     const el = document.getElementById(id);
@@ -108,6 +108,44 @@ function todayMock(live: HTMLElement): HTMLElement {
   return h('div', { class: 'mock-today', role: 'group', 'aria-label': t('דוגמה למסך "היום". אפשר להקיש על משימה.') },
     h('div', { class: 'mock-head' }, h('div', null, h('p', { class: 'greet' }, t('בוקר טוב')), h('strong', null, t('היום')), note), rings),
     grid);
+}
+
+/** Pro prices in shekels. Defaults pending the CEO's final numbers: edit here only. */
+const PRICING = { monthly: 19.9, yearly: 149, founding: 9.9, foundingSeats: 100, trialDays: 7 };
+const shekel = (n: number) => '₪' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/** Pricing: free vs Pro cards with a monthly/yearly toggle and a founding-member ribbon. */
+function pricingSection(go: (to: 'login' | 'signup') => void): HTMLElement {
+  let yearly = false;
+  const price = h('span', { class: 'price-num' });
+  const unit = h('span', { class: 'price-unit' });
+  const sub = h('p', { class: 'price-sub', 'aria-live': 'polite' });
+  const draw = () => {
+    price.textContent = shekel(yearly ? PRICING.yearly : PRICING.monthly);
+    unit.textContent = ' / ' + (yearly ? t('לשנה') : t('לחודש'));
+    sub.textContent = yearly ? tr`שווה ל-${shekel(PRICING.yearly / 12)} לחודש. חוסכים ${Math.round((1 - PRICING.yearly / (PRICING.monthly * 12)) * 100)}%` : t('אפשר לעבור לתשלום שנתי ולחסוך');
+    tog.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === 'y') === yearly)));
+  };
+  const opt = (v: 'm' | 'y', label: string) => h('button', { type: 'button', 'data-v': v, 'aria-pressed': String(v === 'm'), onclick: () => { yearly = v === 'y'; draw(); } }, label);
+  const tog = h('div', { class: 'seg price-toggle', role: 'group', 'aria-label': t('מחזור תשלום') }, opt('m', t('חודשי')), opt('y', t('שנתי')));
+  const perks = (items: string[]) => h('ul', { class: 'price-perks' }, items.map((x) => h('li', null, icon('check', 16), ' ', x)));
+  const free = h('article', { class: 'price-card' },
+    h('h3', null, t('חינם')),
+    h('p', { class: 'price-big' }, h('span', { class: 'price-num' }, shekel(0)), h('span', { class: 'price-unit' }, ' / ' + t('לתמיד'))),
+    h('p', { class: 'price-sub' }, t('כל מה שצריך כדי להתמיד')),
+    perks([t('טבלה שבועית וסטטיסטיקה'), t('אימונים עם GPS וסטוריז'), t('קהילה, אתגרים ומטבעות'), t('עובד גם בלי אינטרנט')]),
+    h('button', { class: 'btn btn-lg', type: 'button', onclick: () => go('signup') }, t('להרשמה בחינם')));
+  const pro = h('article', { class: 'price-card pro-card' },
+    h('p', { class: 'pro-ribbon' }, icon('star', 14), ' ', tr`חברי מייסדים: ${shekel(PRICING.founding)} ל-${PRICING.foundingSeats} הראשונים`),
+    h('h3', null, h('span', { class: 'pro-badge' }, icon('crown', 14), ' Pro')),
+    h('p', { class: 'price-big' }, price, unit), sub,
+    perks([t('כל מה שיש בחינם'), t('הרבה יותר הודעות לעוזר ביום'), t('סקינים, צבעים ודמויות Pro'), t('תובנות וסיכומים מתקדמים')]),
+    h('button', { class: 'btn btn-lg pro-btn', type: 'button', onclick: () => go('signup') }, icon('crown', 18), ' ', tr`התחילו ${PRICING.trialDays} ימי ניסיון בחינם`),
+    h('p', { class: 'price-note' }, t('אפשר לבטל בכל רגע')));
+  draw();
+  return h('section', { class: 'pricing', id: 'pricing' },
+    h('h2', null, t('מתחילים בחינם, מתקדמים כשרוצים')),
+    tog, h('div', { class: 'price-grid' }, free, pro));
 }
 
 /** Landing page for visitors who aren't signed in. */
@@ -229,6 +267,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       ),
     ),
 
+    pricingSection(go),
+
     h('section', { class: 'quote' }, h('blockquote', null, t('אתה לא טובע מהנפילה לנהר, אלא מזה שאתה נשאר שקוע בו!'))),
 
     h('section', { class: 'faq', id: 'faq' },
@@ -282,7 +322,7 @@ function landingMotion(page: HTMLElement): void {
   // Scroll-reveal: groups of siblings get a stagger index.
   const groups: [string, string][] = [
     ['.origin', ':scope'], ['.steps', 'h2, .step-list li'], ['.features', 'h2, :scope > .feature-grid > .feature, .more-features'], ['.levels-band', ':scope > div, .level-ladder li'],
-    ['.shots', 'h2, .demo-wrap, .shots-row'], ['.install-guide', 'h2, .install-col'], ['.trust', 'h2, .trust-item'], ['.quote', ':scope'], ['.faq', 'h2, .faq-item'], ['.final-cta', ':scope > *'],
+    ['.shots', 'h2, .demo-wrap, .shots-row'], ['.install-guide', 'h2, .install-col'], ['.trust', 'h2, .trust-item'], ['.pricing', 'h2, .price-toggle, .price-card'], ['.quote', ':scope'], ['.faq', 'h2, .faq-item'], ['.final-cta', ':scope > *'],
   ];
   const targets: HTMLElement[] = [];
   for (const [sec, sel] of groups) {
