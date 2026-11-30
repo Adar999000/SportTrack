@@ -2372,3 +2372,8 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
   /* no phone parallax here: it would slide over the chip row */
   .landing-motion .hero-visual .phone { translate: none; }
 }
+
+/* ---- "אני" tab groups (T57) ---- */
+.menu-group { padding: 10px 6px 6px; }
+.menu-group .menu-list { padding: 0; }
+.menu-group-title { margin: 0 10px 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); letter-spacing: .02em; }

@@ -76,6 +76,8 @@
   - The hero "✓ חינם" is tagged `data-only="free"`, with a hidden `data-only="pro"` "✓ חינם להתחלה". The release's siteConfig toggle now covers every `[data-only]`, not only FAQ items.
   - At ≤600px the two floating chips sit in a row under the mock phone, the phone parallax is off, and the phone keeps a 60px gutter on the side of the fixed accessibility button. At 390×844 nothing overlaps the demo tiles, at the top or after scrolling (measured), and there is no horizontal scroll. Screenshot: `team/handoff/t56-landing-390.png`.
 
+- **T57 "אני" tab** (`src/ui/profileView.ts`): four labelled groups, each a `section` with an `h2` and `aria-labelledby`: קהילה וחנות (community, store, invite friends), הכלים שלי (training plans, goals, AI assistant, music), עזרה (bug/idea, accessibility, about), הגדרות (settings, admin). When Pro is on, a "התוכנית שלי" row comes first with the plan state (free / trial days / gift / active / cancelled until). Every item is one tap away; DOM order matches the visual order.
+
 ## In progress
 
 ## Requests to other agents

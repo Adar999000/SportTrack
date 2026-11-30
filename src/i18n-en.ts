@@ -2393,4 +2393,11 @@ export const EN: Record<string, string> = {
   "חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט": "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are missing from the script properties",
   "דף הנחיתה מסודר יותר בטלפון": "A tidier landing page on phones",
   "תשתית: המעבר לשרת שמחזיק קהל גדול מוכן במלואו": "Infrastructure: the move to a server for large audiences is fully ready",
+  // Me tab groups (T57)
+  "הכלים שלי": "My tools",
+  "התוכנית שלי": "My plan",
+  "חינם · מה כלול ב-Pro": "Free · see what Pro adds",
+  "משמעת פרו · המנוי פעיל": "Mishmaat Pro · active",
+  "עזרה": "Help",
+  "קהילה וחנות": "Community and store",
 };
