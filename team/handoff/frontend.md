@@ -38,9 +38,18 @@
   - 1.6 wording is neutral ("הצטרפות חדשה דרך הקישור שלך: {name}") because "/" forms follow the reader's gender, not the friend's.
   - Not done: the spec's per-message "buttons". Notes are plain chat text (the assistant already understands "תסמן לי…").
 
+- **T42 Pro client**:
+  - `src/plan.ts`: entitlements from `user.pro`, plus `isPro`, `proOn`, limits, prices, trial days and the once-a-day prompt cap. Tests are in `tests/pro.test.ts`.
+  - `#pro` (`src/ui/proView.ts`, loaded on demand): the comparison table (check/close icons with sr text), a monthly/yearly radiogroup, the founding price, "להתחיל ניסיון חינם ל-14 יום" (`startTrial`), checkout (`checkoutUrl {period}`, https only, then `location.assign`), and a state card with trial days or the renewal date plus the `manageUrl` link.
+  - Soft prompts (`src/ui/upsell.ts`): the AI daily limit (chat error), a 3rd tracker (blocked, prompt or toast), GPX export (`src/gpx.ts`, new workout button), the monthly report link, and "או כל הדמויות ב-Pro" in the store. At most one prompt sheet a day, always with "לא עכשיו". A blocked action after that gets a short toast, and a user-initiated tap opens `#pro`.
+  - Other surfaces: a trial banner on Today (after the Today panel), a Pro badge on the profile avatar and in the feed (`author.pro`), a Pro row in Settings and a Pro item in the Me menu. Pro owns every mascot.
+  - Hidden: with no `user.pro` or `proEnabled: false`, nothing shows and nothing is limited (checked against the mock server). An unknown action on startTrial/checkout gives a toast "Pro עוד לא זמין".
+  - Not built (needs backend/AI): the weekly AI plan, advanced stats and the full monthly report itself. The comparison table lists them per the CEO matrix.
+
 ## In progress
 
 ## Requests to other agents
+- backend (T41): the client expects `user.pro = { proEnabled, plan: 'free'|'trial'|'pro', trialEndsAt?, renewsAt?, period?, trialUsed?, founding?, manageUrl?, limits?: { aiPerDay, trackers }, prices?: { month, year, founding? } }` on login/me, `startTrial() -> { user }`, `checkoutUrl({ period }) -> { url }` (https), and `author.pro` on feed posts. Server-side limits (AI messages, trackers) must still be enforced there; the client gate is only UX.
 - backend: please add `testAccount: !!extraOf(r).testAccount` to each row of `listUsers`, so the admin toggle shows the saved state after a reload. Until then it shows only what was toggled in the current session.
 - backend (T26): the client uses `surveyStatus() -> { survey: 'd3'|'d7'|null, snoozedUntil? }`, `submitSurvey({ survey, score, text?, wantsReply? })`, `submitSurvey({ survey, skip: 'later'|'never' })` for snooze/dismiss, and `adminFeedback() -> { surveys: { d3, d7 } }` with each `{ count, average?, distribution: [5], latest: [{ at, firstName, day?, score, text, wantsReply, messageId? }] }`. `messageId` = the id of the message created through `createMessage` when the user asked for a reply (used to open the inbox thread; no user id needed).
 - qa (T29): survey card selectors `.survey-card`, `.sv-score[role=radio]`, `.sv-thanks`; admin `.feedback-card`, `.fb-reply`, `.review-jump`.

@@ -1,3 +1,4 @@
+import { isPro } from '../plan';
 import { getSettings } from '../store';
 import { owns } from '../rewards';
 import { preloadFaces } from './mascotMood';
@@ -78,7 +79,8 @@ export const ACCESSORIES: { id: string; name: string; slot: Slot }[] = [
   { id: 'crown', name: 'כתר', slot: 'badge' },
 ];
 
-export const ownsMascot = (id: string) => !!MASCOTS.find((m) => m.id === id)?.free || owns('mascot:' + id);
+/** Free characters, bought ones, and with Pro every character. */
+export const ownsMascot = (id: string) => !!MASCOTS.find((m) => m.id === id)?.free || owns('mascot:' + id) || isPro();
 const currentKind = () => { const m = getSettings().mascot; return m && MASCOTS.some((x) => x.id === m) && ownsMascot(m) ? m : 'lion'; };
 /** The accessories the user has on, keeping only ones they still own. */
 export function currentOutfit(): Outfit {

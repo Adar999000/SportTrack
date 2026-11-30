@@ -1,3 +1,4 @@
+import { upsell } from './upsell';
 import { call } from '../api';
 import { kvGet, kvSet } from '../db';
 import { applyActions, type AgentAction } from '../actions';
@@ -179,6 +180,7 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
       kvSet(key, messages.slice(-40).map(({ undo: _u, ...rest }) => rest)).catch(() => {});
     } catch (e: any) {
       messages.push({ role: 'assistant', content: `⚠ ${e.message}` });
+      if (/מגבלת ההודעות היומית|daily limit/i.test(String(e.message))) setTimeout(() => upsell('ai'), 600);
     }
     send.disabled = false;
     typeNext = true;

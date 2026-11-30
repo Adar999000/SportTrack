@@ -1,3 +1,4 @@
+import { trialBanner } from './upsell';
 import { isRTL, lang, t, tr } from '../i18n';
 import { DAY_NAMES, addDays, dayIndex, formatShort, sundayOf, todayISO, weekRangeLabel } from '../dates';
 import { cycleMark, cycleSmoked, sportShort } from '../model';
@@ -418,6 +419,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     listTrackers().length ? trackerBar(null) : '',
     isCurrent ? monthlySummaryCard() || weeklySummaryCard() : '',
     isCurrent ? todayPanel(today) : '',
+    isCurrent ? trialBanner() : '',
     isCurrent ? planCard() : '',
     isCurrent ? questCard() : '',
     isCurrent ? surveyCard() : '',

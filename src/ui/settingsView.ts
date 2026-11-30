@@ -1,3 +1,4 @@
+import { proSettingsRow } from './upsell';
 import { ownAnswers } from '../survey';
 import { blockedListCard } from './safety';
 import { docsWithPrefix, getDoc, putDoc } from '../docs';
@@ -187,6 +188,7 @@ export function renderSettings(root: HTMLElement): void {
           : t('התראות מופעלות כשהאפליקציה פתוחה. כשהיא מותקנת (Android/Chrome) הדפדפן עשוי להעיר אותה גם ברקע — לא מובטח.')),
     ),
 
+    hasBackend() ? proSettingsRow() : '',
     h('section', { class: 'card' },
       h('h2', { class: 'card-title' }, t('גיבוי וייבוא')),
       h('div', { class: 'btn-grid' },

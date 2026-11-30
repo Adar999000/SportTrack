@@ -61,6 +61,7 @@ const P: Record<string, string> = {
   bike: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-8h5l3 8M10 8H8M9.500 16l5-8"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  crown: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/><path d="M5 20h14"/>',
 };
 
 export function icon(name: keyof typeof P | string, size = 22): SVGSVGElement {

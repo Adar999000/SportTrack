@@ -2,6 +2,8 @@
  * Weekly recap: from Saturday evening until Monday, a card on Today with the week's result,
  * a comparison with the week before, one focus for next week, and "share as story".
  */
+import { isPro, proOn } from '../plan';
+import { upsell } from './upsell';
 import { lang, t, tr } from '../i18n';
 import { addDays, sundayOf, todayISO } from '../dates';
 import { allWeeks, getWeek } from '../store';
@@ -91,6 +93,7 @@ export function monthlySummaryCard(now = new Date()): HTMLElement | '' {
       dW !== null ? stat((dW > 0 ? '+' : '') + dW, t('ק"ג')) : ''),
     h('p', { class: 'rc-focus' }, workouts >= 12 ? t('🔥 חודש חזק. ממשיכים ככה!') : t('🎯 החודש: לפחות 3 אימונים בכל שבוע')),
     hasBackend() && currentUser() ? h('button', { class: 'btn', type: 'button', onclick: () => openStoryComposer({ tpl: 'week', bg: 'sunset', workouts, full, meals: meals ?? 0, label: month } as any) }, icon('story'), ' ', t('שיתוף כסטורי')) : '',
+    proOn() && !isPro() ? h('button', { class: 'link-btn pro-or-link', type: 'button', onclick: () => upsell('report', { tap: true }) }, icon('crown', 14), ' ', t('הדוח החודשי המלא ב-Pro')) : '',
   );
   return card;
 }
