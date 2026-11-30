@@ -113,6 +113,8 @@ function todayMock(live: HTMLElement): HTMLElement {
 
 /** What the server reports about Pro (public `siteConfig`). The pricing section shows only when `proEnabled` is true. */
 interface ProInfo { proEnabled?: boolean; prices?: { monthly: number; yearly: number; founding: number | null; foundingLeft?: number; currency?: string } }
+/** Used only when the server says Pro is on but sends no prices (older server). Keep in step with PLAN_PRICES_ILS in apps-script/server.js. */
+const FALLBACK_PRICES: NonNullable<ProInfo['prices']> = { monthly: 19.9, yearly: 149, founding: null, foundingLeft: 0, currency: 'ILS' };
 const shekel = (n: number) => '₪' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
 /** Pricing: free vs Pro cards with a monthly/yearly toggle and a founding-member ribbon. Prices come from the server. */
@@ -308,9 +310,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   // Pricing renders only when the server reports Pro as enabled (public siteConfig); otherwise it stays hidden.
   if (hasBackend()) {
     call<{ config: ProInfo }>('siteConfig').then(({ config }) => {
-      const prices = config?.prices;
-      if (config?.proEnabled !== true || !prices || !page.isConnected) return;
-      const sec = pricingSection(go, prices);
+      if (config?.proEnabled !== true || !page.isConnected) return;
+      const sec = pricingSection(go, config.prices ?? FALLBACK_PRICES);
       page.querySelector('.quote')?.before(sec);
       reveal?.(sec);
     }).catch(() => { /* offline or no Pro: no pricing section */ });

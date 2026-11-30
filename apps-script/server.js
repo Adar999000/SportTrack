@@ -1477,7 +1477,14 @@ function siteConfig() { return parseJSON(props().getProperty('SITE_CONFIG'), {})
 /** What the public pages may show (accessibility coordinator). */
 function publicSiteConfig() {
   const c = siteConfig();
-  return { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  const out = { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  // Pro: the landing page shows its pricing section only when this is true (and uses these prices).
+  out.proEnabled = proEnabled();
+  if (out.proEnabled) {
+    const left = foundingLeft();
+    out.prices = { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: left > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft: left, currency: 'ILS' };
+  }
+  return out;
 }
 
 function setSiteConfig(me, req) {

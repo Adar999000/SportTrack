@@ -8,7 +8,7 @@
  */
 import { admin, audit, bump, dailyCount, env, fail, getSetting, type Me, must, type Profile, publicUser, type Req, requireAdmin, selectAll, setSetting } from './ctx.ts';
 import {
-  entitlementsFor, FOUNDING_SEATS, grantPatch, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, subscriptionPatch, subscriptionStatsFor,
+  entitlementsFor, FOUNDING_SEATS, grantPatch, launchGiftPatch, type Plan, type PlanConfig, type PriceIds, publicProConfig, subscriptionPatch, subscriptionStatsFor,
   trialPatch,
 } from './logic.ts';
 
@@ -45,6 +45,11 @@ async function log(userId: string, event: string, plan: Plan, ref = '') {
 }
 
 /** Entitlements for a profile (applies the one-time launch gift, like server.js). */
+/** Public Pro flag and prices for the landing page (merged into the `siteConfig` answer). */
+export async function publicPro() {
+  return publicProConfig(proEnabled(), proEnabled() ? await foundingLeft() : 0);
+}
+
 export async function entitlementsOf(p: WithPlan) {
   const cfg = await config();
   if (cfg.enabled) {

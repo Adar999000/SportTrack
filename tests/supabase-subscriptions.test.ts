@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
 import {
-  entitlementsFor, grantPatch, launchGiftPatch, type Plan, subscriptionPatch, subscriptionStatsFor, trackerFilter, trialPatch, weeklyPlanPrompt,
+  entitlementsFor, grantPatch, launchGiftPatch, type Plan, subscriptionPatch, subscriptionStatsFor, publicProConfig, trackerFilter, trialPatch, weeklyPlanPrompt,
 } from '../backend/supabase/functions/_shared/logic';
 
 const DAY = 864e5;
@@ -109,5 +109,16 @@ describe('T41 parity: entitlements and plan changes', () => {
     expect(trackerFilter(batch, new Set(), 2).refused).toEqual(gas.refused);
     expect(trackerFilter([def(1, null), def(5)], new Set(['t:x1:def', 't:x2:def']), 2).refused).toEqual([]);
     expect(trackerFilter(batch, new Set(), null).refused).toEqual([]);
+  });
+});
+
+describe('public siteConfig Pro fields (parity with server.js)', () => {
+  it('matches publicSiteConfig: off = flag only, on = server prices, founding hidden when sold out', () => {
+    expect(publicProConfig(false, 0)).toEqual({ proEnabled: false });
+    expect(publicProConfig(true, 87)).toEqual({ proEnabled: true, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 87, currency: 'ILS' } });
+    expect(publicProConfig(true, 0).prices).toMatchObject({ founding: null, foundingLeft: 0 });
+    const gas = createBackend();
+    gas.properties.set('PRO_ENABLED', '1');
+    expect(gas.post({ action: 'siteConfig' }).config).toMatchObject(publicProConfig(true, 100));
   });
 });

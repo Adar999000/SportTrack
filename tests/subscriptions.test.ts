@@ -225,3 +225,19 @@ describe('admin', () => {
     expect(w.be.post({ action: 'adminSubscriptions', token: w.admin.token }).pro).toBe(3);
   });
 });
+
+describe('public siteConfig reports Pro for the landing page', () => {
+  it('says proEnabled:false with no prices while Pro is off', () => {
+    const w = world({ enabled: false });
+    const c = w.be.post({ action: 'siteConfig' }).config;
+    expect(c.proEnabled).toBe(false);
+    expect(c.prices).toBeUndefined();
+  });
+  it('says proEnabled:true with the server prices once on, and drops the founding price when sold out', () => {
+    const w = world();
+    expect(w.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: true, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 100, currency: 'ILS' } });
+    // fill the founding seats: a Subscriptions row per founding activation
+    for (let i = 0; i < 100; i++) w.be.sheets.Subscriptions.data.push([new Date(w.now()).toISOString(), 'u' + i, 'activated', 'active', 'founding', '', 'paddle', '']);
+    expect(w.be.post({ action: 'siteConfig' }).config.prices).toMatchObject({ founding: null, foundingLeft: 0 });
+  });
+});
