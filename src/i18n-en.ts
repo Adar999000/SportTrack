@@ -2164,4 +2164,5 @@ export const EN: Record<string, string> = {
   "התכונה הזאת זמינה במסלול Pro": "This feature is available on Pro",
   "PRO: התכונה הזאת זמינה במסלול Pro": "This feature is available on Pro",
   "במסלול החינמי אפשר עד 2 מעקבים מותאמים": "The free plan allows up to 2 custom trackers",
+  "תשתית: מערכת מנויים מוכנה בשרת (כבויה עד ההשקה, שום דבר לא משתנה בינתיים)": "Infrastructure: a subscription system is ready on the server (off until launch, nothing changes yet)",
 };
