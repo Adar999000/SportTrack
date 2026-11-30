@@ -1561,6 +1561,35 @@ function adminSettings() {
     verifyPosting: verifyRequired(),
     subscriptions: subscriptionStats(),
     launch: launchStatus(),
+    readiness: readiness(),
+  };
+}
+
+/**
+ * Launch readiness for the admin checklist (T69). Secrets are reported only as set / not set (booleans); never a key,
+ * price id or client id. Non-secret operational facts (environment name, model, budget numbers, timestamps) are values.
+ */
+function readiness() {
+  const has = (k) => !!String(props().getProperty(k) || '').trim();
+  const c = siteConfig();
+  let lastBackupAt = null;
+  try { const b = listBackups()[0]; lastBackupAt = b ? b.at : null; } catch (e) { /* no Drive permission yet */ }
+  const mail = mailStatus();
+  return {
+    proEnabled: proEnabled(),
+    paddleApiKey: has('PADDLE_API_KEY'),
+    paddleEnv: props().getProperty('PADDLE_ENV') === 'live' ? 'live' : 'sandbox',
+    priceMonthly: has('PADDLE_PRICE_MONTHLY'), priceYearly: has('PADDLE_PRICE_YEARLY'), priceFounding: has('PADDLE_PRICE_FOUNDING'),
+    openaiKey: has('OPENAI_API_KEY'),
+    model: props().getProperty('OPENAI_MODEL') || DEFAULT_MODEL,
+    aiBudget: aiBudget(), aiSpent: Math.round(aiSpend() * 10000) / 10000,
+    mailLeftToday: mail.left,
+    launchMode: launchMode(),
+    stravaConfigured: stravaConfigured(),
+    spotifyConfigured: !!c.spotifyClientId,
+    lastBackupAt: lastBackupAt,
+    webhookLastSeenAt: props().getProperty('WEBHOOK_LAST_SEEN') || null,
+    webhookLastOkAt: props().getProperty('WEBHOOK_LAST_OK') || null,
   };
 }
 
@@ -2975,6 +3004,7 @@ function paddleWebhook(req) {
   const type = String(req.event_type || '');
   const id = String((req.data && req.data.id) || req.id || '');
   if (!/^(sub|txn)_[a-z0-9]{10,40}$/.test(id)) return { ok: false };
+  props().setProperty('WEBHOOK_LAST_SEEN', new Date().toISOString()); // launch readiness: Paddle reaches us
   let subId = id;
   if (id.indexOf('txn_') === 0) {
     const t = paddle('get', '/transactions/' + id);
@@ -2983,6 +3013,7 @@ function paddleWebhook(req) {
   }
   const s = paddle('get', '/subscriptions/' + subId);
   if (s.code !== 200 || !s.data) return { ok: false };
+  props().setProperty('WEBHOOK_LAST_OK', new Date().toISOString()); // ...and our key can read the subscription back
   return withLock(() => applySubscription(s.data, type));
 }
 
