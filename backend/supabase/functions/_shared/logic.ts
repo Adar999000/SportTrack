@@ -1602,3 +1602,29 @@ export function chatGlobalLimitFor(override: number, budget: number, model: stri
 /** Launch mode: accounts younger than 48 hours may post without a verified e-mail. */
 export const inLaunchGrace = (launchOn: boolean, createdAt: string, now = Date.now()) =>
   launchOn && now - (Date.parse(String(createdAt)) || 0) < LAUNCH_GRACE_HOURS * 36e5;
+
+// ------------------------------------------------------------------ launch readiness (T69) — mirrors server.js readiness()
+
+/** Admin launch checklist: secrets only as set / not set; non-secret facts as values. `env(k)` reads a config value. */
+export function readinessFor(inp: {
+  env: (k: string) => string; spotifyClientId: string; aiBudget: number; aiSpent: number; mailLeftToday: number; launchMode: boolean;
+  lastBackupAt: string | null; webhookLastSeenAt: string | null; webhookLastOkAt: string | null;
+}) {
+  const has = (k: string) => !!String(inp.env(k) || '').trim();
+  return {
+    proEnabled: inp.env('PRO_ENABLED') === '1',
+    paddleApiKey: has('PADDLE_API_KEY'),
+    paddleEnv: inp.env('PADDLE_ENV') === 'live' ? 'live' : 'sandbox',
+    priceMonthly: has('PADDLE_PRICE_MONTHLY'), priceYearly: has('PADDLE_PRICE_YEARLY'), priceFounding: has('PADDLE_PRICE_FOUNDING'),
+    openaiKey: has('OPENAI_API_KEY'),
+    model: inp.env('OPENAI_MODEL') || DEFAULT_MODEL,
+    aiBudget: inp.aiBudget, aiSpent: Math.round(inp.aiSpent * 10000) / 10000,
+    mailLeftToday: inp.mailLeftToday,
+    launchMode: inp.launchMode,
+    stravaConfigured: has('STRAVA_CLIENT_ID') && has('STRAVA_CLIENT_SECRET'),
+    spotifyConfigured: !!inp.spotifyClientId,
+    lastBackupAt: inp.lastBackupAt,
+    webhookLastSeenAt: inp.webhookLastSeenAt,
+    webhookLastOkAt: inp.webhookLastOkAt,
+  };
+}
