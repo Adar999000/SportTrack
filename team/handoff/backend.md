@@ -1,6 +1,36 @@
 # Handoff: backend
 
 ## Done
+### T41 — subscriptions on the server (status: review; SERVER_VERSION to be bumped by the chief on release)
+- Off unless Script property `PRO_ENABLED = '1'`: until then `user.plan.enabled = false`, everyone is treated as Pro and today's limits apply.
+- `Users.extra.plan = {tier, until, source, trialUsed, subscriptionId, status, priceId, priceKind, launchGranted, updatedAt}`.
+  `user.plan` (entitlements) comes back in login/register/me and from the `plan` action: `{enabled, tier, pro, until, source, status,
+  trialAvailable, limits: {chatDaily, trackers}, features: {weeklyPlan, gpsExport}, prices: {monthly, yearly, founding, foundingLeft, currency}}`.
+- Actions: `startTrial` (14 days, once), `checkoutUrl {plan: monthly|yearly|founding}` (Paddle draft transaction, `custom_data.userId`,
+  returns `checkout.url`), `weeklyPlan {goal?}` (Pro; one assistant message), `adminGrantPro {userId, days}` (0 = end),
+  `adminSubscriptions`; `adminSettings.subscriptions` has counts + MRR (ILS). `Subscriptions` sheet = audit log.
+- Webhook: Paddle posts to the web app URL; the server spots `event_type` + `data` (or `action: 'paddleWebhook'`), takes only the
+  `sub_`/`txn_` id, fetches the subscription from the Paddle API with `PADDLE_API_KEY` and trusts only that (owner from its
+  `custom_data.userId`, our prices only). Applying the same state twice changes and logs nothing. Hourly cap 600 calls.
+- Limits when on: chat 5 free / 60 Pro (+ level bonus + credits; `CHAT_FREE_LIMIT`/`CHAT_PRO_LIMIT` override), custom trackers 2 on free
+  (`putDocs` returns `refused` + reason; existing trackers keep syncing; deleting one frees a place), `weeklyPlan` Pro-only;
+  GPS export is done on the device, so the server only sends `features.gpsExport` — the client must hide/lock the export button.
+  Pro-only answers start with `PRO:`; `src/api.ts` turns them into `ProRequiredError` + a `need-pro` window event.
+- Decisions: existing users = created before `PRO_LAUNCH` (set automatically the first time the server runs with PRO_ENABLED=1) get
+  30 days once, lazily on their next request (also before a trial, so they keep the trial for later); past_due keeps Pro 3 days
+  after the period end; canceled ends at Paddle's `canceled_at`; founding seats = first 100 distinct users with a founding
+  activation in the log; admins always count as Pro; prices shown/MRR use ₪19.90 / ₪149 / ₪9.90 (the charge is Paddle's price).
+- Tests: `tests/subscriptions.test.ts` (13, mocked Paddle API via the mock's new `fetchHandler`), `tests/api-transport.test.ts` (PRO:).
+- Supabase mirror: `profiles.plan`, `subscriptions` log table (admin read, function writes), `_shared/billing.ts` with the same actions
+  and rules (`logic.ts`: entitlementsFor, launchGiftPatch, trialPatch, grantPatch, subscriptionPatch, subscriptionStatsFor,
+  trackerFilter, weeklyPlanPrompt), chat limit and putDocs tracker limit; the webhook there also checks `Paddle-Signature` when
+  `PADDLE_WEBHOOK_SECRET` is set. Parity: `tests/supabase-subscriptions.test.ts`. Export script copies plans + Subscriptions tab.
+- Owner setup (names only): Paddle account (sandbox first), three prices, Script properties `PADDLE_API_KEY`, `PADDLE_ENV`,
+  `PADDLE_PRICE_MONTHLY`, `PADDLE_PRICE_YEARLY`, `PADDLE_PRICE_FOUNDING`, a webhook destination = the web app URL with events
+  subscription.activated/updated/canceled/past_due and transaction.completed, a default payment link (checkout page) in Paddle,
+  then `PRO_ENABLED = '1'`. Caveat: Apps Script answers POSTs through a 302 redirect; if Paddle marks deliveries as failed it
+  retries, which is harmless (idempotent), but check the first sandbox deliveries.
+
 ### Chat 6.14.0 mirrored in the Supabase port (status: review)
 - `chat` and `publicChat` were not ported yet, so they are now (`_shared/chat.ts`): same system prompts (generated from server.js
   into `logic.ts`), 12-message history (1200 chars) / 6 for visitors (500), max_tokens 500, temperature 0.7, `gpt-4.1-mini`,
@@ -89,6 +119,7 @@
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
+- frontend (T41): show `user.plan`, a paywall on `need-pro` / `ProRequiredError`, trial + checkout buttons (`checkoutUrl` → open url), lock GPS export when `!plan.features.gpsExport`, show `putDocs.refused`.
 - frontend (T27): include `surveyStatus().answers` in the JSON export (settings → ייצוא JSON) so users get their own answers.
 - frontend/T23/T28: admin cards can call `adminFunnel` and `adminFeedback` (shapes above); `setTestAccount` needs a toggle in the users list.
 - chief/frontend: `src/errorReport.ts` posts straight to `API_URL` (Apps Script). On a Supabase build it should go through

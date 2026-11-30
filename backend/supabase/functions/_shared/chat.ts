@@ -8,9 +8,10 @@
  */
 import { admin, bump, env, fail, getSetting, type Me, must, peekCounter, type Req, setSetting } from './ctx.ts';
 import {
-  CHAT_GLOBAL_DAILY_LIMIT, CHAT_DAILY_LIMIT, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
+  CHAT_GLOBAL_DAILY_LIMIT, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
   chatUserContext, DEFAULT_AI_BUDGET, DEFAULT_MODEL, perksFor, PUBLIC_CHAT_HISTORY, publicSystemPrompt, todayStr, toolAction, TOOLS_GUIDE,
 } from './logic.ts';
+import { entitlementsOf } from './billing.ts';
 import { createMessage } from './messages.ts';
 import { rewardsOf } from './rewards.ts';
 
@@ -60,7 +61,8 @@ function israelNow() {
 export async function chat(me: Me, req: Req) {
   const key = apiKey();
   const rw = await rewardsOf(me.p).catch(() => null);
-  const limit = (Number(env('CHAT_DAILY_LIMIT')) || CHAT_DAILY_LIMIT) + (rw ? perksFor(rw.level.n).chatBonus : 0);
+  // free 5 / pro 60 when subscriptions are on, otherwise CHAT_DAILY_LIMIT (20); plus the level bonus
+  const limit = (await entitlementsOf(me.p)).limits.chatDaily + (rw ? perksFor(rw.level.n).chatBonus : 0);
   const globalLimit = Number(env('CHAT_GLOBAL_DAILY_LIMIT')) || CHAT_GLOBAL_DAILY_LIMIT;
   const ck = 'chat-' + me.id + '-' + day(), gk = 'chat-all-' + day();
   let useCredit = false;

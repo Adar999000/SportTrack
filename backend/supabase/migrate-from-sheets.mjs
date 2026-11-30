@@ -67,6 +67,7 @@ const COLUMNS = {
   Analytics: ['day', 'event', 'count', 'users'],
   Invites: ['code', 'createdAt', 'usedBy', 'usedAt', 'createdBy', 'multi'],
   Feedback: ['userId', 'at', 'survey', 'score', 'text', 'wantsReply', 'messageId'],
+  Subscriptions: ['at', 'userId', 'event', 'status', 'plan', 'until', 'source', 'ref'],
 };
 
 /** Rows of a tab as objects (by column position); missing tab = []. */
@@ -127,7 +128,8 @@ for (const u of users) {
     `photo_path=${lit(photo(u.photo))}, profile=${jlit(json(u.profile, {}))}, invited_by=${uid(x.invitedBy)}, email_verified=${verified}, ` +
     `two_factor=${typeof x.twoFactor === 'boolean' ? x.twoFactor : 'null'}, history_approved=${x.historyApproved === true}, frame=${str(x.frame || '')}, ` +
     `chat_credits=${Number(x.chatCredits) || 0}, consent_at=${x.consentAt ? ts(x.consentAt) : 'null'}, consent=${lit(x.consent)}, ` +
-    `test_account=${x.testAccount === true}, survey=${jlit(x.survey && typeof x.survey === 'object' ? x.survey : {})} where id=${uid(u.id)};`);
+    `test_account=${x.testAccount === true}, survey=${jlit(x.survey && typeof x.survey === 'object' ? x.survey : {})}, ` +
+    `plan=${jlit(x.plan && typeof x.plan === 'object' ? x.plan : {})} where id=${uid(u.id)};`);
   if (u.hash) add(`insert into public.legacy_passwords (user_id, hash, salt) values (${uid(u.id)}, ${lit(u.hash)}, ${lit(u.salt)}) on conflict do nothing;`);
   for (const b of x.blocks || []) if (idMap[b]) add(`insert into public.blocks (blocker_id, blocked_id) values (${uid(u.id)}, ${uid(b)}) on conflict do nothing;`);
   if (x.strava && x.strava.refresh) {
@@ -198,6 +200,12 @@ for (const f of tab('Feedback')) { // userId,at,survey,score,text,wantsReply,mes
   if (!(score >= 1 && score <= 5)) continue;
   add(`insert into public.feedback (user_id, at, survey, score, text, wants_reply, message_id) values (${uid(f.userId)}, ${ts(f.at)}, ${lit(f.survey)}, ${score}, ` +
     `${str(String(f.text || '').slice(0, 500))}, ${String(f.wantsReply) === '1'}, ${f.messageId ? `(select id from public.messages where id = ${lit(f.messageId)})` : 'null'}) on conflict (user_id, survey) do nothing;`);
+}
+
+for (const r of tab('Subscriptions')) { // at,userId,event,status,plan,until,source,ref (history; founding seats are counted from it)
+  if (!r.event) continue;
+  add(`insert into public.subscriptions (at, user_id, event, status, plan, until, source, ref) values (${ts(r.at)}, ${uid(r.userId)}, ${str(r.event)}, ` +
+    `${str(r.status)}, ${str(r.plan)}, ${r.until ? ts(r.until) : 'null'}, ${str(r.source)}, ${str(String(r.ref || '').slice(0, 120))});`);
 }
 
 for (const a of tab('Analytics')) { // day,event,count,users
