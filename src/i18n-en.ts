@@ -2325,12 +2325,8 @@ export const EN: Record<string, string> = {
   "תשלום של {0} לחודש, מתחדש כל חודש עד ביטול.": "{0} a month, renews every month until cancelled.",
   "תשלום של {0} לשנה, מתחדש כל שנה עד ביטול.": "{0} a year, renews every year until cancelled.",
   // account deletion / cancel / mail capacity (server messages, T54, T60)
-  "אין מנוי פעיל לביטול": "There is no active subscription to cancel",
-  "לא הצלחנו לבטל את המנוי כרגע, ולכן החשבון לא נמחק. נסו שוב בעוד כמה דקות.": "We couldn't cancel your subscription right now, so the account was not deleted. Please try again in a few minutes.",
-  "לא הצלחנו לבטל את המנוי כרגע. נסו שוב בעוד כמה דקות.": "We couldn't cancel the subscription right now. Please try again in a few minutes.",
-  "לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.": "We couldn't send the code right now (today's e-mail quota is used up). Please try again in an hour.",
   "מסך \"משמעת פרו\" מוכן (יופעל בהשקה)": "The \"Mishmaat Pro\" screen is ready (turns on at launch)",
   "קודי אימות במייל: הודעה ברורה כשהמכסה היומית נגמרת": "E-mail codes: a clear message when the daily quota runs out",
   "מחיקת חשבון מבטלת גם מנוי פעיל": "Deleting your account also cancels an active subscription",
-  "תיקונים קטנים בתשתית המנויים": "Small fixes in the subscription infrastructure",
+  "הכנות אחרונות להשקת פרו: מחירים מהשרת בדף הנחיתה, ביטול מנוי עד סוף התקופה": "Final prep for the Pro launch: server prices on the landing page, cancel keeps Pro until the period ends",
 };
