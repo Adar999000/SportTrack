@@ -11,7 +11,7 @@
  *   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET (not ported yet)
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { decodePhoto, legacyHash, parseJSON, safeEqual, todayStr } from './logic.ts';
+import { decodePhoto, legacyHash, mailStatusFor, parseJSON, safeEqual, todayStr } from './logic.ts';
 
 export const env = (k: string) => Deno.env.get(k) ?? '';
 
@@ -164,13 +164,14 @@ export async function checkCode(rec: CodeRec, code: string, maxTries: number): P
 
 // ------------------------------------------------------------------ mail (Resend; replaces MailApp)
 
-const MAIL_RESERVE = 20;
+const MAIL_RESERVE = 20; // MAIL_RESERVE env overrides
+const mailReserve = () => Number(env('MAIL_RESERVE')) || MAIL_RESERVE;
 /** Codes are critical and always try; other mail stops when MAIL_RESERVE are left today (safeMail). */
 export async function sendMail(to: string, subject: string, text: string, critical = false, html?: string): Promise<boolean> {
   const limit = Number(env('MAIL_DAILY_LIMIT')) || 100;
   const key = 'mail-' + new Date().toISOString().slice(0, 10);
   const used = await peekCounter(key);
-  if (used >= limit || (!critical && limit - used <= MAIL_RESERVE)) { await bumpSkipped(); return false; }
+  if (used >= limit || (!critical && limit - used <= mailReserve())) { await bumpSkipped(); return false; }
   if (!env('RESEND_API_KEY')) { console.warn('RESEND_API_KEY missing; mail not sent'); await bumpSkipped(); return false; }
   try {
     const r = await fetch('https://api.resend.com/emails', {
@@ -239,4 +240,12 @@ export async function selectAll<T>(table: string, columns: string, page = 1000):
     out.push(...rows);
     if (rows.length < page) return out;
   }
+}
+
+/** Mail capacity today (admin screen, T60): same shape as server.js mailStatus. */
+export async function mailStatus() {
+  const day = new Date().toISOString().slice(0, 10);
+  const limit = Number(env('MAIL_DAILY_LIMIT')) || 100;
+  const used = await peekCounter('mail-' + day);
+  return mailStatusFor(Math.max(0, limit - used), limit, mailReserve(), await peekCounter('mail-skipped-' + day));
 }

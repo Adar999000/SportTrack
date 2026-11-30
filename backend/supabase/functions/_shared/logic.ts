@@ -1075,3 +1075,11 @@ export function trackerFilter(docs: { id?: string; data?: unknown }[], live: Set
 /** Paddle states in which a subscription can still renew or be resumed (cancel it before deleting the account). */
 export const hasLiveSubscription = (p: Plan) =>
   p.source === 'paddle' && !!p.subscriptionId && ['active', 'past_due', 'trialing', 'paused'].indexOf(p.status || '') >= 0;
+
+/** Mail capacity for the admin screen (mailStatus, T60): `left` < 0 = unknown. */
+export function mailStatusFor(left: number, quotaSetting: number, reserve: number, skippedToday: number) {
+  const quota = Math.max(quotaSetting, left);
+  const used = left < 0 ? 0 : quota - left;
+  const usedPct = left < 0 ? 0 : Math.round((used / quota) * 100);
+  return { left, quota, used, usedPct, reserve, skippedToday, warning: usedPct >= 80, exhausted: left === 0 };
+}

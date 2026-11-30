@@ -111,3 +111,34 @@ describe('T41 parity: entitlements and plan changes', () => {
     expect(trackerFilter(batch, new Set(), null).refused).toEqual([]);
   });
 });
+
+describe('T54/T60 parity', () => {
+  it('mail capacity has the same shape and numbers as server.js mailStatus', async () => {
+    const { mailStatusFor } = await import('../backend/supabase/functions/_shared/logic');
+    for (const left of [100, 30, 20, 0]) {
+      const w = world();
+      const admin = w.reg('admin');
+      w.be.setMailQuota(left);
+      const gas = w.be.post({ action: 'adminSettings', token: admin.token }).mail;
+      expect(mailStatusFor(left, 100, 20, gas.skippedToday)).toEqual(gas);
+    }
+  });
+
+  it('a scheduled cancel (cancelAt) is applied the same way', () => {
+    const w = world();
+    w.be.properties.set('PRO_ENABLED', '1');
+    w.reg('admin');
+    const u = w.reg('u');
+    const base = { id: 'sub_cancel000001', status: 'active', custom_data: { userId: u.user.userId }, items: [{ price: { id: IDS.monthly } }], current_billing_period: { ends_at: new Date(T0 + 30 * DAY).toISOString() } };
+    w.subs.sub_cancel000001 = { ...base };
+    w.be.post({ event_type: 'subscription.activated', data: { id: base.id } });
+    const prev = w.planOf(u.user.userId);
+    w.subs.sub_cancel000001 = { ...base, scheduled_change: { action: 'cancel', effective_at: base.current_billing_period.ends_at } };
+    const port = subscriptionPatch(prev, w.subs.sub_cancel000001, IDS, w.now());
+    w.be.post({ event_type: 'subscription.updated', data: { id: base.id } });
+    expect(port.kind).toBe('apply');
+    if (port.kind === 'apply') expect(w.strip(w.planOf(u.user.userId))).toEqual(w.strip({ ...prev, ...port.patch }));
+    expect(entitlementsFor(w.planOf(u.user.userId), 'user', w.cfg(), w.now())).toEqual(w.be.post({ action: 'me', token: u.token }).user.plan);
+    expect(w.be.post({ action: 'me', token: u.token }).user.plan.cancelAt).toBe(base.current_billing_period.ends_at);
+  });
+});
