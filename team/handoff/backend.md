@@ -1,6 +1,19 @@
 # Handoff: backend
 
 ## Done
+### T62 — Supabase port complete (status: review)
+- Ported in 5 pushed chunks: support messages (+admin inbox), duels/group goals/challenge chat/settling, events (+admin),
+  Strava (+ new `strava-callback` function), all admin screens (userSummary + admin chat views, moderation, invites, roles,
+  history approval, audit, errors, analytics, site settings with a runtime AI budget), team posts (welcome, image series,
+  content calendar; claimed once via counters). `NOT_PORTED` now holds only `backupNow` and `serverUpdate`.
+- Parity tests: `tests/supabase-port.test.ts` (inbox, duels incl. coins/team goal/settling/validation, events, Strava mapping,
+  userSummary, admin chat prompt, errors, analytics, site settings, team posts).
+- Photos: new admin action `migratePhotos` in server.js copies Drive photos to Supabase Storage in resumable batches
+  (needs `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` Script properties during the move only). Export script: `--team-drip-n`,
+  and migrated projects are marked as already seeded.
+- Docs: runbook steps + owner go-live checklist in `backend/supabase/migrate-from-sheets.md`; status + short checklist in `docs/SCALING.md`.
+- Decisions: duels settle on read (as in Apps Script) and are safe to run twice; `deleteProperty` avoided (reset to '0').
+
 ### siteConfig pricing (status: review)
 - `siteConfig` (public) now also returns `proEnabled` and `prices {monthly, yearly, founding (null when sold out), foundingLeft, currency}`;
   same in Supabase (`publicPricesFor` in logic.ts). Tests in `tests/subscriptions.test.ts` and `tests/supabase-subscriptions.test.ts`.
@@ -131,10 +144,7 @@
 - Full steps: `backend/supabase/migrate-from-sheets.md`.
 
 ## In progress / left
-- Port the rest: duels (+ nightly settle via pg_cron), events, support messages, moderation/admin, chat/publicChat, Strava, team drip posts.
-- Photo copy Drive → Storage script (step 10 in the .md).
 - Leaderboard is still computed for all users (cached 5 min) like today; for scale make it a table refreshed by a scheduled job.
-- Chat: the admin's statistical views (scope all / another user) wait for `userSummary`.
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents

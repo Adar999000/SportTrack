@@ -38,4 +38,20 @@ Why Supabase over Firebase: relational data (weeks, duels, leagues, ledger) fits
 5. Dual-run: new sign-ups on Supabase behind a flag, compare, then switch everyone; keep the Sheet read-only for 30 days.
 6. Add push notifications and realtime chat once on the new backend.
 
-Estimated effort with the current codebase and tests: 3–5 focused working days.
+## Status (T62)
+- The Supabase backend is **complete and ready to switch on**: `backend/supabase/` has the schema with row-level security,
+  one `api` Edge Function answering every action the app calls (same names, same answers), a `strava-callback`
+  function, the Sheets → Postgres export, and a photo copy (`migratePhotos`).
+- The client switches with one build setting (`VITE_BACKEND=supabase`); without it nothing changes.
+- The rules (coins, plans, duels, funnel, survey, chat prompts…) are shared and tested against the Apps Script server.
+- What is still optional after the switch: Web Push, realtime chat instead of polling, signed photo URLs, a leaderboard table
+  for very large audiences, Google/Apple sign-in.
+- Runbook and the owner's go-live checklist: `backend/supabase/migrate-from-sheets.md`.
+
+## Go-live checklist (short)
+1. Create the Supabase project and the Resend account; verify the mail domain.
+2. Run `schema.sql`; set the secrets (names listed in the runbook); deploy `api` and `strava-callback`.
+3. Point Paddle's webhook and Strava's callback to the new URLs.
+4. Test with a `VITE_BACKEND=supabase` build and no real data.
+5. Freeze the Sheet, export CSVs, create users, load `data.sql`, copy photos with `migratePhotos`.
+6. Spot-check, release the Supabase build, keep the Sheet read-only for 30 days.

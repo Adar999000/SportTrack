@@ -215,3 +215,33 @@ describe('T62: team posts', () => {
     expect(texts()).toEqual(expected);
   });
 });
+
+describe('T62: moving photos to Supabase Storage', () => {
+  it('copies every photo the data points to, in resumable batches, to migrated/<id>.jpg', () => {
+    const uploads: { url: string; headers: any; type: string }[] = [];
+    const be = createBackend({
+      now: NOW,
+      fetchHandler: (url: string, opts: any) => {
+        if (!url.startsWith('https://proj.supabase.test/storage/v1/object/photos/')) return undefined;
+        uploads.push({ url, headers: opts.headers, type: opts.contentType });
+        return url.includes('file-2') ? { code: 500, body: {} } : { body: { Key: 'ok' } };
+      },
+    });
+    const reg = (k: string) => be.post({ action: 'register', email: `${k}@example.com`, password: 'secret12', name: k });
+    const admin = reg('admin'), u = reg('u');
+    const img = 'data:image/jpeg;base64,' + btoa('fake-jpeg-bytes');
+    be.post({ action: 'updateProfile', token: u.token, photo: img });
+    be.post({ action: 'setWeekPhoto', token: u.token, sundayDate: '2026-12-06', photo: img, data: { days: [] } });
+    be.post({ action: 'createPost', token: admin.token, text: 'x', photos: [img, img] });
+    expect(be.post({ action: 'migratePhotos', token: u.token }).error).toBeTruthy(); // admin only
+    expect(be.post({ action: 'migratePhotos', token: admin.token }).error).toMatch(/SUPABASE_URL/);
+    be.properties.set('SUPABASE_URL', 'https://proj.supabase.test/');
+    be.properties.set('SUPABASE_SERVICE_ROLE_KEY', 'service-key-test');
+    expect(be.post({ action: 'migratePhotos', token: admin.token, limit: 3 })).toEqual({ done: 3, total: 4, failed: ['file-2'], finished: false });
+    expect(be.post({ action: 'migratePhotos', token: admin.token, limit: 3 })).toEqual({ done: 4, total: 4, failed: [], finished: true });
+    expect(uploads.map((x) => x.url.split('/photos/')[1]).sort()).toEqual(['migrated/file-1.jpg', 'migrated/file-2.jpg', 'migrated/file-3.jpg', 'migrated/file-4.jpg']);
+    expect(uploads[0]).toMatchObject({ type: 'image/jpeg', headers: { Authorization: 'Bearer service-key-test', 'x-upsert': 'true' } });
+    // run again from the start (e.g. to retry the failed one)
+    expect(be.post({ action: 'migratePhotos', token: admin.token, restart: true, limit: 100 })).toMatchObject({ done: 4, failed: ['file-2'] });
+  });
+});

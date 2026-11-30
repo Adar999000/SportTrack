@@ -2329,4 +2329,6 @@ export const EN: Record<string, string> = {
   "קודי אימות במייל: הודעה ברורה כשהמכסה היומית נגמרת": "E-mail codes: a clear message when the daily quota runs out",
   "מחיקת חשבון מבטלת גם מנוי פעיל": "Deleting your account also cancels an active subscription",
   "הכנות אחרונות להשקת פרו: מחירים מהשרת בדף הנחיתה, ביטול מנוי עד סוף התקופה": "Final prep for the Pro launch: server prices on the landing page, cancel keeps Pro until the period ends",
+  // migration (server message, T62)
+  "חסרים SUPABASE_URL ו-SUPABASE_SERVICE_ROLE_KEY במאפייני הסקריפט": "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are missing from the script properties",
 };
