@@ -18,3 +18,15 @@ describe('strength log', () => {
     expect(lastSets('bench', all, 3)[0].kg).toBe(70);
   });
 });
+
+import { reactionFor } from '../src/chatReact';
+describe('chat reactions', () => {
+  it('reacts like a friend would, and stays quiet otherwise', () => {
+    expect(reactionFor('לא עוזר לי')).toBe('😔');
+    expect(reactionFor('לא אתונה ומשהו זול')).toBe('👍');
+    expect(reactionFor('אני נוסע עם בת זוג')).toBe('❤️');
+    expect(reactionFor('התאמנתי היום')).toBe('💪');
+    expect(reactionFor('Thanks!')).toBe('🙏');
+    expect(reactionFor('מה המגמה שלי בחודש האחרון?')).toBeNull();
+  });
+});

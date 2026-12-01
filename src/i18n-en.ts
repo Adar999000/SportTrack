@@ -2961,4 +2961,7 @@ export const EN: Record<string, string> = {
   "צעד קטן כל יום מנצח מוטיבציה גדולה פעם בחודש.": "A small step every day beats a big burst of motivation once a month.",
   "נפלת? זה חלק מהדרך. עכשיו קמים.": "Fell down? That's part of the road. Now get up.",
   "עמוד \"הסיפור שלנו\", הסבר מה זה Konjo, משפטי השראה מתחלפים, וכפתור שפה ברור עם גלובוס": "An \"Our story\" page, what Konjo means, rotating inspiration quotes, and a clear language button with a globe",
+  "העוזר הגיב {0}": "The assistant reacted {0}",
+  "כפתור הנגישות מופיע בכל המסכים, וה-✕ מסתיר אותו רק עד הביקור הבא": "The accessibility button shows on every screen, and ✕ hides it only until the next visit",
+  "העוזר מגיב לאימוג'י על ההודעות שלך, כמו בוואטסאפ": "The assistant reacts to your messages with an emoji, like on WhatsApp",
 };

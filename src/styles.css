@@ -1783,7 +1783,7 @@ body:not(.is-landing) .content { padding-bottom: calc(150px + env(safe-area-inse
 .mi-icon:has(.mi-mascot) { background: transparent; overflow: visible; }
 .mi-mascot { width: 40px !important; height: 40px !important; }
 /* in the app the accessibility menu lives under "Me"; the floating button only on the landing page (or if turned on) */
-body:not(.is-landing):not(.a11y-inapp) .a11y-btn, body:not(.is-landing):not(.a11y-inapp) .a11y-hide { display: none; }
+body:not(.is-landing):not(.a11y-inapp) .a11y-btn:not([hidden]), body:not(.is-landing):not(.a11y-inapp) .a11y-hide:not([hidden]) { display: none; }
 .fab.tucked { transform: translateX(68%) scale(.86) !important; opacity: .55; transition: transform .25s ease, opacity .25s ease !important; }
 .fab.tucked[data-side="left"] { transform: translateX(-68%) scale(.86) !important; }
 .fab:not(.tucked):not(.dragging) { transition: left .25s cubic-bezier(.2,.8,.2,1), top .25s cubic-bezier(.2,.8,.2,1), transform .25s ease, opacity .25s ease; }
@@ -2630,3 +2630,11 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .story-cta { justify-content: center; margin-top: 18px; }
 .story-page .story-eyebrow { color: var(--text); letter-spacing: 0; text-transform: none; font-size: 1rem; }
 .story-page .story-cta .btn-primary { background: #c8f04a; color: #15160f; text-decoration: none; }
+
+/* WhatsApp-style reaction under a message */
+.bubble.has-react { margin-bottom: 16px; position: relative; overflow: visible; }
+.bubble-react { position: absolute; bottom: -15px; inset-inline-end: 10px; min-width: 26px; height: 26px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 6px rgb(0 0 0 / .18); font-size: 15px; line-height: 1; }
+.bubble-react.pop { animation: react-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes react-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bubble-react.pop { animation: none; } }
+html.a11y-motion .bubble-react.pop { animation: none; }

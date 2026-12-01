@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.42.0 (2026-12-01)
+
+- Chat: WhatsApp-style emoji reactions on the user's messages (local keyword rules in src/chatReact.ts, no AI cost).
+- Accessibility button: shown on every screen by default (Settings can turn it off in the app); ✕ hides it for the current visit only (sessionStorage), so it is never lost for good.
+
 ## 6.41.0 (2026-12-01)
 
 - "Our story" page (#story): the founder's story without a name, what Konjo means, linked from the landing nav, the origin section and the footer.
