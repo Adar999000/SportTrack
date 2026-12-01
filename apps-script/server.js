@@ -10,6 +10,7 @@
  *   CHAT_DAILY_LIMIT (optional, messages per user per day, default 20)
  *   CHAT_GLOBAL_DAILY_LIMIT (optional, messages per day for free users together; default from the AI budget, at least 1000)
  *   CHAT_MAX_REPLY_TOKENS (optional, default 350)
+ *   MAIL_REPLY_TO        (optional) the app's e-mail address; replies to mails from the app go there
  * A signing secret is created automatically on first run.
  */
 const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
@@ -1508,6 +1509,9 @@ function safeMail(to, subject, body, critical, htmlBody) {
     if (left <= 0 || (!critical && left <= mailReserve())) { bumpMailSkipped(); return false; }
     const m = { to: to, subject: subject, body: body, name: 'Konjo' };
     if (htmlBody) m.htmlBody = htmlBody;
+    // replies go to the app's own address (Script property MAIL_REPLY_TO), not to the account that runs the script
+    const replyTo = props().getProperty('MAIL_REPLY_TO');
+    if (replyTo) m.replyTo = replyTo;
     MailApp.sendEmail(m);
     return true;
   } catch (e) { bumpMailSkipped(); return false; }
