@@ -2780,4 +2780,5 @@ export const EN: Record<string, string> = {
   "קלוריות": "Calories",
   "תפריט החשבון של {0}": "{0}'s account menu",
   "תפריט חשבון מהתמונה בראש המסך, עם סימון מחובר": "An account menu from your picture at the top, with an online dot",
+  "תיקון: בכרטיס סיכום החודש הוסרו קווים ריקים, והכותרת וכפתור הסגירה באותה שורה": "Fix: the monthly recap card no longer shows empty bars, and the title and close button share one line",
 };

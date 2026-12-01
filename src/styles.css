@@ -2547,3 +2547,8 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 /* keep the account menu on screen: below the avatar, aligned to its outer edge; full width on phones */
 .acct-menu { inset-inline-start: auto; inset-inline-end: -12px; }
 @media (max-width: 600px) { .acct-menu { position: fixed; top: 60px; inset-inline: 12px; min-width: 0; } }
+/* Recap cards: title and close on one line; no empty-looking bars above the numbers */
+.recap .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.recap .row-between .card-title { margin: 0; }
+.rc-stat { border-top: 0; padding-top: 0; }
+.rc-stats { margin-top: 10px; }

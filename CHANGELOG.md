@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.34.1 (2026-12-01)
+- Recap cards: removed the top-border bars above the numbers (they looked like empty fields) and kept the title and close button on one line.
+
 ## 6.34.0 (2026-12-01)
 - Header avatar opens an account menu (name, email, profile, coins/diamonds, gym, calories, settings, admin, sign out) with an online dot; Esc/outside click closes. Business plan added (team/specs/business-plan.md).
 
