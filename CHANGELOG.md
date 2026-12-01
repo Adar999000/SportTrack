@@ -1,5 +1,9 @@
 # Changelog
 
+## Server 6.43.1 (2026-12-01)
+
+- Mails are sent from konjo.support@gmail.com (MAIL_FROM) via GmailApp when it is a verified "Send mail as" alias of the script's account and the manifest grants https://mail.google.com/; otherwise MailApp as before.
+
 ## 6.43.0 (2026-12-01)
 
 - Support e-mail konjo.support@gmail.com: landing footer, story page, terms, privacy, copyright and accessibility pages (mailto), JSON-LD; the server sets it as reply-to on every mail (MAIL_REPLY_TO overrides) and as the default accessibility contact.
