@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.43.0 (2026-12-01)
+
+- Support e-mail konjo.support@gmail.com: landing footer, story page, terms, privacy, copyright and accessibility pages (mailto), JSON-LD; the server sets it as reply-to on every mail (MAIL_REPLY_TO overrides) and as the default accessibility contact.
+
 ## 6.42.0 (2026-12-01)
 
 - Chat: WhatsApp-style emoji reactions on the user's messages (local keyword rules in src/chatReact.ts, no AI cost).

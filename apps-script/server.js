@@ -17,7 +17,9 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.40.0';
+const SERVER_VERSION = '6.43.0';
+/** The app's e-mail for all correspondence; replies to the app's mails go here (Script property MAIL_REPLY_TO overrides). */
+const SUPPORT_EMAIL = 'konjo.support@gmail.com';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -1510,8 +1512,7 @@ function safeMail(to, subject, body, critical, htmlBody) {
     const m = { to: to, subject: subject, body: body, name: 'Konjo' };
     if (htmlBody) m.htmlBody = htmlBody;
     // replies go to the app's own address (Script property MAIL_REPLY_TO), not to the account that runs the script
-    const replyTo = props().getProperty('MAIL_REPLY_TO');
-    if (replyTo) m.replyTo = replyTo;
+    m.replyTo = props().getProperty('MAIL_REPLY_TO') || SUPPORT_EMAIL;
     MailApp.sendEmail(m);
     return true;
   } catch (e) { bumpMailSkipped(); return false; }
@@ -1608,7 +1609,7 @@ function siteConfig() { return parseJSON(props().getProperty('SITE_CONFIG'), {})
 /** What the public pages may show (accessibility coordinator). */
 function publicSiteConfig() {
   const c = siteConfig();
-  const out = { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' };
+  const out = { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || SUPPORT_EMAIL, supportEmail: SUPPORT_EMAIL, spotifyClientId: c.spotifyClientId || '' };
   // For the landing pricing section: shown only when subscriptions are on (T41).
   out.proEnabled = proEnabled();
   out.prices = publicPrices();

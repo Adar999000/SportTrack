@@ -9,6 +9,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '6.43.0',
+    date: '2026-12-01',
+    items: ['כתובת המייל של Konjo לכל פנייה: konjo.support@gmail.com, בתחתית האתר ובכל העמודים המשפטיים'],
+  },
+  {
     version: '6.42.0',
     date: '2026-12-01',
     items: ['העוזר מגיב לאימוג\'י על ההודעות שלך, כמו בוואטסאפ', 'כפתור הנגישות מופיע בכל המסכים, וה-✕ מסתיר אותו רק עד הביקור הבא'],

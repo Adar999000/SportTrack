@@ -6,6 +6,7 @@ import { lang, setLang, t, tr } from '../i18n';
 import { APP_VERSION, CHANGELOG } from '../version';
 import { installButton } from './installButton';
 import { levelBadge } from './levelBadge';
+import { SUPPORT_EMAIL } from '../brand';
 import { getSettings, updateSettings } from '../store';
 import { trackLanding } from '../analytics';
 import { call, hasBackend } from '../api';
@@ -352,6 +353,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       h('div', null, `Konjo · ${t('משמעת אישית')} · v${APP_VERSION}`),
       h('nav', { class: 'foot-links', 'aria-label': t('מידע משפטי') },
         h('a', { href: '#story' }, t('הסיפור שלנו')), ' · ', h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש')), ' · ', h('a', { href: '#copyright' }, t('זכויות יוצרים'))),
+      h('div', { class: 'foot-mail' }, t('צור קשר: '), h('a', { href: 'mailto:' + SUPPORT_EMAIL, dir: 'ltr' }, SUPPORT_EMAIL)),
       h('div', { class: 'credit' }, t('פותח על ידי'), ' ', h('strong', null, 'AZ Creative')),
     ),
     sticky,

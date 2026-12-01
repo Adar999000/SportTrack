@@ -23,6 +23,7 @@ export function renderStory(root: HTMLElement, signedIn: boolean): void {
       h('h2', null, t('מה זה Konjo?')),
       p('Konjo (根性, נהגה "קון-ג\'ו") היא מילה יפנית שפירושה כוח רצון, אומץ ונחישות: היכולת להמשיך גם כשקשה, גם אחרי נפילה.'),
       p('בחרנו בה כי זה בדיוק מה שהאפליקציה נועדה לבנות: לא מוטיבציה של יום אחד, אלא הכוח להמשיך.')),
+    h('p', { class: 'muted' }, t('רוצים לשתף את הסיפור שלכם? נשמח לשמוע: '), h('a', { href: 'mailto:konjo.support@gmail.com', dir: 'ltr' }, 'konjo.support@gmail.com')),
     quotes(),
     signedIn ? '' : h('div', { class: 'hero-cta story-cta' }, h('a', { class: 'btn btn-primary btn-lg', href: '#signup' }, t('להתחיל עכשיו, בחינם'))),
   ));

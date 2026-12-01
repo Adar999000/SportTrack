@@ -2964,4 +2964,12 @@ export const EN: Record<string, string> = {
   "העוזר הגיב {0}": "The assistant reacted {0}",
   "כפתור הנגישות מופיע בכל המסכים, וה-✕ מסתיר אותו רק עד הביקור הבא": "The accessibility button shows on every screen, and ✕ hides it only until the next visit",
   "העוזר מגיב לאימוג'י על ההודעות שלך, כמו בוואטסאפ": "The assistant reacts to your messages with an emoji, like on WhatsApp",
+  "אם התנאים ישתנו באופן מהותי, נעדכן כאן ונבקש אישור מחדש בכניסה הבאה. לשאלות ולכל פנייה: במייל, ב\"פנייה למנהל\" במסך \"אני\", או בטופס בעמוד זכויות היוצרים.": "If the terms change materially, we will update them here and ask you to accept again on your next visit. For questions and any request: by e-mail, \"Contact the admin\" on the Me screen, or the form on the copyright page.",
+  "אפשר לייצא את כל הנתונים בכל רגע מההגדרות. לבקשה לעיון, תיקון או מחיקה של המידע, פנו אלינו במייל או בטופס.": "You can export all your data at any time from Settings. To view, correct or delete your information, contact us by e-mail or using the form.",
+  "אפשר לפנות במייל או בטופס:": "You can contact us by e-mail or using the form:",
+  "מייל: ": "E-mail: ",
+  "נתקלתם בבעיית נגישות? נשמח לשמוע ולתקן. אפשר לפנות במייל או בטופס הבא, ונחזור אליכם בהקדם.": "Found an accessibility problem? We'd love to hear and fix it. Contact us by e-mail or with the form below, and we'll get back to you soon.",
+  "צור קשר: ": "Contact: ",
+  "רוצים לשתף את הסיפור שלכם? נשמח לשמוע: ": "Want to share your story? We'd love to hear it: ",
+  "כתובת המייל של Konjo לכל פנייה: konjo.support@gmail.com, בתחתית האתר ובכל העמודים המשפטיים": "Konjo's e-mail for every request: konjo.support@gmail.com, in the site footer and on every legal page",
 };
