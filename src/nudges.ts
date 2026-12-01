@@ -67,7 +67,7 @@ function compose(slot: 'morning' | 'noon' | 'evening' | 'week'): string | null {
   if (slot === 'week') {
     const wo = workoutsInWeek(w);
     const full = w.days.filter((x) => x.breakfast && x.lunch && x.dinner && x.sport.status).length;
-    return tr`סיכום שבוע, ${name}: ${wo} אימונים ו-${full} ימים מלאים. מחר מתחיל שבוע חדש, אל תשכח/י להזין משקל התחלתי.`;
+    return tr`סיכום שבוע, ${name}: ${wo} אימונים ו-${full} ימים מלאים. מחר מתחיל שבוע חדש.`;
   }
   if (slot === 'morning') {
     const ls = lunchStreak(weeks, today);

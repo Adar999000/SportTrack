@@ -59,7 +59,7 @@ function renderOnboarding(root: HTMLElement): void {
     h('div', { class: 'field' }, h('span', { class: 'label' }, t('מה המטרות שלך? אפשר לבחור כמה')), chips.el),
     h('div', { class: 'field' },
       h('label', { for: 'ob-weight' }, t('משקל נוכחי (ק"ג, לא חובה)')), weight,
-      h('small', { class: 'hint', id: 'ob-weight-hint' }, t('נכנס כמשקל ההתחלתי של השבוע')), weightErr),
+      h('small', { class: 'hint', id: 'ob-weight-hint' }, t('נכנס כשקילה של השבוע')), weightErr),
     err,
     h('div', { class: 'row-btns two' }, save, skip),
   );

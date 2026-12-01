@@ -2605,8 +2605,8 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 /* hero chips sit above and below the phone, never on its content */
 @media (min-width: 821px) {
   .hero-visual .chip-a { top: -30px; inset-inline-end: 6%; }
-  .hero-visual .chip-b { bottom: 4px; top: auto; inset-inline-start: 6%; }
-  .hero-visual .mock-label { margin-top: 44px; }
+  .hero-visual .chip-b { bottom: -34px; top: auto; inset-inline-start: 6%; }
+  .hero-visual .mock-label { margin-top: 58px; }
 }
 /* the language button is light on the dark band */
 .landing-head .lang-switch, .landing-head .lang-switch:visited { color: #fff; text-decoration-color: rgb(255 255 255 / .5); }
@@ -2638,3 +2638,26 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 @keyframes react-pop { from { transform: scale(0); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .bubble-react.pop { animation: none; } }
 html.a11y-motion .bubble-react.pop { animation: none; }
+
+/* consent screen: nothing floats over the checkboxes */
+body.consent-open .fab, body.consent-open .a11y-hide, body.consent-open .peek { display: none !important; }
+body.consent-open .a11y-btn { bottom: auto !important; top: calc(12px + env(safe-area-inset-top)); }
+.consent-card { margin-bottom: 96px; }
+/* landing header in English at laptop widths: keep labels on one line */
+.landing-nav .nav-link, .landing-actions .btn { white-space: nowrap; }
+@media (min-width: 900px) and (max-width: 1400px) { .landing-nav { gap: 2px; } .landing-nav .nav-link { padding-inline: 8px; font-size: .88rem; } }
+/* focus ring on the native date picker button */
+input[type="date"]::-webkit-calendar-picker-indicator:focus-visible { outline: 3px solid var(--signal, #c8f04a); outline-offset: 2px; }
+@media (min-width: 900px) and (max-width: 1400px) {
+  .landing-actions .a11y-link { display: none; }
+  .landing-nav .nav-link { padding-inline: 6px; font-size: .85rem; }
+  .landing-head { gap: 10px; }
+}
+@media (min-width: 821px) { .hero-visual .mock-label { margin-top: 74px; } }
+/* laptop widths: the full link row needs ~1180px, below that the ☰ menu takes over */
+@media (max-width: 1180px) { .landing-nav { display: none; } .burger { display: inline-flex; align-items: center; justify-content: center; } }
+/* both hero chips sit above the phone, at opposite corners */
+@media (min-width: 821px) {
+  .hero-visual .chip-b { top: -30px; bottom: auto; inset-inline-start: 4%; }
+  .hero-visual .mock-label { margin-top: 18px; }
+}

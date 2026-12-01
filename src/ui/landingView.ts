@@ -350,7 +350,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     ),
 
     h('footer', { class: 'landing-foot' },
-      h('div', null, `Konjo · ${t('משמעת אישית')} · v${APP_VERSION}`),
+      h('div', null, lang === 'he' ? `Konjo · משמעת אישית · v${APP_VERSION}` : `Konjo · v${APP_VERSION}`),
       h('nav', { class: 'foot-links', 'aria-label': t('מידע משפטי') },
         h('a', { href: '#story' }, t('הסיפור שלנו')), ' · ', h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש')), ' · ', h('a', { href: '#copyright' }, t('זכויות יוצרים'))),
       h('div', { class: 'foot-mail' }, t('צור קשר: '), h('a', { href: 'mailto:' + SUPPORT_EMAIL, dir: 'ltr' }, SUPPORT_EMAIL)),

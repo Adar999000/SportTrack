@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.44.0 (2026-12-01)
+
+QA report 2026-12-01 (team/qa):
+- #1 bottom sheets close on hashchange (Back/links).
+- #2 no welcome/tour over the consent gate; #3 floating lion/✕ hidden on the consent screen, a11y button moved up.
+- #4 landing header labels no longer wrap at laptop widths; #7 hero chip moved below the phone.
+- #5 "weigh-in" wording replaces "starting weight" (chart, quest, tour, onboarding, assistant).
+- #6 English footer shows Konjo only; old "Mishmaat Pro" English strings now say Konjo Pro (#9).
+- #8 food chevrons follow text direction; #10 focus ring on the date picker button.
+
 ## Server 6.43.1 (2026-12-01)
 
 - Mails are sent from konjo.support@gmail.com (MAIL_FROM) via GmailApp when it is a verified "Send mail as" alias of the script's account and the manifest grants https://mail.google.com/; otherwise MailApp as before.
