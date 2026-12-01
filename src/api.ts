@@ -26,6 +26,9 @@ export interface User {
   emailVerified?: boolean;
   /** Plan entitlements (T41, `entitlements()` on the server); `enabled: false` = Pro is off. */
   plan?: Entitlements;
+  /** Terms version this user accepted, and the current one (Apps Script only; no gate when missing). */
+  termsVersion?: string;
+  termsCurrent?: string;
 }
 
 export interface AdminUserRow extends Omit<User, 'profile'> {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.38.0 (2026-12-01)
+
+- Expanded terms of use (no medical advice, injuries, liability, indemnity, Israeli law) and a copyright page with a notice procedure and third-party credits.
+- Consent gate: users accept the current terms version once; every acceptance is logged in the Consents sheet (date, version, items, user agent).
+- Design polish for Today, workout summary and disabled buttons.
+
 ## 6.37.0 (2026-12-01)
 - Expression sets (10 moods) generated for bear, dog, fox, hamster, koala, panda, polar bear, rabbit, tiger, wolf, penguin, and the missing moods of cat and monkey (eye detection + overlays, from the Fluent Emoji art, MIT). Side-view and full-body characters show a small expression bubble per mood.
 

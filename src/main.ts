@@ -39,7 +39,8 @@ import { renderLanding } from './ui/landingView';
 import { initInstall } from './install';
 import { applyA11y } from './a11y';
 import { mountA11yWidget } from './ui/a11yWidget';
-import { renderAccessibility, renderPrivacy, renderTerms } from './ui/legalPages';
+import { renderAccessibility, renderCopyright, renderPrivacy, renderTerms } from './ui/legalPages';
+import { needsConsent, renderConsentGate } from './ui/consentGate';
 import { mountFloatingChat } from './ui/floatingChat';
 import { maybeStartTour } from './ui/tour';
 import { BADGES, getRewards, levelLabel, loadCachedRewards, onRewards, owns, refreshRewards } from './rewards';
@@ -183,10 +184,10 @@ function render() {
   const route = parseRoute(location.hash);
 
   const key = location.hash;
-  if (route.name === 'accessibility' || route.name === 'privacy' || route.name === 'terms') {
+  if (route.name === 'accessibility' || route.name === 'privacy' || route.name === 'terms' || route.name === 'copyright') {
     nav.hidden = !currentUser();
     document.body.classList.remove('is-landing');
-    if (key !== lastRoute) { route.name === 'accessibility' ? renderAccessibility(main) : route.name === 'terms' ? renderTerms(main) : renderPrivacy(main); window.scrollTo(0, 0); lastRoute = key; }
+    if (key !== lastRoute) { route.name === 'accessibility' ? renderAccessibility(main) : route.name === 'terms' ? renderTerms(main) : route.name === 'copyright' ? renderCopyright(main) : renderPrivacy(main); window.scrollTo(0, 0); lastRoute = key; }
     return;
   }
   if (route.name === 'about') {
@@ -210,6 +211,12 @@ function render() {
   document.body.classList.remove('is-landing');
   if (route.name === 'join') { location.hash = HASH.share; return; }
   if (route.name === 'login' || route.name === 'signup') { location.hash = HASH.week(); return; }
+  if (hasBackend() && needsConsent()) {
+    nav.hidden = true;
+    if (!main.querySelector('.consent-gate')) renderConsentGate(main);
+    lastRoute = '';
+    return;
+  }
   if (hasBackend() && !currentUser()!.profile?.completed) {
     nav.hidden = true;
     if (!main.querySelector('form')) renderProfileForm(main, true);

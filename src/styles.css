@@ -2573,3 +2573,9 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .btn.btn-primary:disabled svg { opacity: .7; }
 /* workout summary: the date line sits right under the title (the card's own gap spaces it, no extra paragraph margin) */
 .card.stack > .card-title + p.muted.small { margin: -4px 0 0; }
+
+/* consent gate (first visit / updated terms) */
+.consent-card { max-width: 640px; margin: 24px auto; }
+.consent-gate .consent { display: flex; gap: 10px; align-items: flex-start; line-height: 1.6; padding: 10px 12px; border: 1px solid var(--border, #ddd); border-radius: 12px; }
+.consent-gate .consent input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--accent, #9bd42a); }
+.legal-toc { margin: 6px 0 12px; font-size: .95rem; }

@@ -150,7 +150,7 @@ export function renderAuth(root: HTMLElement, mode: Mode = 'login', inviteCode =
     reg && h('div', { id: 'invite-wrap' }, inviteToggle, inviteBody),
     reg && h('div', { class: 'consent-wrap' },
       h('label', { class: 'consent' }, terms,
-        h('span', null, t('קראתי ואני מסכים/ה ל'), h('a', { href: '#terms', target: '_blank' }, t('תנאי השימוש')), t(' ול'), h('a', { href: '#privacy', target: '_blank' }, t('מדיניות הפרטיות')), t(', ואני בן/בת 16 ומעלה (או משתמש/ת באישור הורה).'))),
+        h('span', null, t('קראתי ואני מסכים/ה ל'), h('a', { href: '#terms', target: '_blank' }, t('תנאי השימוש')), t(' ול'), h('a', { href: '#privacy', target: '_blank' }, t('מדיניות הפרטיות')), t('. ידוע לי שהאפליקציה אינה ייעוץ רפואי, שההמלצות וההערכות כלליות, ושפעילות גופנית היא באחריותי. אני בן/בת 16 ומעלה (או באישור הורה).'))),
       termsErr),
     reg && h('p', { class: 'hint' }, t('המנהל רואה רק סיכומים, לא הערות, תמונות או פרטים אישיים.')),
     err,
@@ -196,7 +196,7 @@ export function renderAuth(root: HTMLElement, mode: Mode = 'login', inviteCode =
         password: pw.input.value,
         name: reg ? name.input.value.trim() : '',
         invite: reg ? inviteInput.value.trim() : '',
-        ...(reg ? { terms: true } : {}),
+        ...(reg ? { terms: true, ua: navigator.userAgent } : {}),
       });
       if (res.needCode && res.challenge) return renderCodeStep(root, res.challenge, res.email ?? '');
       await startSession(res as { token: string; user: User });

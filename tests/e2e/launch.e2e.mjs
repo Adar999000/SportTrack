@@ -141,3 +141,17 @@ test('UI: in launch mode the verify card hands over to the composer (no code, no
     assert.equal(await p.locator('.verify-card').count(), 0, 'the card does not come back after a reload');
   } finally { await browser.close(); }
 });
+
+test('terms: an account without consent sees the consent screen, accepts, and the acceptance is recorded', async () => {
+  const email = `consent${stamp}@example.com`;
+  const r = await api('register', { name: 'נועה', email, password: PASS });
+  assert.ok(r.token, 'registered without terms: ' + JSON.stringify(r));
+  assert.equal(r.user.termsVersion, '', 'no consent yet');
+  assert.ok(r.user.termsCurrent, 'server says which version is current');
+  const bad = await api('acceptTerms', { version: r.user.termsCurrent, items: ['terms'] }, r.token);
+  assert.ok(bad.error, 'all items are required');
+  const ok = await api('acceptTerms', { version: r.user.termsCurrent, items: ['terms', 'privacy', 'health', 'age'], ua: 'e2e' }, r.token);
+  assert.equal(ok.user.termsVersion, r.user.termsCurrent, 'accepted: ' + JSON.stringify(ok));
+  const reg = await api('register', { name: 'יעל', email: `consent2${stamp}@example.com`, password: PASS, terms: true });
+  assert.equal(reg.user.termsVersion, reg.user.termsCurrent, 'sign-up with the checkbox counts as acceptance');
+});

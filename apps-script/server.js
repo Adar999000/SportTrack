@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.36.0';
+const SERVER_VERSION = '6.38.0';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -70,6 +70,7 @@ function route(req) {
   touch(me);
   switch (a) {
     case 'me': return { user: publicUser(me) };
+    case 'acceptTerms': return acceptTerms(me, req);
     case 'updateProfile': return updateProfile(me, req);
     case 'changePassword': return changePassword(me, req);
     case 'logoutAll': return logoutAll(me);
@@ -322,7 +323,40 @@ function publicUser(u) {
     twoFactor: twoFactorOn(u.r),
     emailVerified: emailVerified(u.r),
     plan: entitlements(u),
+    termsVersion: extraOf(u.r).termsVersion || '',
+    termsCurrent: TERMS_VERSION,
   };
+}
+
+// ------------------------------------------------------------------ consent log (terms of use)
+
+/** Bump when the terms change in a meaningful way: every user is asked to accept again on the next visit. */
+const TERMS_VERSION = '2026-12-01';
+const CONSENT_ITEMS = ['terms', 'privacy', 'health', 'age'];
+
+/** One row per acceptance in the "Consents" sheet: kept as a record (date, user, version, what was ticked, device). */
+function consentLog(u, items, method, ua) {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let sh = ss.getSheetByName('Consents');
+  if (!sh) {
+    sh = ss.insertSheet('Consents');
+    sh.getRange(1, 1, 1, 7).setValues([['at', 'userId', 'email', 'termsVersion', 'items', 'method', 'userAgent']]);
+  }
+  appendRows(sh, [[new Date().toISOString(), u.r[U.id], u.r[U.email], TERMS_VERSION, items.join('+'), method, String(ua || '').slice(0, 300)]]);
+}
+
+function acceptTerms(me, req) {
+  if (String(req.version || '') !== TERMS_VERSION) throw new Error('התנאים עודכנו. רעננו את הדף ונסו שוב.');
+  const items = Array.isArray(req.items) ? req.items.map(String) : [];
+  if (CONSENT_ITEMS.some((k) => items.indexOf(k) < 0)) throw new Error('כדי להמשיך צריך לסמן את כל האישורים');
+  return withLock(() => {
+    const u = findUser((r) => r[U.id] === me.r[U.id]);
+    const at = new Date().toISOString();
+    setExtra(u, { termsVersion: TERMS_VERSION, termsAt: at });
+    consentLog(u, CONSENT_ITEMS, 'accept', req.ua);
+    audit(me.r[U.id], 'acceptTerms', TERMS_VERSION);
+    return { user: publicUser(u) };
+  });
 }
 
 /** Accounts from before verification existed count as verified. */
@@ -491,9 +525,10 @@ function register(req) {
     const salt = Utilities.getUuid();
     const now = new Date().toISOString();
     appendRows(sheet('Users'), [[id, email, name, first ? 'admin' : 'user', 'v2$' + hashPassword(password, salt, HASH_ROUNDS_V2), salt, now, now, '', '{}',
-      JSON.stringify(Object.assign(invitedBy ? { invitedBy: invitedBy } : {}, req.terms ? { consentAt: new Date().toISOString(), consent: 'terms+age16' } : {}))]]);
+      JSON.stringify(Object.assign(invitedBy ? { invitedBy: invitedBy } : {}, req.terms ? { consentAt: now, consent: CONSENT_ITEMS.join('+'), termsVersion: TERMS_VERSION, termsAt: now } : {}))]]);
     if (inviteRow) sheet('Invites').getRange(inviteRow, 3, 1, 2).setValues([[email, now]]);
     const u = findUser((r) => r[U.id] === id);
+    if (req.terms) consentLog(u, CONSENT_ITEMS, 'register', req.ua);
     audit(id, 'register', invitedBy ? 'invited' : '');
     userMilestone();
     return { token: sign(u.r), user: publicUser(u) };
