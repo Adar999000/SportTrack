@@ -20,9 +20,13 @@ export type Route =
   | { name: 'feed'; tab?: 'posts' | 'events' | 'duels' }
   | { name: 'duel'; code: string }
   | { name: 'workout'; id?: string }
+  | { name: 'gym'; id?: string }
+  | { name: 'food'; date?: string }
   | { name: 'music' }
   | { name: 'goals' }
-  | { name: 'plans' };
+  | { name: 'plans' }
+  | { name: 'pro' }
+  | { name: 'report'; month?: string };
 
 /** Hashes are plain names: #week-2026-11-22, #history, #stats, #prefs, #profile, #admin, #chat … */
 export const HASH = {
@@ -46,10 +50,15 @@ export const HASH = {
   events: '#events',
   duels: '#duels',
   workout: (id?: string) => (id ? `#workout-${id}` : '#workout'),
+  gym: (id?: string) => (id ? `#gym-${id}` : '#gym'),
+  food: (date?: string) => (date ? `#food-${date}` : '#food'),
   duel: (code: string) => `#duel-${code}`,
   music: '#music',
   goals: '#goals',
   plans: '#plans',
+  pro: '#pro',
+  report: '#report',
+  reportMonth: (m: string) => `#report-${m}`,
 };
 
 export function parseRoute(hash: string): Route {
@@ -71,6 +80,9 @@ export function parseRoute(hash: string): Route {
   if (h === 'music') return { name: 'music' };
   if (h === 'goals') return { name: 'goals' };
   if (h === 'plans') return { name: 'plans' };
+  if (h === 'pro') return { name: 'pro' };
+  if (h === 'report') return { name: 'report' };
+  { const rm = /^report-(\d{4}-\d{2})$/.exec(h); if (rm) return { name: 'report', month: rm[1] }; }
   const j = /^join-([A-Za-z0-9]{4,12})$/.exec(h);
   if (j) return { name: 'join', code: j[1].toUpperCase() };
   if (h === 'chat') return { name: 'chat', scope: 'me' };
@@ -84,6 +96,10 @@ export function parseRoute(hash: string): Route {
   if (h === 'feed') return { name: 'feed', tab: 'posts' };
   if (h === 'events') return { name: 'feed', tab: 'events' };
   if (h === 'duels') return { name: 'feed', tab: 'duels' };
+  if (h === 'food') return { name: 'food' };
+  { const f = /^food-(\d{4}-\d{2}-\d{2})$/.exec(h); if (f) return { name: 'food', date: f[1] }; }
+  if (h === 'gym') return { name: 'gym' };
+  { const g = /^gym-([a-z0-9]{3,16})$/.exec(h); if (g) return { name: 'gym', id: g[1] }; }
   if (h === 'workout') return { name: 'workout' };
   m = /^workout-([a-z0-9]{3,16})$/.exec(h);
   if (m) return { name: 'workout', id: m[1] };

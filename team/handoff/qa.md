@@ -25,3 +25,18 @@
 ## Notes for the chief
 - No app bugs found in T4 flows.
 - Test notes: the first registered user is the admin with two-step sign-in (the suite reads the code from `/__mails`); admin is exempt from email verification. A single tap on a week-grid cell is delayed ~300 ms (tap vs double-tap), so tests wait before reading the mark.
+
+## T59 done
+- `tests/e2e/timeline.e2e.mjs`: one existing user through mock-clock days 0, 3 (+snooze to day 5), 7, 12, 14, 15, 22, 23, 29, 31: survey windows, quest expiry (claim refused at 14), launch-gift 30 days and its reminders in the UI (client clock set to the same day), gift end. New mock helpers: `GET /__advance?days=N`, `GET /__prop?name=&value=`.
+- `npm run screens`: 20 screenshots at 390x844 in `team/screens/` (README lists them); on demand, not CI.
+- 2 bugs found and fixed (see qa-bugs.md items 6, 7).
+- Still open: stats target-size at 390px EN (item 5).
+
+## T67 tests done
+- `tests/e2e/launch.e2e.mjs` (MOCK_PRO=1): 40 free users x 5 chats = 200 replies with no shared-cap error, the 6th message meets the personal limit (and the 40th user is not locked out); `track`/`landing` under a busy script lock answer `skipped` at once while the user's own `putWeeks` fails loudly and works again after (data intact); LAUNCH_MODE: unverified new account can post (control: refused with mode off), no verification mail, 2FA sign-in code and reset code still mailed, after 3 days the VERIFY rule is back. UI case (composer instead of verify card in launch mode) is skipped with a visible reason until the frontend part ships.
+- `scripts/load-test.mjs`: `--chat-rate` (1 = everyone chats every loop) and an errors-by-kind breakdown. 40 users, chat-rate 1: 1,590 chats, 903 refused, all personal-limit ("הגעת למגבלת ההודעות היומית"), none the shared cap.
+- Mock helpers added: `GET /__lock?busy=1|0`, `GET /__prop`, `GET /__advance`. Note the mock turns `VERIFY_POSTING` off by default (production default is on); specs that test verification set it.
+
+## T70 done
+- `npm run screens:pro` → `team/screens/pro/` (21 screenshots + README), 390x844 Hebrew, mock with PRO_ENABLED=1 switched on after the first accounts exist (so one user gets the launch gift): landing, onboarding, Today free, "Me", #pro (free), tracker limit, AI limit, trial (#pro state card, Today banner), #report, progress, settings, gift (Today, #pro, day-23 reminder card), launch mode (verify card → composer), admin (top, full page with the Pro card, launch switch). On demand, not CI.
+- Launch-mode UI check in `launch.e2e.mjs` is un-skipped and passes (6.29.0 frontend).

@@ -13,8 +13,8 @@ if (!process.env.E2E_NO_BUILD) {
   if (r.status) process.exit(r.status);
 }
 let mock, web;
-const start = async () => {
-  mock = spawn('node', ['scripts/mock-server.mjs', String(API_PORT)], { cwd: root, stdio: 'ignore' });
+const start = async (env = {}) => {
+  mock = spawn('node', ['scripts/mock-server.mjs', String(API_PORT)], { cwd: root, stdio: 'ignore', env: { ...process.env, ...env } });
   for (let i = 0; i < 60; i++) { if (await fetch(`http://localhost:${API_PORT}/`).then(() => true, () => false)) return; await new Promise((r) => setTimeout(r, 250)); }
   throw new Error('mock server did not start');
 };
@@ -25,9 +25,11 @@ for (let i = 0; i < 60; i++) { if (await fetch(`http://localhost:${WEB_PORT}/`).
 // Each spec file gets a fresh in-memory backend, so nothing leaks between them (and "first user" is really first).
 // `--trace off` is accepted for parity with Playwright runners; this suite never records traces.
 let failed = 0;
-for (const file of ['newuser.e2e.mjs', 'survey.e2e.mjs', 'app.e2e.mjs'].filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
-  await start();
-  const res = sh('node', ['--test', '--test-concurrency=1', `tests/e2e/${file}`], {
+const SCREENS_PRO = process.argv.includes('--screens-pro'); // `npm run screens:pro`
+const SCREENS = process.argv.includes('--screens') || SCREENS_PRO; // `npm run screens`: the screenshot pack instead of the tests
+for (const file of (SCREENS ? [SCREENS_PRO ? 'screens-pro.mjs' : 'screens.mjs'] : ['newuser.e2e.mjs', 'survey.e2e.mjs', 'pro.e2e.mjs', 'timeline.e2e.mjs', 'launch.e2e.mjs', 'app.e2e.mjs']).filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
+  await start(['pro.e2e.mjs', 'launch.e2e.mjs'].includes(file) ? { MOCK_PRO: '1' } : {}); // the Pro spec runs with subscriptions switched on
+  const res = sh('node', SCREENS ? [`tests/e2e/${file}`] : ['--test', '--test-concurrency=1', `tests/e2e/${file}`], {
     E2E_BASE: `http://localhost:${WEB_PORT}`, E2E_API: `http://localhost:${API_PORT}`,
     NODE_PATH: [process.env.NODE_PATH, '/opt/node-tools/node_modules'].filter(Boolean).join(':'),
   });

@@ -1,3 +1,4 @@
+import type { Entitlements } from './plan';
 import { t, tServer } from './i18n';
 import { API_URL } from './config';
 import { clearRefresh, supabaseCall, supabaseConfig } from './backend/supabase';
@@ -23,6 +24,8 @@ export interface User {
   profile: UserProfile;
   twoFactor?: boolean;
   emailVerified?: boolean;
+  /** Plan entitlements (T41, `entitlements()` on the server); `enabled: false` = Pro is off. */
+  plan?: Entitlements;
 }
 
 export interface AdminUserRow extends Omit<User, 'profile'> {

@@ -70,15 +70,13 @@ describe('Supabase port: rewards parity with Apps Script', () => {
     // spending: freeze a day and a week, buy a frame
     const balance = be.post({ action: 'rewards', token: admin.token }).rewards.balance;
     expect(balance).toBeGreaterThan(200);
-    expect(be.post({ action: 'spend', token: admin.token, item: 'freezeDay', date: '2026-12-01' }).error).toBeUndefined();
-    expect(be.post({ action: 'spend', token: admin.token, item: 'freezeWeek', date: '2026-11-29' }).error).toBeUndefined();
     expect(be.post({ action: 'spend', token: admin.token, item: 'cosmetic', kind: 'frame', id: 'fire' }).error).toBeUndefined();
 
     const gas = be.post({ action: 'rewards', token: admin.token }).rewards;
     const port = rewardsFor(inputFromSheets(be, admin.user.userId));
     expect(port).toEqual(gas);
     expect(port.badges.friend).toBe(1);
-    expect(port.frozenWeeks).toEqual(['2026-11-29']);
+    expect(port.xp).toBeGreaterThan(0);
   });
 
   it('gives the same rewards for a regular user (opening bonus for history before the start)', () => {

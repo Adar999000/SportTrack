@@ -38,9 +38,100 @@
   - 1.6 wording is neutral ("הצטרפות חדשה דרך הקישור שלך: {name}") because "/" forms follow the reader's gender, not the friend's.
   - Not done: the spec's per-message "buttons". Notes are plain chat text (the assistant already understands "תסמן לי…").
 
+- **T42 Pro client**:
+  - `src/plan.ts`: entitlements from `user.pro`, plus `isPro`, `proOn`, limits, prices, trial days and the once-a-day prompt cap. Tests are in `tests/pro.test.ts`.
+  - `#pro` (`src/ui/proView.ts`, loaded on demand): the comparison table (check/close icons with sr text), a monthly/yearly radiogroup, the founding price, "להתחיל ניסיון חינם ל-14 יום" (`startTrial`), checkout (`checkoutUrl {period}`, https only, then `location.assign`), and a state card with trial days or the renewal date plus the `manageUrl` link.
+  - Soft prompts (`src/ui/upsell.ts`): the AI daily limit (chat error), a 3rd tracker (blocked, prompt or toast), GPX export (`src/gpx.ts`, new workout button), the monthly report link, and "או כל הדמויות ב-Pro" in the store. At most one prompt sheet a day, always with "לא עכשיו". A blocked action after that gets a short toast, and a user-initiated tap opens `#pro`.
+  - Other surfaces: a trial banner on Today (after the Today panel), a Pro badge on the profile avatar and in the feed (`author.pro`), a Pro row in Settings and a Pro item in the Me menu. Pro owns every mascot.
+  - Hidden: with no `user.pro` or `proEnabled: false`, nothing shows and nothing is limited (checked against the mock server). An unknown action on startTrial/checkout gives a toast "Pro עוד לא זמין".
+  - Not built (needs backend/AI): the weekly AI plan, advanced stats and the full monthly report itself. The comparison table lists them per the CEO matrix.
+
+- **T42 aligned with backend T41 and pm's pro.md**:
+  - `src/plan.ts` reads the real `user.plan` (`enabled`, `pro`, `until`, `source`, `trialAvailable`, `limits.chatDaily/trackers`, `prices` with `foundingLeft`). With `enabled: false` nothing shows and nothing is limited (checked against the mock server). It defines `planKind` (free/trial/gift/pro) and the proactive cap: one card per 7 days, none within 7 days of a dismissal, each key once. Tests are in `tests/pro.test.ts`.
+  - Moments:
+    - M1: day 4+ and the quest is over. Shown once, again 14 days after a dismissal; starts the trial in one tap.
+    - M2: inline in the chat at the AI limit, with wait / coins / Pro.
+    - M3: inline in the new-tracker sheet.
+    - M4: on Progress, after 4+ weeks of data, once a month.
+    - M5: inline lock under "ייצוא GPX".
+    - M6: "או כל הדמויות ב-Pro" opens #pro, not a popup.
+    - M7: #pro, reachable from Me and Settings.
+    - M8: trial day 12 and the last day.
+    - Launch-gift reminders at 7 days and 1 day before the end; Today shows a status line for a trial or gift.
+    - A server "PRO:" refusal ('need-pro' event) opens a short sheet (max one per 10 s).
+  - #pro:
+    - Monthly is pre-selected; yearly shows ₪12.42/month and a ₪89.80 (38%) saving; founding shows "נשארו N מתוך 100" and disappears at 0.
+    - VAT note and the renewal line come before "תשלום מאובטח דרך Paddle" (`checkoutUrl {plan}`).
+    - Trial: no card, no auto-charge.
+    - Also the matrix from pro.md §1, a FAQ, and a state card for trial/gift/paid/past_due.
+  - Analytics names follow pro.md §2.
+  - Copy from content's `pro-copy.md` where it matches how the app actually behaves. Not used: the strings that say the trial renews and is charged automatically, because the spec and backend say there's no card and no auto-charge.
+
+- **T52 data location** (`src/ui/settingsView.ts`): signed-in users no longer see "נשמרים רק במכשיר הזה". The backup hint now says data syncs to the account. A new "איפה הנתונים שלי" card lists what syncs to the account, what sits on the server (the admin's Google Sheet and Drive; admin sees summaries only) and what stays on the device (display settings, assistant chats, unsynced changes). It also shows sync status (pending count) and two working buttons: "ייצוא הנתונים" (the full JSON) and "מחיקת החשבון" (the existing sheet, now exported from profileView). Content (T53) may refine the wording.
+
+- **T55 evening-aware Today**: the greeting and "next up" logic moved to `src/today.ts` (tests in `tests/today.test.ts`). From 21:00, an empty morning and noon gives "לסגור את היום: מסמנים מה היה" (never breakfast). Otherwise it suggests the latest missing item (dinner, then sport), then "close the day". The greeting says "לילה טוב" from 21:00, which matches the close-the-day line.
+
+- **Pro cancel**: "ביטול מנוי" on #pro for Paddle subscribers. A second tap confirms and calls `cancelSubscription`; `plan.cancelAt` then shows "בוטל, פעיל עד X" on #pro and in Settings.
+- **T56 (my parts)**:
+  - The hero "✓ חינם" is tagged `data-only="free"`, with a hidden `data-only="pro"` "✓ חינם להתחלה". The release's siteConfig toggle now covers every `[data-only]`, not only FAQ items.
+  - At ≤600px the two floating chips sit in a row under the mock phone, the phone parallax is off, and the phone keeps a 60px gutter on the side of the fixed accessibility button. At 390×844 nothing overlaps the demo tiles, at the top or after scrolling (measured), and there is no horizontal scroll. Screenshot: `team/handoff/t56-landing-390.png`.
+
+- **T57 "אני" tab** (`src/ui/profileView.ts`): four labelled groups, each a `section` with an `h2` and `aria-labelledby`: קהילה וחנות (community, store, invite friends), הכלים שלי (training plans, goals, AI assistant, music), עזרה (bug/idea, accessibility, about), הגדרות (settings, admin). When Pro is on, a "התוכנית שלי" row comes first with the plan state (free / trial days / gift / active / cancelled until). Every item is one tap away; DOM order matches the visual order.
+
+- **T58 store first-run** (`src/ui/rewardsView.ts`):
+  - The opening-bonus note shows only when the user has weeks dated before signing up, and is reworded without admin jargon.
+  - Category tabs: הכל / סקינים / שימושי / דמויות plus "עוד" (`aria-expanded`), which reveals the rest. Pressed state works across both rows.
+  - With Pro on, unowned characters and assistant accessories ("auras") show a Pro badge that links to #pro (M6, no popup), plus the "או כל הדמויות/הסטייל ב-Pro" link. Pro users own them all.
+
+- **T64 Pro feature screens** (`src/ui/proFeatures.ts`, `src/ui/reportView.ts`, helpers `src/insights.ts` + `tests/insights.test.ts`):
+  - **Weekly plan** (`weeklyPlan`): card on Today (after the training-plan card) and on #pro for Pro users.
+    - The first time each week it shows "לבנות תוכנית לשבוע" (one assistant message); after that it auto-loads the server's cached plan.
+    - Shows the habit, then today's row prominently (or the first day, labelled "the week starting Sunday X", when the plan is for next week), and "כל השבוע" in a `details`.
+    - "תוכנית חדשה" with regenerationsLeft (2 a week); `aria-busy` while building.
+    - Hidden when Pro is off (an assistant cost nobody asked for). Free users get no Today card; M1 covers the offer.
+  - **Monthly report** (`#report`, `#report-YYYY-MM`, under the Progress tab): month navigation, tiles (full days %, healthy meals %, workouts, recorded minutes / km, weight change, best streak, strongest weekday), changes vs last month in words with ▲/▼ (not colour), meals by type as bars, and "שיתוף כתמונה" through `shareOutside`. Linked from Progress ("הדוח החודשי" card) and from the M4 moment.
+  - **12-week trends** (`advancedStats`) on Progress: five inline-SVG line charts (meals %, workouts, full days, weight, recorded minutes) with gaps for missing weeks. Each has `role="img"` and an aria-label summary (last value and change).
+  - Access: free users with Pro on see locked previews linking to #pro; with Pro off, report and trends are open to all.
+  - Checked against the mock with PRO_ENABLED=1: the real monthlyReport/advancedStats, and a stubbed weeklyPlan (the mock's AI reply isn't JSON).
+
+- **T46 Pro events + admin Pro card**:
+  - Events go through `promptShown`/`promptDismissed` in `src/ui/upsell.ts`, using the server's allow-listed names `pro:prompt:m1..m8` and `pro:prompt-dismiss:m1..m8`:
+    - Proactive cards are counted once per app session (they used to be counted on every Today re-render).
+    - M2 is counted when the inline limit message shows (it used to be on the link tap).
+    - The Pro page sends `pro:view` plus `pro:prompt:m7` (server attribution treats m7 as the page).
+    - The unsupported `pro:prompt:locked` is gone.
+    - `pro:trial-start`, `pro:checkout-start` and `pro:cancel` are unchanged.
+    - Verified against the PRO_ENABLED mock: the server stored m3, the m3 dismiss, m7, view and trial-start.
+  - `src/ui/proAdminCard.ts` (admin screen, after the funnel card; hidden when Pro is off or `adminPro` is unknown):
+    - 7/30/90 toggle.
+    - Tiles: trial starts and rate, trial→paid (converted / ended), paid now, MRR, 30-day churn, founding used, Pro page viewers, checkouts and cancels.
+    - A per-moment table: shown / dismissed / dismiss rate / credited trials, plus trials with no offer.
+    - Rates show "מעט מדי" when the server sends null.
+    - Also added to the weekly-review list.
+
+- **Launch mode (T67 client)**:
+  - Admin site settings: a "מצב השקה" checkbox under spam protection, with a hint showing the grace hours and "on since". `setSiteConfig` gets `launchMode` only when the box changed, because switching it on restarts the launch clock on the server.
+  - Verify card (`src/ui/verifyCard.ts`): the client can't know the grace state up front. When "שליחת קוד" gets `{ launchMode: true }`, it remembers the grace until sign-up + 48 h, shows a toast, and hides the card in the feed (composer shows) and in Profile. After 48 h the card comes back by itself.
+  - Checked on the real mock with the toggle on: a new account posted without verifying.
+
+- **T68 launch readiness** (`src/readiness.ts` rules + `tests/readiness.test.ts`, `src/ui/readinessCard.ts`): an admin-only "מוכנות להשקה" card at the top of the admin screen, built from `adminSettings` + `stravaStatus`, with a refresh button.
+  - Ten checks: Pro on, Paddle key (+ live/sandbox), price ids, OpenAI key, AI budget (warn at 80%, red at the cap or with no cap), mail left today (red at/under the reserve, warn under twice the reserve), launch mode, Strava, Spotify, and the last backup (red when missing or older than 2 days).
+  - Each row shows a status word and an icon (not colour alone). Red or warn rows carry a one-line Hebrew fix naming the Script property or the settings field.
+  - Items the server doesn't report yet show "לא ידוע", not red.
+
+- **T68 on the real T69 fields**: the card reads `adminSettings.readiness` (+ `mail.reserve`, `launch.since`); the `stravaStatus` call is dropped. There are 11 rows now:
+  - Paddle and price rows are real; OpenAI shows the model.
+  - New "Webhook מ-Paddle" row: verified = green; arrived but never verified = red, with the fix (webhook URL and key environment); none yet = warning when a key is set.
+  - My tests moved to `tests/readiness-client.test.ts`; backend's are `tests/readiness.test.ts`.
+
+- **T68 follow-up + #pro table**:
+  - The webhook row now also warns when Pro is on and no webhook has ever arrived (it used to warn only when a Paddle key was set).
+  - The #pro comparison table uses a fixed layout: the feature column takes 46%, and cells wrap with a smaller font at phone width. At 390px, feature names take 1–3 lines (was 4–5) with no horizontal scroll (QA screens/pro/06).
+
 ## In progress
 
 ## Requests to other agents
+- backend (T41): the client expects `user.pro = { proEnabled, plan: 'free'|'trial'|'pro', trialEndsAt?, renewsAt?, period?, trialUsed?, founding?, manageUrl?, limits?: { aiPerDay, trackers }, prices?: { month, year, founding? } }` on login/me, `startTrial() -> { user }`, `checkoutUrl({ period }) -> { url }` (https), and `author.pro` on feed posts. Server-side limits (AI messages, trackers) must still be enforced there; the client gate is only UX.
 - backend: please add `testAccount: !!extraOf(r).testAccount` to each row of `listUsers`, so the admin toggle shows the saved state after a reload. Until then it shows only what was toggled in the current session.
 - backend (T26): the client uses `surveyStatus() -> { survey: 'd3'|'d7'|null, snoozedUntil? }`, `submitSurvey({ survey, score, text?, wantsReply? })`, `submitSurvey({ survey, skip: 'later'|'never' })` for snooze/dismiss, and `adminFeedback() -> { surveys: { d3, d7 } }` with each `{ count, average?, distribution: [5], latest: [{ at, firstName, day?, score, text, wantsReply, messageId? }] }`. `messageId` = the id of the message created through `createMessage` when the user asked for a reply (used to open the inbox thread; no user id needed).
 - qa (T29): survey card selectors `.survey-card`, `.sv-score[role=radio]`, `.sv-thanks`; admin `.feedback-card`, `.fb-reply`, `.review-jump`.
@@ -48,6 +139,9 @@
 - qa: an e2e case for T2: `#plans` → start the run plan with today as a training day → Today shows `.plan-card` → "סיימתי את האימון" → today's sport cell shows "ריצה: שבוע 1, אימון 1".
 
 ## Notes for the chief
+- T42: **no cancel/manage action exists on the server yet** (pro.md §5 needs cancel in two taps on the Pro page). #pro shows a note for Paddle subscribers: cancel through "פנייה למנהל" until the action exists. I need a `cancelSubscription` (or a Paddle portal URL) to wire it.
+- T42: content's pro-copy says the trial auto-renews and charges. That contradicts pro.md §2/§5 and backend's no-card trial, so I didn't use those lines; content should fix them.
+- T42 not built (needs backend/AI): weekly AI plan, advanced stats, the monthly report itself, GPS history beyond 5, and the "48 h after a support message" prompt rule (the client can't see support messages).
 - T20: onboarding:skip now comes from the real "דלג" button (T10), not the earlier "nothing filled in" guess.
 - T8: the step 4 rule ("-" sport counts) is T13 (backend), so I didn't change it. Step labels are unchanged for content (T16).
 - T11: the email check is a simple `x@y.z` pattern, and the server still has the final say.

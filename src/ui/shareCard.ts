@@ -20,7 +20,7 @@ export function availableAchievements(): Achievement[] {
   const today = todayISO();
   const r = getRewards();
   if (r) {
-    out.push({ icon: '🏅', title: tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`, subtitle: tr`${r.lifetime.toLocaleString('en-US')} מטבעות נצברו`, tone: 'gold' });
+    out.push({ icon: '🏅', title: tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`, subtitle: tr`${(r.xp ?? r.lifetime).toLocaleString('en-US')} נקודות פעילות`, tone: 'gold' });
     for (const [id, n] of Object.entries(r.badges)) {
       const b = BADGES[id];
       if (b && n) out.push({ icon: b.icon, title: t(b.name), subtitle: n > 1 ? tr`הושג ${n} פעמים` : t('תג חדש!'), tone: 'purple' });

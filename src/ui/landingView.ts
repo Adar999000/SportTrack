@@ -98,8 +98,8 @@ function todayMock(live: HTMLElement): HTMLElement {
     const next = tasks.find((x) => !x.mark);
     note.textContent = full ? t('היום סגור! +5 מטבעות') : tr`הבא בתור: ${next!.label}`;
     grid.replaceChildren(...tasks.map((x) => {
-      const b = h('button', { class: `today-btn ${cls(x.mark)}`, type: 'button', 'aria-label': `${x.label}: ${x.mark ?? t('ריק')}` },
-        h('span', { class: 'today-title' }, x.label), x.mark ? h('span', { class: 'today-val' }, x.mark) : h('span', { class: 'today-empty' }, t('לא סומן')));
+      const b = h('button', { class: `today-btn ${cls(x.mark)}`, type: 'button', 'aria-label': `${x.label} ${x.mark ?? t('לא סומן')}` },
+        h('span', { class: 'today-title' }, x.label), ' ', x.mark ? h('span', { class: 'today-val' }, x.mark) : h('span', { class: 'today-empty' }, t('לא סומן')));
       b.addEventListener('click', () => { x.mark = cycleMark(x.mark); draw(); live.textContent = `${x.label}: ${x.mark ?? t('ריק')}`; (grid.children[tasks.indexOf(x)] as HTMLElement)?.focus(); });
       return b;
     }));
@@ -163,7 +163,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   const signup = (label = t('להרשמה בחינם'), extra = '') => h('button', { class: `btn btn-primary btn-lg ${extra}`, type: 'button', onclick: () => go('signup') }, label);
   const feature = (ic: string, title: string, text: string, ai = false) =>
     h('div', { class: 'feature' }, h('span', { class: 'feature-icon' }, icon(ic, 24)), h('h3', null, title, ai ? [' ', aiBadge()] : ''), h('p', null, text));
-  const faq = (q: string, a: string) => h('details', { class: 'faq-item' }, h('summary', null, q), h('p', null, a));
+  // 'pro' items show only when Pro is on, 'free' only while it's off (toggled from siteConfig below)
+  const faq = (q: string, a: string, only?: 'pro' | 'free') => h('details', { class: 'faq-item', 'data-only': only, hidden: only === 'pro' }, h('summary', null, q), h('p', null, a));
 
   const sticky = h('div', { class: 'sticky-cta', hidden: true }, signup(t('להרשמה בחינם'), 'sticky-btn'));
   const page = h('div', { class: 'landing' },
@@ -174,13 +175,13 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
         h('div', { class: 'hero-copy' },
           h('p', { class: 'eyebrow', lang: 'en', dir: 'ltr' }, 'Every journey starts with one step'),
           h('h1', null, t('ההרגלים שלך.'), h('br'), h('span', { class: 'hero-accent' }, t('החברים שדוחפים.'))),
-          h('p', { class: 'lead' }, t('30 שניות ביום: מסמנים ארוחות ואימון בהקשה, והטבעות מראות את ההתקדמות. ואם רוצים, מתחרים עם חבר אחד באתגר.')),
+          h('p', { class: 'lead' }, t('30 שניות ביום: מסמנים ארוחות ואימון בהקשה, סופרים קלוריות בצילום, רושמים אימוני כוח, ומאמן AI שמכיר אותך דוחף קדימה. ואם רוצים, מתחרים עם חברים.')),
           h('div', { class: 'hero-cta' },
             signup(),
             h('button', { class: 'btn btn-lg btn-on-band', type: 'button', onclick: () => go('login') }, t('יש לי חשבון')),
           ),
           h('ul', { class: 'hero-points' },
-            h('li', null, '✓ ', t('חינם')), h('li', null, '✓ ', t('עובד גם בלי אינטרנט')), h('li', null, '✓ ', t('עברית ואנגלית')), h('li', null, '✓ ', t('נגיש'))),
+            h('li', { 'data-only': 'free' }, '✓ ', t('חינם')), h('li', { 'data-only': 'pro', hidden: true }, '✓ ', t('חינם להתחלה')), h('li', null, '✓ ', t('עובד גם בלי אינטרנט')), h('li', null, '✓ ', t('עברית ואנגלית')), h('li', null, '✓ ', t('נגיש'))),
         ),
         h('div', { class: 'hero-visual' },
           h('p', { class: 'mock-label' }, t('דוגמה: כך נראה מסך היום')),
@@ -212,14 +213,16 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       h('h2', null, t('הכול במקום אחד')),
       h('div', { class: 'feature-grid' },
         feature('week', t('טבלה שבועית בהקשה'), t('ראשון עד שבת, ארוחת בוקר, צהריים וערב, ספורט ומשקל התחלתי. הקשה כפולה כותבת טקסט חופשי, כמו "חופשה".')),
+        feature('camera', t('ספירת קלוריות בצילום'), t('מצלמים את הצלחת, סורקים ברקוד של מוצר, מחפשים או כותבים "2 ביצים וטוסט". יעד יומי לפי הגוף והמטרה, עם חלבון, פחמימות ושומן.'), true),
+        feature('trophy', t('יומן אימוני כוח'), t('תרגילים, סטים, משקל וחזרות, טיימר מנוחה, שיאים אישיים וגרף התקדמות. לכל תרגיל רואים אילו שרירים עובדים.')),
         feature('stats', t('סטטיסטיקה אמיתית'), t('גרף משקל לאורך זמן, אחוזי הצלחה לכל ארוחה, אימונים בשבוע, רצפים ומגמה לכל רבעון. עובדות, בלי הטפות.')),
         feature('feed', t('סטוריז וקהילה'), t('סטורי ל-24 שעות עם נתוני האימון או תמונה מהגלריה, פיד עם חברים, מפגשי ריצה משותפים, והיי פייב במקום לייק.')),
         feature('history', t('עובד גם בלי אינטרנט'), t('מתקינים כאפליקציה על הטלפון, מסמנים גם בלי קליטה, והכול מסתנכרן כשחוזרת הרשת.')),
       ),
       h('details', { class: 'more-features' }, h('summary', null, t('עוד תכונות')),
         h('div', { class: 'feature-grid' },
-          feature('chat', t('עוזר AI שגם עושה'), t('שואלים בשפה פשוטה ומקבלים תשובה מהנתונים, או מבקשים "תסמן לי אימון ריצה אתמול" והוא מסמן.'), true),
-          feature('coin', t('מטבעות, רמות ואתגרים'), t('צוברים מטבעות על ימים מלאים, אימונים ורצפים, עולים ברמות ומשלימים אתגרים יומיים, שבועיים, חודשיים ושנתיים.')),
+          feature('chat', t('מאמן AI שיוזם'), t('לא רק עונה: מברך על אימון, מזהה שיא, מזכיר בעדינות מה חסר היום ומציע את הצעד הבא. גם מסמן בשבילך, "תסמן לי אימון ריצה אתמול".'), true),
+          feature('coin', t('מטבעות, יהלומים ורמות'), t('מטבעות על תיעוד ואימונים, רמה שעולה רק מפעילות אמיתית, ויהלומים בכל עליית רמה לפריטי פרימיום. לא קונים הישגים.')),
           feature('week', t('אימונים עם GPS ושעונים'), t('מקליטים ריצה, הליכה או רכיבה: מרחק, זמן, קצב ומסלול על המפה. או מחברים Strava ומייבאים מ-Garmin, Apple Watch, Polar ועוד.')),
           feature('profile', t('אתגרים, ליגות וחברים'), t('אתגר "מי מנצח" או "יעד קבוצתי", ליגה שבועית עם עלייה וירידה, וצ\'אט לכל אתגר. מזמינים בקוד אישי ושניכם מקבלים מטבעות.')),
           feature('music', t('מוזיקה לאימון'), t('מחברים Spotify ורואים את הפלייליסטים, מחפשים שירים ושולטים בניגון, או מדביקים קישור מ-Apple Music. הנגן מופיע גם במסך האימון.')),
@@ -231,7 +234,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     h('section', { class: 'levels-band', id: 'coins' },
       h('div', null,
         h('h2', null, t('כל יום שווה משהו')),
-        h('p', null, t('יום מלא 5 מטבעות, אימון 10, אתגר יומי 15, רצף של שבוע 20. בחנות קונים סקינים לאפליקציה, דמויות לעוזר, מסגרות פרופיל, אפקטים וצבעים, ויש פריטים שנפתחים רק מרמות גבוהות.')),
+        h('p', null, t('מטבעות על כל תיעוד ואימון: יום מלא 5, אימון 10, 3 ארוחות בריאות 15. הרמה עולה רק מפעילות אמיתית, אי אפשר לקנות אותה, ובכל עליית רמה מקבלים יהלומים לפריטי פרימיום. בחנות: סקינים, דמויות לעוזר, מסגרות, אפקטים וצבעים.')),
       ),
       h('ol', { class: 'level-ladder', 'aria-label': t('רמות') },
         ...([[1, 'מתחיל'], [3, 'ממושמע'], [5, 'אלוף השכונה'], [10, 'יהלום'], [11, 'אגדה'], [15, 'משמעת אישית']] as const).map(([n, name]) => h('li', null, h('b', { 'data-count': String(n) }, String(n)), t(name)))),
@@ -278,7 +281,11 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
 
     h('section', { class: 'faq', id: 'faq' },
       h('h2', null, t('שאלות נפוצות')),
-      faq(t('כמה זה עולה?'), t('חינם. אין מנוי ואין תשלום בכסף בתוך האפליקציה. מטבעות נצברים במשחק ונקנים בחנות.')),
+      faq(t('כמה זה עולה?'), t('חינם. אין מנוי ואין תשלום בכסף בתוך האפליקציה. מטבעות נצברים במשחק ונקנים בחנות.'), 'free'),
+      faq(t('כמה זה עולה?'), t('הליבה חינמית: סימון, טבלה, סטטיסטיקה, קהילה ואתגרים. Pro הוא מסלול בתשלום שבוחרים בו, ויש ניסיון חינם של 14 ימים בלי כרטיס אשראי. המחיר מופיע במסך המנוי.'), 'pro'),
+      faq(t('מה חינם?'), t('כל הליבה חינמית, ולשימוש הבסיסי לא צריך מנוי.'), 'pro'),
+      faq(t('איך מבטלים מנוי?'), t('בכל עת, מתוך הגדרות ← מנוי. הביטול נכנס לתוקף בסוף תקופת החיוב, ובתוך 14 ימים מהעסקה אפשר לבטל לפי החוק.'), 'pro'),
+      faq(t('מי גובה את התשלום?'), t('Paddle. היא מטפלת בתשלום ובחשבוניות, ואנחנו לא רואים את פרטי הכרטיס.'), 'pro'),
       faq(t('צריך חברים כדי להתחיל?'), t('לא. הסימון, הטבלה והסטטיסטיקה עובדים לבד. אתגרים וקהילה הם בחירה, לא חובה.')),
       faq(t('מה אם פספסתי יום?'), t('כל יום בשבוע נפרד. פשוט ממשיכים מהיום הבא, בלי לבנות מחדש.')),
       faq(t('הנתונים שלי פרטיים?'), t('הנתונים נשמרים בגיליון Google פרטי של מנהל האפליקציה. באפליקציה המנהל רואה רק סיכומים סטטיסטיים, לא הערות, תמונות שבועיות או פרטים אישיים. אפשר לייצא את כל הנתונים בכל רגע.')),
@@ -288,7 +295,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       faq(t('האם האפליקציה חושפת איפה אני רץ?'), t('לא. המסלול נשמר רק אצלכם. בסטורי של אימון מוצגת רק צורת המסלול, בלי מפה ובלי מיקום.')),
       faq(t('צריך Spotify Premium?'), t('לא. בלי Premium מקבלים נגן מוטמע של הפלייליסט. עם Premium אפשר גם לשלוט בניגון מתוך האפליקציה.')),
       faq(t('יש לי שעון חכם. זה עובד?'), t('כן, דרך Strava: מחברים פעם אחת, והאימונים מהשעון נכנסים עם המרחק, הזמן והמסלול.')),
-      faq(t('מה העוזר יודע ומה לא?'), t('העוזר מכיר את האפליקציה ואת הנתונים שלך בלבד, ועונה רק על שאלות שקשורות אליהם. הוא לא נותן ייעוץ רפואי.')),
+      faq(t('איך עובדת ספירת הקלוריות?'), t('מצלמים את הצלחת, סורקים ברקוד של מוצר, מחפשים לפי שם או כותבים מה אכלתם. צילום וכתיבה הם הערכה של AI (3 ביום בבטא), ואפשר לתקן כמויות. ברקוד וחיפוש בחינם תמיד.')),
+      faq(t('מה העוזר יודע ומה לא?'), t('העוזר מכיר את הנתונים שלך ואת האפליקציה, ונותן רעיונות לאימונים, ארוחות, שינה ומוטיבציה. הוא גם פונה ראשון: מברך על אימון ושיא ומזכיר מה חסר. הוא לא רופא ולא נותן ייעוץ רפואי.')),
     ),
 
     h('section', { class: 'final-cta' },
@@ -311,6 +319,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
   if (hasBackend()) {
     call<{ config: ProInfo }>('siteConfig').then(({ config }) => {
       if (config?.proEnabled !== true || !page.isConnected) return;
+      // FAQ items and hero points tagged 'pro' / 'free' (T56)
+      page.querySelectorAll<HTMLElement>('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== 'pro'; });
       const sec = pricingSection(go, config.prices ?? FALLBACK_PRICES);
       page.querySelector('.quote')?.before(sec);
       reveal?.(sec);

@@ -4,9 +4,10 @@
  * and again by RLS in the database for any direct access.
  * Likes, comments, story views and RSVPs are rows in their own tables (no read-modify-write of JSON cells).
  */
-import { admin, adminEmails, audit, dailyCount, fail, type Me, must, removePhotos, type Req, requireVerified, savePhoto, sendMail, shortId } from './ctx.ts';
+import { admin, adminEmails, audit, dailyCount, fail, type Me, must, removePhotos, type Req, requireAdmin, requireVerified, savePhoto, sendMail, shortId } from './ctx.ts';
 import { orderStoryGroups, planPost, STORY_MS, TEAM_ID, TEAM_NAME, visibleComments } from './logic.ts';
 import { leaderList } from './rewards.ts';
+import { ensureTeamPosts } from './team.ts';
 
 interface PostRow {
   id: string; author_id: string | null; team: boolean; at: string; visibility: 'all' | 'friends'; kind: string;
@@ -42,7 +43,7 @@ function canSeePost(uid: string, r: PostRow, friends: Set_): boolean {
 }
 
 /** Names, photos, frames and levels for authors (peopleIndex). */
-async function peopleIndex(): Promise<Record<string, Person>> {
+export async function peopleIndex(): Promise<Record<string, Person>> {
   const out: Record<string, Person> = {};
   (await leaderList()).forEach((l) => (out[l.userId] = l));
   return out;
@@ -109,7 +110,7 @@ async function scan(kindStory: boolean, before: string, since: string | null, ma
 }
 
 export async function feed(me: Me, req: Req) {
-  // TODO: team welcome posts (ensureTeamPosts) are copied from the Sheet by the migration, not seeded here.
+  await ensureTeamPosts().catch((e) => console.error('team posts', e)); // never block the feed
   const uid = me.id;
   const [friends, hidden] = await Promise.all([friendsOf(me), hiddenFor(uid)]);
   const b = String(req.before || '');
@@ -277,4 +278,33 @@ export async function friends(me: Me) {
   const f = Object.keys(await friendsOf(me));
   const rows = f.length ? must(await admin().from('profiles').select('id, name, photo_path').in('id', f), 'friends') as { id: string; name: string; photo_path: string | null }[] : [];
   return { friends: rows.map((r) => ({ userId: r.id, name: r.name, photoId: r.photo_path || null })) };
+}
+
+// ------------------------------------------------------------------ moderation (T62)
+
+/** Posts that were reported or hidden, with their reports (modQueue). */
+export async function modQueue(me: Me) {
+  requireAdmin(me);
+  const rep = must(await admin().from('post_reports').select('post_id, user_id, reason, at').order('at'), 'reports') as { post_id: string; user_id: string; reason: string; at: string }[];
+  const hiddenRows = must(await admin().from('posts').select('id').neq('status', 'ok'), 'hidden') as { id: string }[];
+  const ids = [...new Set([...rep.map((r) => r.post_id), ...hiddenRows.map((r) => r.id)])];
+  if (!ids.length) return { posts: [] };
+  const posts = must(await admin().from('posts').select('*').in('id', ids).order('at'), 'posts') as PostRow[];
+  const [people, ex] = await Promise.all([peopleIndex(), extras(ids)]);
+  return {
+    posts: posts.map((r) => ({ ...postOut(r, '', people, ex), reports: rep.filter((x) => x.post_id === r.id).map((x) => ({ userId: x.user_id, reason: x.reason, at: x.at })) })),
+  };
+}
+
+export async function modAction(me: Me, req: Req) {
+  requireAdmin(me);
+  if (req.do === 'delete') return deletePost(me, req);
+  const p = await findPost(me, req.id);
+  if (req.do === 'hide') must(await admin().from('posts').update({ status: 'hidden' }).eq('id', p.id), 'hide');
+  else if (req.do === 'restore') {
+    must(await admin().from('posts').update({ status: 'ok' }).eq('id', p.id), 'restore');
+    must(await admin().from('post_reports').delete().eq('post_id', p.id), 'restore');
+  } else fail('פעולה לא מוכרת');
+  await audit(me.id, 'post_' + req.do, p.id);
+  return { ok: true };
 }

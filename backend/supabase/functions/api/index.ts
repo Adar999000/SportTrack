@@ -13,12 +13,17 @@ import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
-import { admin, authenticate, bump, fail, getSetting, type Me, must, type Req, UserError } from '../_shared/ctx.ts';
+import * as duels from '../_shared/duels.ts';
+import * as events from '../_shared/events.ts';
+import * as strava from '../_shared/strava.ts';
+import { admin, authenticate, bump, fail, getSetting, launchModeOn, launchStatus, mailStatus, type Me, must, requireAdmin, verifyRequired, type Req, UserError } from '../_shared/ctx.ts';
 import * as feed from '../_shared/feed.ts';
 import * as metrics from '../_shared/metrics.ts';
+import * as pro from '../_shared/pro.ts';
+import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { todayStr, weeklyPlanPrompt } from '../_shared/logic.ts';
+import { readinessFor, todayStr, trackAllowed } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -53,7 +58,8 @@ const PUBLIC: Record<string, Public> = {
   },
   siteConfig: async () => {
     const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
-    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '', ...(await billing.publicPro()) } };
+    return { config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '',
+      proEnabled: billing.proEnabled(), prices: await billing.publicPrices() } };
   },
   clientError: async (r, jwt) => {
     let who: Me | null = null;
@@ -69,9 +75,47 @@ const PRIVATE: Record<string, Private> = {
   plan: (me) => billing.planAction(me),
   startTrial: (me) => billing.startTrial(me),
   checkoutUrl: billing.checkoutUrl,
-  weeklyPlan: async (me, r) => { await billing.requirePro(me); return chatBot.chat(me, { messages: [{ role: 'user', content: weeklyPlanPrompt(r.goal) }] }); },
+  weeklyPlan: pro.weeklyPlan,
+  monthlyReport: pro.monthlyReport,
+  advancedStats: (me) => pro.advancedStats(me),
   adminGrantPro: billing.adminGrantPro,
   adminSubscriptions: (me) => billing.adminSubscriptions(me),
+  adminPro: billing.adminPro,
+  cancelSubscription: (me) => billing.cancelSubscription(me),
+  duels: (me) => duels.myDuels(me),
+  createDuel: duels.createDuel,
+  respondDuel: duels.respondDuel,
+  joinDuel: duels.joinDuel,
+  leaveDuel: duels.leaveDuel,
+  duelChat: duels.duelChat,
+  duelSay: duels.duelSay,
+  events: (me) => events.listEvents(me),
+  suggestEvent: events.suggestEvent,
+  adminEvents: (me) => events.adminEvents(me),
+  setEventStatus: events.setEventStatus,
+  stravaStatus: (me) => strava.stravaStatus(me),
+  stravaAuthUrl: (me) => strava.stravaAuthUrl(me),
+  stravaImport: strava.stravaImport,
+  stravaDisconnect: (me) => strava.stravaDisconnect(me),
+  contactAdmin: support.contactAdmin,
+  myMessages: (me) => support.myMessages(me),
+  unreadCount: (me) => support.unreadCount(me),
+  adminInbox: (me) => support.adminInbox(me),
+  adminThread: support.adminThread,
+  adminReply: support.adminReply,
+  exportData: (me) => billing.exportData(me),
+  adminSettings: (me) => adminSettingsView(me),
+  setSiteConfig: (me, r) => adminScreens.setSiteConfig(me, r, adminSettingsView),
+  userSummary: adminScreens.userSummary,
+  createInvite: (me) => adminScreens.createInvite(me),
+  listInvites: (me) => adminScreens.listInvites(me),
+  setRole: adminScreens.setRole,
+  approveHistory: adminScreens.approveHistory,
+  auditLog: (me) => adminScreens.auditLog(me),
+  adminErrors: (me) => adminScreens.adminErrors(me),
+  adminAnalytics: adminScreens.adminAnalytics,
+  modQueue: (me) => feed.modQueue(me),
+  modAction: feed.modAction,
   updateProfile: auth.updateProfile,
   changePassword: auth.changePassword,
   logoutAll: (me) => auth.logoutAll(me),
@@ -127,22 +171,37 @@ const PRIVATE: Record<string, Private> = {
  * uses one shows a message instead of breaking. Port them area by area (docs/SCALING.md step 3).
  */
 export const NOT_PORTED = [
-  // TODO duels & challenge chat: duels, createDuel, respondDuel, joinDuel, leaveDuel, duelChat, duelSay (+ nightly settleDuels)
-  'duels', 'createDuel', 'respondDuel', 'joinDuel', 'leaveDuel', 'duelChat', 'duelSay',
-  // TODO events: events, suggestEvent, adminEvents, setEventStatus
-  'events', 'suggestEvent', 'adminEvents', 'setEventStatus',
-  // TODO support messages: contactAdmin, myMessages, unreadCount, adminInbox, adminThread, adminReply
-  'contactAdmin', 'myMessages', 'unreadCount', 'adminInbox', 'adminThread', 'adminReply',
-  // TODO moderation & admin: modQueue, modAction, userSummary, createInvite, listInvites, setRole, approveHistory,
-  //      auditLog, adminSettings, setSiteConfig, adminErrors, adminAnalytics
-  'modQueue', 'modAction', 'userSummary', 'createInvite', 'listInvites', 'setRole', 'approveHistory',
-  'auditLog', 'adminSettings', 'setSiteConfig', 'adminErrors', 'adminAnalytics',
-  // TODO team content calendar (dripTeamPost, server 6.2.0) belongs with feed(): seed via a scheduled job instead.
-  // TODO Strava OAuth (callback becomes its own function `strava-callback`)
-  'stravaStatus', 'stravaAuthUrl', 'stravaImport', 'stravaDisconnect',
   // Apps Script only, no Supabase equivalent: backupNow (Supabase backups), serverUpdate (deploys via CLI)
   'backupNow', 'serverUpdate',
+  // food photo/text AI (Apps Script for now; port with the chat helpers)
+  'foodAnalyze',
 ];
+
+/** Admin overview (partial port: no Drive backups; Supabase keeps its own). */
+async function adminSettingsView(me: Me) {
+  // Partial port: no Drive backups here (Supabase takes them); config, AI spend, mail capacity (T60), subscriptions.
+  requireAdmin(me);
+  const c = await getSetting<Record<string, string>>('SITE_CONFIG', {});
+  const month = new Date().toISOString().slice(0, 7);
+  const mail = await mailStatus();
+  return {
+    config: { a11yName: c.a11yName || '', a11yPhone: c.a11yPhone || '', a11yEmail: c.a11yEmail || '', spotifyClientId: c.spotifyClientId || '' },
+    ai: { month, spend: Math.round((await getSetting<number>('AI_SPEND_' + month, 0)) * 10000) / 10000, budget: Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5 },
+    backups: [],
+    mail,
+    verifyPosting: await verifyRequired(),
+    subscriptions: await billing.adminSubscriptions(me),
+    launch: await launchStatus(),
+    // Supabase keeps its own daily backups; LAST_BACKUP_AT is set only if the owner schedules an extra export.
+    readiness: readinessFor({
+      env: (k) => Deno.env.get(k) || '', spotifyClientId: c.spotifyClientId || '',
+      aiBudget: Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(Deno.env.get('MONTHLY_AI_BUDGET')) || 5,
+      aiSpent: await getSetting<number>('AI_SPEND_' + month, 0), mailLeftToday: mail.left, launchMode: await launchModeOn(),
+      lastBackupAt: (await getSetting<string>('LAST_BACKUP_AT', '')) || null,
+      webhookLastSeenAt: (await getSetting<string>('WEBHOOK_LAST_SEEN', '')) || null, webhookLastOkAt: (await getSetting<string>('WEBHOOK_LAST_OK', '')) || null,
+    }),
+  };
+}
 
 async function route(body: Req, jwt: string): Promise<unknown> {
   const a = String(body.action || '');
@@ -170,7 +229,7 @@ async function clientError(req: Req, me: Me | null) {
 async function track(me: Me, events: unknown) {
   if (!events || typeof events !== 'object') return { ok: true };
   const ev = events as Record<string, unknown>;
-  const keys = Object.keys(ev).filter((k) => /^[a-z0-9:_\-]{1,40}$/.test(k)).slice(0, 60);
+  const keys = Object.keys(ev).filter((k) => /^[a-z0-9:_\-]{1,40}$/.test(k) && trackAllowed(k)).slice(0, 60);
   if (!keys.length) return { ok: true };
   const day = todayStr();
   const db = admin();

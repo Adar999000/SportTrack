@@ -39,6 +39,23 @@ async function deliver(text: string) {
 }
 export const NOTE_EVENT_NAME = NOTE_EVENT;
 
+/**
+ * The assistant speaks first when something happens (a workout saved, a PR, a level up, diamonds).
+ * Event notes are outside the 2-a-day cap but each kind is said at most once a day; off with the "assistant notes" switch.
+ */
+export async function assistantEvent(kind: string, text: string): Promise<void> {
+  if (!currentUser() || getSettings().assistantNotes === false) return;
+  const s = load();
+  const today = new Date().toISOString().slice(0, 10);
+  const tag = 'ev:' + kind + ':' + today;
+  if (s.sent.includes(tag)) return;
+  s.sent = [...s.sent.filter((x) => !x.startsWith('ev:') || x.endsWith(today)), tag];
+  s.unread = (s.unread || 0) + 1;
+  save(s);
+  await deliver(text);
+  listeners.forEach((l) => l());
+}
+
 /** Pick a note for this part of the day, from the user's own data. */
 function compose(slot: 'morning' | 'noon' | 'evening' | 'week'): string | null {
   const u = currentUser();
@@ -56,7 +73,7 @@ function compose(slot: 'morning' | 'noon' | 'evening' | 'week'): string | null {
     const ls = lunchStreak(weeks, today);
     if (ls.current >= 3) return tr`בוקר טוב ${name}! ${ls.current} ימים ברצף של צהריים בריא. בוא/י נשמור על זה גם היום.`;
     const r = getRewards();
-    if (r && r.level.to - r.lifetime <= 150) return tr`בוקר טוב ${name}! נשארו רק ${r.level.to - r.lifetime} מטבעות לרמה הבאה. יום מלא היום יקרב אותך.`;
+    if (r && r.level.to - (r.xp ?? r.lifetime) <= 40) return tr`בוקר טוב ${name}! נשארו רק ${r.level.to - (r.xp ?? r.lifetime)} נקודות לרמה הבאה. יום מלא ואימון היום יקרבו אותך.`;
     return tr`בוקר טוב ${name}! מה בתוכנית היום? אפשר לכתוב לי "תסמן לי בוקר V" ואסמן בשבילך.`;
   }
   if (slot === 'noon') {

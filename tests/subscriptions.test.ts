@@ -190,7 +190,8 @@ describe('limits when subscriptions are on', () => {
     const u = w.reg('u');
     expect(w.be.post({ action: 'weeklyPlan', token: u.token }).error).toMatch(/^PRO: /);
     w.be.post({ action: 'startTrial', token: u.token });
-    expect(w.be.post({ action: 'weeklyPlan', token: u.token, goal: 'ריצת 5 ק"מ' }).reply).toBeTruthy();
+    // past the Pro gate (the mock's assistant doesn't answer JSON here; tests/pro-features.test.ts covers the plan itself)
+    expect(w.be.post({ action: 'weeklyPlan', token: u.token, goal: 'ריצת 5 ק"מ' }).error ?? '').not.toMatch(/^PRO:/);
   });
 
   it('custom trackers: 2 on free (existing ones keep syncing), unlimited on Pro', () => {
@@ -226,18 +227,15 @@ describe('admin', () => {
   });
 });
 
-describe('public siteConfig reports Pro for the landing page', () => {
-  it('says proEnabled:false with no prices while Pro is off', () => {
-    const w = world({ enabled: false });
-    const c = w.be.post({ action: 'siteConfig' }).config;
-    expect(c.proEnabled).toBe(false);
-    expect(c.prices).toBeUndefined();
-  });
-  it('says proEnabled:true with the server prices once on, and drops the founding price when sold out', () => {
+describe('public site config for the landing pricing section', () => {
+  it('says whether Pro is on and gives the prices, without signing in; founding is null when sold out', () => {
+    const off = world({ enabled: false });
+    expect(off.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: false, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 100, currency: 'ILS' } });
     const w = world();
-    expect(w.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: true, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 100, currency: 'ILS' } });
-    // fill the founding seats: a Subscriptions row per founding activation
-    for (let i = 0; i < 100; i++) w.be.sheets.Subscriptions.data.push([new Date(w.now()).toISOString(), 'u' + i, 'activated', 'active', 'founding', '', 'paddle', '']);
-    expect(w.be.post({ action: 'siteConfig' }).config.prices).toMatchObject({ founding: null, foundingLeft: 0 });
+    expect(w.be.post({ action: 'siteConfig' }).config).toMatchObject({ proEnabled: true, prices: { founding: 9.9, foundingLeft: 100 } });
+    // 100 founding activations in the log: sold out
+    w.be.post({ action: 'startTrial', token: w.reg('x').token }); // creates the Subscriptions sheet
+    for (let i = 0; i < 100; i++) w.be.sheets.Subscriptions.data.push([new Date(T0).toISOString(), 'u' + i, 'activated', 'active', 'founding', '', 'paddle', '']);
+    expect(w.be.post({ action: 'siteConfig' }).config.prices).toEqual({ monthly: 19.9, yearly: 149, founding: null, foundingLeft: 0, currency: 'ILS' });
   });
 });

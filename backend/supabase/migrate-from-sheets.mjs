@@ -2,7 +2,7 @@
 /**
  * One-time export: Google Sheet (CSV per tab) -> Supabase.  See migrate-from-sheets.md first.
  *
- *   node backend/supabase/migrate-from-sheets.mjs --csv <folder> --rewards-start <YYYY-MM-DD> [--verify-since <ISO>] [--out <folder>]   # dry run
+ *   node backend/supabase/migrate-from-sheets.mjs --csv <folder> --rewards-start <YYYY-MM-DD> --team-drip-n <N> [--verify-since <ISO>] [--out <folder>]   # dry run
  *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node backend/supabase/migrate-from-sheets.mjs --csv <folder> --create-users
  *
  * Step 1 (--create-users): creates one auth user per Users row through the Admin API (random password; the
@@ -22,7 +22,8 @@ const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => (a.star
 const CSV_DIR = args.csv;
 const OUT = args.out || 'migration-out';
 const VERIFY_SINCE = args['verify-since'] || ''; // Script property VERIFY_SINCE: accounts created before it count as verified
-const REWARDS_START = args['rewards-start'] || ''; // Script property REWARDS_START: keeps everyone's coin totals identical
+const REWARDS_START = args['rewards-start'] || '';
+const TEAM_DRIP_N = args['team-drip-n']; // Script property TEAM_DRIP_N: where the team content calendar stands // Script property REWARDS_START: keeps everyone's coin totals identical
 if (!CSV_DIR || !existsSync(CSV_DIR)) {
   console.error('usage: node migrate-from-sheets.mjs --csv <folder with Users.csv, Weeks.csv, ...> [--create-users] [--verify-since ISO] [--out folder]');
   process.exit(1);
@@ -129,7 +130,7 @@ for (const u of users) {
     `two_factor=${typeof x.twoFactor === 'boolean' ? x.twoFactor : 'null'}, history_approved=${x.historyApproved === true}, frame=${str(x.frame || '')}, ` +
     `chat_credits=${Number(x.chatCredits) || 0}, consent_at=${x.consentAt ? ts(x.consentAt) : 'null'}, consent=${lit(x.consent)}, ` +
     `test_account=${x.testAccount === true}, survey=${jlit(x.survey && typeof x.survey === 'object' ? x.survey : {})}, ` +
-    `plan=${jlit(x.plan && typeof x.plan === 'object' ? x.plan : {})} where id=${uid(u.id)};`);
+    `plan=${jlit(x.plan && typeof x.plan === 'object' ? x.plan : {})}, weekly_plan=${jlit(x.weeklyPlan && typeof x.weeklyPlan === 'object' ? x.weeklyPlan : null)} where id=${uid(u.id)};`);
   if (u.hash) add(`insert into public.legacy_passwords (user_id, hash, salt) values (${uid(u.id)}, ${lit(u.hash)}, ${lit(u.salt)}) on conflict do nothing;`);
   for (const b of x.blocks || []) if (idMap[b]) add(`insert into public.blocks (blocker_id, blocked_id) values (${uid(u.id)}, ${uid(b)}) on conflict do nothing;`);
   if (x.strava && x.strava.refresh) {
@@ -222,6 +223,10 @@ for (const i of tab('Invites')) { // code,createdAt,usedBy,usedAt,createdBy,mult
 
 // Errors and Audit are diagnostics: not copied (keep the Sheet read-only for 30 days instead).
 add("insert into public.settings (key, value) values ('VERIFY_POSTING', '\"1\"') on conflict do nothing;");
+// Team posts were copied with the Posts tab: don't seed them again; continue the content calendar where it stopped.
+add("insert into public.settings (key, value) values ('TEAM_SEEDED', '\"1\"'), ('TEAM_SEEDED2', '\"1\"') on conflict (key) do update set value = excluded.value;");
+if (TEAM_DRIP_N !== undefined) add(`insert into public.settings (key, value) values ('TEAM_DRIP_N', ${jlit(String(Number(TEAM_DRIP_N) || 0))}), ('TEAM_DRIP_LAST', ${jlit(String(Date.now()))}) on conflict (key) do update set value = excluded.value;`);
+else console.warn('WARNING: no --team-drip-n; the team content calendar will start again from its first post.');
 if (REWARDS_START) add(`insert into public.settings (key, value) values ('REWARDS_START', ${jlit(REWARDS_START)}) on conflict (key) do update set value = excluded.value;`);
 else console.warn('WARNING: no --rewards-start; coin totals of users without approved history would change.');
 add('commit;');

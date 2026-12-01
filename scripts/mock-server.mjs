@@ -23,12 +23,17 @@ const be = createBackend({
   },
 });
 be.properties.set('OPENAI_API_KEY', 'sk-mock');
+if (process.env.MOCK_PRO === '1') be.properties.set('PRO_ENABLED', '1'); // subscriptions on (trial, limits, #pro); no Paddle in the mock
 const port = Number(process.argv[2]) || 8787;
 createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   // test helper: emails the backend would have sent (password reset codes)
   if (req.method === 'GET' && req.url === '/__mails') return res.end(JSON.stringify(be.mails));
   if (req.method === 'GET' && req.url?.startsWith('/__advance')) { skewDays += Number(new URL(req.url, 'http://x').searchParams.get('days')) || 0; return res.end(JSON.stringify({ skewDays })); }
+  // test helper: GET /__lock?busy=1|0 makes the script lock look held by another execution (waitLock fails, tryLock refuses)
+  if (req.method === 'GET' && req.url?.startsWith('/__lock')) { be.setLockBusy(new URL(req.url, 'http://x').searchParams.get('busy') === '1'); return res.end(JSON.stringify({ ok: true })); }
+  // test helper: GET /__prop?name=PRO_ENABLED&value=1 sets a Script property (e.g. switch subscriptions on after users exist)
+  if (req.method === 'GET' && req.url?.startsWith('/__prop')) { const q = new URL(req.url, 'http://x').searchParams; be.properties.set(q.get('name'), q.get('value')); return res.end(JSON.stringify({ ok: true })); }
   if (req.method !== 'POST') return res.end(JSON.stringify({ ok: true }));
   let body = '';
   req.on('data', (c) => (body += c));

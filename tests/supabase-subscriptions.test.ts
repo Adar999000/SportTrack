@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper
 import { createBackend } from './gas/mock.mjs';
 import {
-  entitlementsFor, grantPatch, launchGiftPatch, type Plan, subscriptionPatch, subscriptionStatsFor, publicProConfig, trackerFilter, trialPatch, weeklyPlanPrompt,
+  entitlementsFor, grantPatch, launchGiftPatch, type Plan, subscriptionPatch, subscriptionStatsFor, trackerFilter, trialPatch,
 } from '../backend/supabase/functions/_shared/logic';
 
 const DAY = 864e5;
@@ -87,17 +87,6 @@ describe('T41 parity: entitlements and plan changes', () => {
     expect(subscriptionStatsFor(plans, IDS, true, w.cfg().foundingLeft, w.now())).toEqual(w.be.post({ action: 'adminSubscriptions', token: admin.token }));
   });
 
-  it('weekly plan asks the assistant the same thing', () => {
-    const w = world();
-    w.be.properties.set('PRO_ENABLED', '1');
-    w.reg('admin');
-    const u = w.reg('u');
-    w.be.post({ action: 'startTrial', token: u.token });
-    w.be.post({ action: 'weeklyPlan', token: u.token, goal: '  ריצת 10 ק"מ  ' });
-    const payload = JSON.parse(w.be.fetches.filter((f: any) => /openai/.test(f.url)).at(-1).opts.payload);
-    expect(payload.messages.at(-1)).toEqual({ role: 'user', content: weeklyPlanPrompt('  ריצת 10 ק"מ  ') });
-  });
-
   it('tracker limit refuses the same documents as server.js', () => {
     const w = world();
     w.be.properties.set('PRO_ENABLED', '1');
@@ -112,13 +101,43 @@ describe('T41 parity: entitlements and plan changes', () => {
   });
 });
 
-describe('public siteConfig Pro fields (parity with server.js)', () => {
-  it('matches publicSiteConfig: off = flag only, on = server prices, founding hidden when sold out', () => {
-    expect(publicProConfig(false, 0)).toEqual({ proEnabled: false });
-    expect(publicProConfig(true, 87)).toEqual({ proEnabled: true, prices: { monthly: 19.9, yearly: 149, founding: 9.9, foundingLeft: 87, currency: 'ILS' } });
-    expect(publicProConfig(true, 0).prices).toMatchObject({ founding: null, foundingLeft: 0 });
-    const gas = createBackend();
-    gas.properties.set('PRO_ENABLED', '1');
-    expect(gas.post({ action: 'siteConfig' }).config).toMatchObject(publicProConfig(true, 100));
+describe('T54/T60 parity', () => {
+  it('mail capacity has the same shape and numbers as server.js mailStatus', async () => {
+    const { mailStatusFor } = await import('../backend/supabase/functions/_shared/logic');
+    for (const left of [100, 30, 20, 0]) {
+      const w = world();
+      const admin = w.reg('admin');
+      w.be.setMailQuota(left);
+      const gas = w.be.post({ action: 'adminSettings', token: admin.token }).mail;
+      expect(mailStatusFor(left, 100, 20, gas.skippedToday)).toEqual(gas);
+    }
+  });
+
+  it('a scheduled cancel (cancelAt) is applied the same way', () => {
+    const w = world();
+    w.be.properties.set('PRO_ENABLED', '1');
+    w.reg('admin');
+    const u = w.reg('u');
+    const base = { id: 'sub_cancel000001', status: 'active', custom_data: { userId: u.user.userId }, items: [{ price: { id: IDS.monthly } }], current_billing_period: { ends_at: new Date(T0 + 30 * DAY).toISOString() } };
+    w.subs.sub_cancel000001 = { ...base };
+    w.be.post({ event_type: 'subscription.activated', data: { id: base.id } });
+    const prev = w.planOf(u.user.userId);
+    w.subs.sub_cancel000001 = { ...base, scheduled_change: { action: 'cancel', effective_at: base.current_billing_period.ends_at } };
+    const port = subscriptionPatch(prev, w.subs.sub_cancel000001, IDS, w.now());
+    w.be.post({ event_type: 'subscription.updated', data: { id: base.id } });
+    expect(port.kind).toBe('apply');
+    if (port.kind === 'apply') expect(w.strip(w.planOf(u.user.userId))).toEqual(w.strip({ ...prev, ...port.patch }));
+    expect(entitlementsFor(w.planOf(u.user.userId), 'user', w.cfg(), w.now())).toEqual(w.be.post({ action: 'me', token: u.token }).user.plan);
+    expect(w.be.post({ action: 'me', token: u.token }).user.plan.cancelAt).toBe(base.current_billing_period.ends_at);
+  });
+});
+
+describe('public prices parity', () => {
+  it('publicPricesFor matches siteConfig.prices', async () => {
+    const { publicPricesFor } = await import('../backend/supabase/functions/_shared/logic');
+    const w = world();
+    w.be.properties.set('PRO_ENABLED', '1');
+    expect(publicPricesFor(100)).toEqual(w.be.post({ action: 'siteConfig' }).config.prices);
+    expect(publicPricesFor(0)).toMatchObject({ founding: null, foundingLeft: 0 });
   });
 });

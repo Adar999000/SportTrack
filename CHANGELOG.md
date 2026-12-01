@@ -1,5 +1,68 @@
 # Changelog
 
+## 6.36.1 (2026-12-01)
+- Landing aligned with the app (hero lead, coins/levels/diamonds band, AI FAQ, calories FAQ); in-app level explanation and store tour no longer mention coin-based levels or freezes.
+
+## 6.36.0 (2026-12-01)
+- Beta mode (default until PRO_ENABLED=1; PRO_MODE=off opens everything): Pro features locked, no trial or checkout, 10 AI messages/day, 3 food analyses/day, #pro shows "coming soon", no proactive upsell. Admin mail at 30/50/100… registered users. Mirrored in Supabase. SERVER_VERSION 6.36.0.
+
+## 6.35.0 (2026-12-01)
+- New coin (gold, bolt) and diamond (faceted) icons as base64 SVG; header chip shows coins · diamonds · level.
+
+## 6.34.1 (2026-12-01)
+- Recap cards: removed the top-border bars above the numbers (they looked like empty fields) and kept the title and close button on one line.
+
+## 6.34.0 (2026-12-01)
+- Header avatar opens an account menu (name, email, profile, coins/diamonds, gym, calories, settings, admin, sign out) with an online dot; Esc/outside click closes. Business plan added (team/specs/business-plan.md).
+
+## 6.33.0 (2026-12-01)
+- Calories (`src/food.ts`, `src/ui/foodView.ts`, #food): AI photo/text estimates (server `foodAnalyze`, vision, JSON mode, 3/day free · 30 Pro or Pro off; not yet in Supabase), barcode (BarcodeDetector + manual) and search via Open Food Facts, Mifflin-St Jeor target with macros, meals by slot, optional V in the table, Today card, landing feature. SERVER_VERSION 6.33.0.
+
+## 6.32.0 (2026-12-01)
+- Level from activity points (XP: meal 1, full day 6, workout 10, weigh-in 4), not coins; diamonds: reaching level n gives n, spent on premium items (DIAMOND_ITEMS) via spend item 'diamond' (ledger ref dia:price:kind:id); streak freezes no longer sold. Mirrored in Supabase. Muscle body map (front/back SVG) per exercise and per session; assistant event notes (gym, GPS workout, level up). Earn guide card in the store; landing features updated. SERVER_VERSION 6.32.0.
+
+## 6.31.0 (2026-12-01)
+- Strength log (`src/strength.ts`, `src/ui/strengthView.ts`, #gym): 34-exercise library by muscle, sets kg×reps with previous values, rest timer, PRs (Epley e1RM), per-exercise progress chart, repeat workout, share to community, marks the day's sport V. Synced as `st:` docs.
+
+## 6.30.1 (2026-11-30)
+- #pro comparison table at 390px (fixed layout, 46% feature column); readiness webhook row warns when Pro is on and no webhook was seen.
+
+## 6.30.0 (2026-11-30)
+- Backend T69 adminSettings.readiness (secrets as booleans, webhook last seen/ok); frontend T68 launch-readiness card (11 checks with fixes). QA: launch e2e 5/5, Pro screenshot pack (team/screens/pro). SERVER_VERSION 6.30.0.
+
+## 6.29.0 (2026-11-30)
+- Frontend T46: admin Pro card (adminPro, 7/30/90), Pro events per moment (lowercase allow-list), proactive cards counted once per session; launch-mode admin toggle and verify-card grace.
+
+## 6.28.0 (2026-11-30)
+- Backend T67: budget-driven shared chat cap (floor 1000, Pro bypass), track/landing skip when the lock is busy, LAUNCH_MODE (48h verify-free posting for new accounts, shown in admin). QA T65: load test + quota risk table in docs/SCALING.md. SERVER_VERSION 6.28.0.
+
+## 6.27.0 (2026-11-30)
+- Frontend T64: weekly AI plan card, monthly report screen (#report, shareable), 12-week SVG trends; locked previews for free users only when Pro is on. QA: stats header buttons at 390px.
+
+## 6.26.0 (2026-11-30)
+- QA T59: timeline e2e on the mock clock (10 tests, 46 total), screenshot pack (`npm run screens`, team/screens), fixes for Pro reminder logging and RTL password field. Backend T63 Supabase mirror; T66 Pro analytics allow-list + adminPro. SERVER_VERSION 6.26.0.
+
+## 6.25.0 (2026-11-30)
+- Frontend T57 (Me tab in 4 sections, plan row) and T58 (store first-run, tabs + more, Pro badges). Backend T63 (Apps Script): structured weeklyPlan with cache and 2 regenerations, monthlyReport, advancedStats (Pro-only when on). SERVER_VERSION 6.25.0.
+
+## 6.24.0 (2026-11-30)
+- Frontend T56: free/pro hero claims via data-only, 390px layout without overlap. QA: Pro e2e (7 tests, 36 total). Backend T62: Supabase port complete (admin, events, Strava callback, team posts), migratePhotos admin action, runbook go-live checklist. SERVER_VERSION 6.24.0.
+
+## 6.23.0 (2026-11-30)
+- Frontend: 2-tap Pro cancel with cancelAt state. QA T43 bug bash fixes (a11y, i18n) and landing Lighthouse 97/100/100. Backend T62 chunks 2–3: Supabase duels, events, Strava (all user-facing actions ported).
+
+## 6.22.0 (2026-11-30)
+- Content T44: terms (subscription, no-card trial, 14-day distance cancel, refunds, Paddle) and privacy. Landing FAQ: Pro items show only when siteConfig.proEnabled; the free answer shows otherwise. QA fixes (i18n), PM audit re-check, backend T62 chunk 1 (Supabase support messages).
+
+## 6.21.0 (2026-11-30)
+- Frontend T52 accurate data-location text + "איפה הנתונים שלי" card; T55 time-aware greeting and next-up (`src/today.ts`).
+
+## 6.20.0 (2026-11-30)
+- siteConfig returns proEnabled + prices (backend version kept; design's duplicate resolved), landing pricing reads them; Supabase mirror of T54/T60; frontend gift/launch source + https-only manage link. SERVER_VERSION 6.20.0.
+
+## 6.19.0 (2026-11-30)
+- Frontend T42: Pro client on user.plan (moments M1–M8 with caps, #pro page, trial, checkout, badges); hidden while PRO_ENABLED is off. Backend T54/T60: deleteAccount cancels Paddle first, cancelSubscription, exportData with plan history; mail quota in adminSettings with 80% warning, codes say try again in an hour. SERVER_VERSION 6.19.0.
+
 ## 6.18.0 (2026-11-30)
 - Design T45: landing pricing section (renders only when siteConfig.proEnabled), Pro tokens/components (.pro-badge, .pro-btn, .pro-card, .pro-locked, .unlock-sheet), refreshed install screenshots and og.jpg. PM launch audit + T51–T60.
 

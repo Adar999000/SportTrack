@@ -1,3 +1,7 @@
+import { download } from '../io';
+import { gpxFileName, toGpx } from '../gpx';
+import { isPro, proOn } from '../plan';
+import { lockLine, proBadge } from './upsell';
 import { t, tr } from '../i18n';
 import { formatShort } from '../dates';
 import { confirmButton, h, openSheet, toast } from './dom';
@@ -23,7 +27,7 @@ function loadLeaflet(): Promise<L> {
 }
 
 function mapBox(points: [number, number, number][], live = false): { el: HTMLElement; update: (pts: [number, number, number][]) => void } {
-  const el = h('div', { class: 'wo-map', role: 'img', 'aria-label': t('מפת המסלול') });
+  const el = h('div', { class: 'wo-map', role: 'group', 'aria-label': t('מפת המסלול') });
   let line: any = null, dot: any = null, map: any = null;
   const update = (pts: [number, number, number][]) => {
     if (!map || !pts.length) return;
@@ -154,6 +158,12 @@ function renderDetail(root: HTMLElement, w: Workout) {
       splits.length && w.type !== 'bike' ? h('div', null, h('h3', { class: 'section-title' }, t('לפי קילומטר')),
         h('div', { class: 'wo-splits' }, splits.map((s, i) => h('div', { class: 'wo-split' }, h('span', null, tr`ק"מ ${i + 1}`), h('b', null, fmtDuration(s)))))) : '',
       hasBackend() ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openStoryComposer(workoutStory(w)) }, icon('story'), ' ', t('שיתוף כסטורי')) : '',
+      proOn() && w.points.length > 1 ? h('button', { class: 'btn', type: 'button', onclick: (ev: Event) => {
+        const btn = ev.currentTarget as HTMLElement;
+        if (!isPro()) { if (!btn.nextElementSibling?.classList.contains('pro-lock')) btn.after(lockLine('M5')); return; }
+        download(gpxFileName(w.start), toGpx({ name: w.name || t(ty.name), type: w.type, start: w.start, points: w.points }), 'application/gpx+xml');
+        track('workout:gpx');
+      } }, icon('download'), ' ', t('ייצוא GPX'), isPro() ? '' : [' ', proBadge()]) : '',
       confirmButton(t('מחק אימון'), t('הקש שוב למחיקה'), () => { deleteWorkout(w.id); navigate(HASH.stats); toast(t('האימון נמחק')); }, 'btn btn-danger'),
     ),
   );
@@ -229,6 +239,7 @@ function renderRecorder(root: HTMLElement) {
     const w: Workout = { id: Math.random().toString(36).slice(2, 10), type: s.type, start: s.start, durationS: Math.round(s.movingS), distanceM: Math.round(s.distanceM), points: simplify(s.points), source: 'gps' };
     saveWorkout(w);
     const marked = markSportFromWorkout(w);
+    import('../nudges').then(({ assistantEvent }) => assistantEvent('workout', tr`יפה! ${fmtKm(w.distanceM)} ק"מ ב-${fmtDuration(w.durationS)}. שתייה ומתיחות קלות עכשיו יעזרו להתאוששות. רוצה שאבנה לך את האימון הבא?`)).catch(() => {});
     s = null; persist();
     track('workout:save');
     celebrate('badge', t('אימון נשמר'), `${fmtKm(w.distanceM)} ${t('ק"מ')} · ${fmtDuration(w.durationS)}${marked ? ' · ' + t('סומן בטבלה') : ''}`, { icon: WORKOUT_TYPES[w.type].icon });
