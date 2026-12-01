@@ -1,5 +1,10 @@
 # Changelog
 
+## 6.39.0 (2026-12-01)
+
+- New logo (the day's rings closing into a check) in the header, favicon, PWA icons and share card.
+- Weigh-in day and frequency (every 1-4 weeks) in Settings; reminders, the Today banner, warnings and the weight chart follow it.
+
 ## 6.38.0 (2026-12-01)
 
 - Expanded terms of use (no medical advice, injuries, liability, indemnity, Israeli law) and a copyright page with a notice procedure and third-party credits.

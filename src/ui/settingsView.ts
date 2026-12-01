@@ -9,7 +9,8 @@ import { owns } from '../rewards';
 import { hasBackend } from '../api';
 import { HASH, navigate } from './router';
 import { parseDocx } from '../docx';
-import { todayISO } from '../dates';
+import { DAY_NAMES, todayISO } from '../dates';
+import { weighDayOf, weighEveryOf } from '../stats';
 import { download, parseBackup, toBackup, toCSV } from '../io';
 import { checkReminders, notificationsSupported, registerBackgroundCheck, requestPermission } from '../reminders';
 import { allWeeks, getSettings, putWeeks, replaceAll, updateSettings } from '../store';
@@ -96,6 +97,16 @@ export function renderSettings(root: HTMLElement): void {
     updateSettings({ reminderTime: time.value || '21:00' });
     checkReminders();
   });
+
+  const weighDay = h('select', { class: 'input', id: 'weigh-day' },
+    DAY_NAMES.map((d, i) => h('option', { value: String(i), selected: weighDayOf(st) === i }, t(d))),
+  ) as HTMLSelectElement;
+  weighDay.addEventListener('change', () => updateSettings({ weighDay: Number(weighDay.value) }));
+  const weighEvery = h('select', { class: 'input', id: 'weigh-every' },
+    ([[1, t('כל שבוע')], [2, t('כל שבועיים')], [3, t('כל 3 שבועות')], [4, t('כל 4 שבועות')]] as [number, string][]).map(([v, label]) =>
+      h('option', { value: String(v), selected: weighEveryOf(st) === v }, label)),
+  ) as HTMLSelectElement;
+  weighEvery.addEventListener('change', () => updateSettings({ weighEvery: Number(weighEvery.value) }));
 
   const theme = h('select', { class: 'input', 'aria-label': t('ערכת צבעים') },
     ([['auto', t('לפי המכשיר')], ['light', t('בהיר')], ['dark', t('כהה')]] as [Theme, string][]).map(([v, label]) =>
@@ -203,7 +214,10 @@ export function renderSettings(root: HTMLElement): void {
       h('h2', { class: 'card-title' }, t('תזכורות')),
       toggle(t('תזכורת יומית: "עדכן את היום"'), st.dailyReminder, (v) => enableReminder('dailyReminder', v), t('רק אם היום עדיין לא מולא')),
       h('div', { class: 'setting' }, h('label', null, t('שעה')), time),
-      toggle(t('תזכורת ביום ראשון להזין משקל'), st.weeklyWeightReminder, (v) => enableReminder('weeklyWeightReminder', v)),
+      toggle(t('תזכורת ביום השקילה'), st.weeklyWeightReminder, (v) => enableReminder('weeklyWeightReminder', v)),
+      h('div', { class: 'setting' }, h('label', { for: 'weigh-day' }, t('יום השקילה')), weighDay),
+      h('div', { class: 'setting' }, h('label', { for: 'weigh-every' }, t('כל כמה זמן לשקול')), weighEvery),
+      h('p', { class: 'hint' }, t('המשקל נשמר פעם אחת לשבוע. בשבוע שאין בו שקילה מתוכננת לא תקבל תזכורת, והגרף מחבר בין השקילות.')),
       h('p', { class: 'hint' },
         perm === 'unsupported' ? t('הדפדפן לא תומך בהתראות. התזכורת לשקילה תוצג בתוך האפליקציה.')
           : perm === 'denied' ? t('התראות חסומות בהגדרות הדפדפן.')

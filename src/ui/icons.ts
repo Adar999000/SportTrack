@@ -71,10 +71,10 @@ export function icon(name: keyof typeof P | string, size = 22): SVGSVGElement {
   return wrap.firstElementChild as SVGSVGElement;
 }
 
-/** The app mark: a checked weekly grid on a green tile. */
+/** The app mark: the day's rings closing into a check, on a lime tile. */
 export function logo(size = 32): SVGSVGElement {
   const wrap = document.createElement('span');
-  wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="112" fill="var(--brand, #2f6f5e)"/><g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="14"><rect x="96" y="112" width="320" height="288" rx="28"/><path d="M96 192h320M202 112v288M310 112v288"/></g><path d="M168 300l62 58 128-150" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" focusable="false"><rect width="100" height="100" rx="24" fill="#c8f04a"/><circle cx="50" cy="50" r="30" fill="none" stroke="#15160f" stroke-width="7" opacity=".18"/><circle cx="50" cy="50" r="30" fill="none" stroke="#15160f" stroke-width="7" stroke-dasharray="150 200" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="19" fill="none" stroke="#ff5a7a" stroke-width="6" stroke-dasharray="80 200" stroke-linecap="round" transform="rotate(-90 50 50)"/><path d="M42 50 l6 6 l11 -12" fill="none" stroke="#15160f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return wrap.firstElementChild as SVGSVGElement;
 }
 

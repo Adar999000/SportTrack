@@ -3,6 +3,7 @@ import { t } from './i18n';
  * Pure reminder decision logic, shared by the page and the service worker.
  */
 import { dayIndex, sundayOf } from './dates';
+import { weighDayOf, weighDueThisWeek, weighEveryOf } from './stats';
 import type { Settings, Week } from './types';
 
 export interface ReminderLog {
@@ -46,11 +47,12 @@ export function dueReminders(
   }
   if (
     settings.weeklyWeightReminder &&
-    dayIndex(today) === 0 &&
+    dayIndex(today) === weighDayOf(settings) &&
     log.weekly !== today &&
-    typeof week?.startWeight !== 'number'
+    typeof week?.startWeight !== 'number' &&
+    weighDueThisWeek(Object.values(weeks), today, weighEveryOf(settings))
   ) {
-    out.push({ kind: 'weekly', title: t('משמעת אישית'), body: t('שבוע חדש — הזן משקל התחלתי') });
+    out.push({ kind: 'weekly', title: t('משמעת אישית'), body: t('היום יום השקילה. הזן את המשקל שלך') });
   }
   return out;
 }

@@ -7,7 +7,7 @@ import { isRTL, lang, t, tr } from '../i18n';
 import { DAY_NAMES, addDays, dayIndex, formatShort, sundayOf, todayISO, weekRangeLabel } from '../dates';
 import { cycleMark, cycleSmoked, sportShort } from '../model';
 import { allWeeks, editWeek, getSettings, getWeek, setLock, subscribe } from '../store';
-import { lunchStreak, workoutsInWeek } from '../stats';
+import { lunchStreak, weighDayOf, weighDueThisWeek, weighEveryOf, workoutsInWeek } from '../stats';
 import type { Day, Mark, MealKey, Week } from '../types';
 import { h, openSheet } from './dom';
 import { icon } from './icons';
@@ -377,7 +377,8 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     else delete w.note;
   }));
 
-  const sundayNoWeight = isCurrent && dayIndex(today) === 0 && week.startWeight === undefined && getSettings().weeklyWeightReminder;
+  const wst = getSettings();
+  const sundayNoWeight = isCurrent && dayIndex(today) >= weighDayOf(wst) && week.startWeight === undefined && wst.weeklyWeightReminder && weighDueThisWeek(allWeeks(), today, weighEveryOf(wst));
 
   const weekCard = h('section', { class: 'card week-card', 'aria-label': t('טבלת השבוע') },
     h('div', { class: 'week-nav' },
@@ -389,7 +390,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
       h('button', { class: 'icon-btn', 'aria-label': t('שבוע הבא'), onclick: () => go(1) }, isRTL ? '←' : '→'),
     ),
     h('div', { class: 'weight-row' },
-      h('label', { for: 'start-weight' }, t('משקל התחלתי:')), weight, h('span', null, t('ק"ג')),
+      h('label', { for: 'start-weight' }, t('משקל השבוע:')), weight, h('span', null, t('ק"ג')),
     ),
     weekTable(sunday, today),
     note,
@@ -419,7 +420,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     isCurrent ? weeklyPlanCard('today') : '',
     isCurrent ? questCard() : '',
     isCurrent ? surveyCard() : '',
-    sundayNoWeight ? h('div', { class: 'banner' }, t('שבוע חדש — אפשר להזין משקל התחלתי'), h('button', { class: 'link-btn', onclick: () => weight.focus() }, t('הזן'))) : '',
+    sundayNoWeight ? h('div', { class: 'banner' }, t('הגיע יום השקילה. אפשר להזין משקל'), h('button', { class: 'link-btn', onclick: () => weight.focus() }, t('הזן'))) : '',
     weekCard,
     week.photoId ? weekPhoto(sunday) : '',
   );

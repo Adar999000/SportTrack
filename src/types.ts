@@ -139,6 +139,10 @@ export interface Settings {
   /** "HH:MM" local time. */
   reminderTime: string;
   weeklyWeightReminder: boolean;
+  /** Weigh-in day (0 = Sunday … 6 = Saturday). */
+  weighDay?: number;
+  /** Weigh in every N weeks (1–4). */
+  weighEvery?: number;
   /** Settings schema revision, for one-time migrations. */
   rev?: number;
 }

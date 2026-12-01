@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const img = (f) => 'data:image/webp;base64,' + fs.readFileSync(path.join(ROOT, 'public', 'install', f)).toString('base64');
-const logo = '<svg viewBox="0 0 512 512" width="64" height="64"><rect width="512" height="512" rx="112" fill="#c6f432"/><g fill="none" stroke="#14160f" stroke-opacity=".35" stroke-width="14"><rect x="96" y="112" width="320" height="288" rx="28"/><path d="M96 192h320M202 112v288M310 112v288"/></g><path d="M168 300l62 58 128-150" fill="none" stroke="#14160f" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const logo = '<svg viewBox="0 0 100 100" width="64" height="64"><rect width="100" height="100" rx="24" fill="#c8f04a"/><circle cx="50" cy="50" r="30" fill="none" stroke="#15160f" stroke-width="7" opacity=".18"/><circle cx="50" cy="50" r="30" fill="none" stroke="#15160f" stroke-width="7" stroke-dasharray="150 200" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="19" fill="none" stroke="#ff5a7a" stroke-width="6" stroke-dasharray="80 200" stroke-linecap="round" transform="rotate(-90 50 50)"/><path d="M42 50 l6 6 l11 -12" fill="none" stroke="#15160f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;800;900&display=swap">
 <style>

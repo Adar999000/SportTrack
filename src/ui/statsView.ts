@@ -2,6 +2,7 @@ import { t, tr } from '../i18n';
 import { formatShort, monthLabel, quarterLabel, todayISO } from '../dates';
 import {
   lunchStreak, monthlyStats, quarterTrends, warnings, weightPoints, weightSummary, workoutWeekStreak, countWorkouts,
+  weighEveryOf,
 } from '../stats';
 import { allWeeks, getSettings } from '../store';
 import type { Week } from '../types';
@@ -37,7 +38,7 @@ export function statsSections(weeks: Week[] = allWeeks(), frozen: { days?: strin
     h('a', { class: 'btn btn-primary', href: '#week' }, t('לסמן את היום')))];
   const pts = weightPoints(weeks);
   const ws = weightSummary(pts);
-  const warn = warnings(weeks, today);
+  const warn = warnings(weeks, today, weighEveryOf(getSettings()));
   const lunch = lunchStreak(weeks, today, new Set(frozen.days ?? []));
   const wk = workoutWeekStreak(weeks, today, 3, new Set(frozen.weeks ?? []));
   const months = monthlyStats(weeks, today).reverse();
