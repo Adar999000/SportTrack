@@ -16,6 +16,7 @@ export type Route =
   | { name: 'privacy' }
   | { name: 'terms' }
   | { name: 'copyright' }
+  | { name: 'story' }
   | { name: 'about' }
   | { name: 'tracker'; id: string; sunday?: string }
   | { name: 'feed'; tab?: 'posts' | 'events' | 'duels' }
@@ -76,6 +77,7 @@ export function parseRoute(hash: string): Route {
   if (h === 'privacy') return { name: 'privacy' };
   if (h === 'terms') return { name: 'terms' };
   if (h === 'copyright') return { name: 'copyright' };
+  if (h === 'story') return { name: 'story' };
   if (h === 'about' || h === 'home') return { name: 'about' };
   if (h === 'signup') return { name: 'signup' };
   if (h === 'share') return { name: 'share' };

@@ -2601,3 +2601,32 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .level-ladder li { display: flex; align-items: center; gap: 10px; }
 .levels-list li .lv-badge { margin-inline-end: 4px; }
 .level-top .lv-badge { margin-inline-end: 6px; }
+
+/* hero chips sit above and below the phone, never on its content */
+@media (min-width: 821px) {
+  .hero-visual .chip-a { top: -30px; inset-inline-end: 6%; }
+  .hero-visual .chip-b { bottom: 4px; top: auto; inset-inline-start: 6%; }
+  .hero-visual .mock-label { margin-top: 44px; }
+}
+/* the language button is light on the dark band */
+.landing-head .lang-switch, .landing-head .lang-switch:visited { color: #fff; text-decoration-color: rgb(255 255 255 / .5); }
+
+/* landing: language button (globe), visible on every screen size */
+.lang-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .35); background: rgb(255 255 255 / .08); color: #fff; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.lang-btn:hover { background: rgb(255 255 255 / .16); }
+.lang-btn:focus-visible { outline: 3px solid var(--signal, #c8f04a); outline-offset: 2px; }
+/* rotating quotes */
+.quote-text { transition: opacity .45s ease; }
+.quote-text.fading { opacity: 0; }
+.origin-more { text-align: center; margin-top: 14px; }
+/* our story */
+.story-page { max-width: 760px; margin-inline: auto; }
+.story-page > p { font-size: 1.08rem; line-height: 1.8; }
+.story-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.story-list { line-height: 1.9; font-size: 1.05rem; }
+.story-sign { font-weight: 800; margin-top: 18px; }
+.story-name { margin-top: 28px; padding: 18px 20px; border-radius: 18px; background: var(--surface-2); }
+.story-name h2 { margin-top: 0; }
+.story-cta { justify-content: center; margin-top: 18px; }
+.story-page .story-eyebrow { color: var(--text); letter-spacing: 0; text-transform: none; font-size: 1rem; }
+.story-page .story-cta .btn-primary { background: #c8f04a; color: #15160f; text-decoration: none; }

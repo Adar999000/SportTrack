@@ -191,6 +191,12 @@ function render() {
     if (key !== lastRoute) { route.name === 'accessibility' ? renderAccessibility(main) : route.name === 'terms' ? renderTerms(main) : route.name === 'copyright' ? renderCopyright(main) : renderPrivacy(main); window.scrollTo(0, 0); lastRoute = key; }
     return;
   }
+  if (route.name === 'story') {
+    nav.hidden = !currentUser();
+    document.body.classList.remove('is-landing');
+    if (key !== lastRoute) { import('./ui/storyPage').then((m) => m.renderStory(main, !!currentUser())); window.scrollTo(0, 0); lastRoute = key; }
+    return;
+  }
   if (route.name === 'about') {
     // the landing page, also for people who are signed in (a link to share or to show someone)
     nav.hidden = true;
@@ -500,7 +506,17 @@ async function boot() {
     }
   });
   window.addEventListener('pagehide', () => flush());
-  if (!IS_DEMO && 'serviceWorker' in navigator && import.meta.env.PROD) registerSW({ immediate: true });
+  if (!IS_DEMO && 'serviceWorker' in navigator && import.meta.env.PROD) {
+    // A new version took over: reload once so people see it now, unless they are typing.
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const typing = document.activeElement?.matches('input, textarea, select, [contenteditable]');
+      if (!hadController || typing) return;
+      try { if (sessionStorage.getItem('sw-reloaded') === APP_VERSION) return; sessionStorage.setItem('sw-reloaded', APP_VERSION); } catch { /* */ }
+      location.reload();
+    });
+    registerSW({ immediate: true });
+  }
   checkReminders();
   if (currentUser()) {
     refreshUser();

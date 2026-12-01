@@ -34,7 +34,7 @@ function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
   };
   themeBtn.addEventListener('click', () => { updateSettings({ theme: isDark() ? 'light' : 'dark' }); drawTheme(); });
   drawTheme();
-  const linkButtons = () => links.map(([id, label]) => h('button', { class: 'nav-link', type: 'button', onclick: () => jump(id) }, t(label)));
+  const linkButtons = () => [h('a', { class: 'nav-link', href: '#story' }, t('הסיפור שלנו')), ...links.map(([id, label]) => h('button', { class: 'nav-link', type: 'button', onclick: () => jump(id) }, t(label)))];
   const menu = h('div', { class: 'landing-menu', id: 'landing-menu', hidden: true },
     ...linkButtons(),
     h('a', { class: 'nav-link', href: '#accessibility' }, t('נגישות')),
@@ -50,7 +50,7 @@ function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
     h('nav', { class: 'landing-nav', 'aria-label': t('ניווט ראשי') }, ...linkButtons()),
     h('div', { class: 'landing-actions' },
       h('a', { class: 'icon-btn btn-on-band a11y-link', href: '#accessibility', 'aria-label': t('הצהרת נגישות'), title: t('הצהרת נגישות') }, icon('access', 20)),
-      h('button', { class: 'link-btn lang-switch', type: 'button', lang: lang === 'he' ? 'en' : 'he', onclick: () => setLang(lang === 'he' ? 'en' : 'he') }, lang === 'he' ? 'English' : 'עברית'),
+      h('button', { class: 'lang-btn', type: 'button', lang: lang === 'he' ? 'en' : 'he', 'aria-label': lang === 'he' ? 'English' : 'עברית', title: lang === 'he' ? 'English' : 'עברית', onclick: () => setLang(lang === 'he' ? 'en' : 'he') }, icon('globe', 18), h('span', null, lang === 'he' ? 'EN' : 'עב')),
       themeBtn,
       h('button', { class: 'btn btn-on-band desk-only', type: 'button', onclick: () => go('login') }, t('כניסה')),
       h('button', { class: 'btn btn-white desk-only', type: 'button', onclick: () => go('signup') }, t('הרשמה')),
@@ -156,6 +156,31 @@ function pricingSection(go: (to: 'login' | 'signup') => void, p: NonNullable<Pro
     tog, h('div', { class: 'price-grid' }, free, pro));
 }
 
+const QUOTES = [
+  'אתה לא טובע מהנפילה לנהר, אלא מזה שאתה נשאר שקוע בו!',
+  'לא צריך שבוע מושלם. צריך יום אחד, ועוד אחד.',
+  'כל V קטן הוא הוכחה שאתה ממשיך.',
+  'הכוח להמשיך נבנה דווקא בימים שלא בא לך.',
+  'צעד קטן כל יום מנצח מוטיבציה גדולה פעם בחודש.',
+  'נפלת? זה חלק מהדרך. עכשיו קמים.',
+];
+/** A quote that changes every 7 seconds (still under reduced motion; pauses on hover/focus). */
+export function quotes(): HTMLElement {
+  const bq = h('blockquote', { class: 'quote-text' }, t(QUOTES[0]));
+  const sec = h('section', { class: 'quote', 'aria-label': t('משפטים להשראה') }, bq);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion');
+  if (reduce) return sec;
+  let i = 0, paused = false;
+  sec.addEventListener('mouseenter', () => (paused = true)); sec.addEventListener('mouseleave', () => (paused = false));
+  const timer = setInterval(() => {
+    if (!sec.isConnected) return clearInterval(timer);
+    if (paused || document.hidden) return;
+    bq.classList.add('fading');
+    setTimeout(() => { i = (i + 1) % QUOTES.length; bq.textContent = t(QUOTES[i]); bq.classList.remove('fading'); }, 450);
+  }, 7000);
+  return sec;
+}
+
 /** "What's new": the latest releases from the in-app changelog, in the page language. */
 function whatsNew(): HTMLElement {
   const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -212,7 +237,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     ),
 
     h('section', { class: 'origin' },
-      h('p', null, t('האפליקציה נולדה מטבלה שבועית שמולאה ידנית במשך יותר משלוש שנים. אותו עיקרון פשוט, עכשיו עם גרפים, אתגרים ועוזר חכם.')),
+      h('p', null, t('Konjo נולדה מסיפור אישי: אחרי משבר גדול המייסד התחיל להתאמן, צמח, וירד יותר מ-30 קילו, עם טבלה שבועית פשוטה שמילא ביד. עכשיו אותו עיקרון זמין לכולם.')),
+      h('p', { class: 'origin-more' }, h('a', { class: 'btn btn-lg', href: '#story' }, t('לסיפור המלא'))),
     ),
 
     h('section', { class: 'steps', id: 'how' },
@@ -294,7 +320,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
 
     whatsNew(),
 
-    h('section', { class: 'quote' }, h('blockquote', null, t('אתה לא טובע מהנפילה לנהר, אלא מזה שאתה נשאר שקוע בו!'))),
+    quotes(),
 
     h('section', { class: 'faq', id: 'faq' },
       h('h2', null, t('שאלות נפוצות')),
@@ -325,7 +351,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     h('footer', { class: 'landing-foot' },
       h('div', null, `Konjo · ${t('משמעת אישית')} · v${APP_VERSION}`),
       h('nav', { class: 'foot-links', 'aria-label': t('מידע משפטי') },
-        h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש')), ' · ', h('a', { href: '#copyright' }, t('זכויות יוצרים'))),
+        h('a', { href: '#story' }, t('הסיפור שלנו')), ' · ', h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש')), ' · ', h('a', { href: '#copyright' }, t('זכויות יוצרים'))),
       h('div', { class: 'credit' }, t('פותח על ידי'), ' ', h('strong', null, 'AZ Creative')),
     ),
     sticky,

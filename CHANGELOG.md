@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.41.0 (2026-12-01)
+
+- "Our story" page (#story): the founder's story without a name, what Konjo means, linked from the landing nav, the origin section and the footer.
+- Rotating inspiration quotes (pause on hover, static under reduced motion).
+- Language button is now a visible globe pill (EN / עב) on every screen size.
+- Landing: the language button was dark-on-dark (invisible) in the header; hero chips moved off the phone mockup.
+- When a new service worker takes control, the page reloads once (unless the user is typing), so visitors stop seeing an old cached version.
+
 ## 6.40.0 (2026-12-01)
 
 - Rebrand to Konjo (app, landing, manifest, emails, share cards, OG image); Pro is "Konjo Pro".
