@@ -2481,3 +2481,24 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .gym-chart { width: 100%; height: 90px; color: var(--accent); }
 .gym-sum { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .gym-pr { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 6px; padding: 1px 8px; border-radius: 99px; background: #f0b429; color: #3a2a00; font-size: .72rem; font-weight: 800; }
+
+/* Diamonds + earn guide */
+.gem { display: inline-flex; color: #3fb5e8; vertical-align: -2px; }
+.btn-dia { background: linear-gradient(135deg, #e8f7ff, #c5ecff); color: #0b5a80; border-color: #8fd3f2; font-weight: 800; }
+[data-theme="dark"] .btn-dia, :root:not([data-theme="light"]) .dark .btn-dia { color: #062b3d; }
+.earn-guide h3 { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; font-size: 1rem; }
+.earn-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.earn-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.earn-list b { white-space: nowrap; color: var(--v-ink); }
+/* Body map (gym) */
+.bm { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.bm-figs { display: flex; gap: 14px; justify-content: center; }
+.bm-fig { width: 72px; height: 144px; }
+.bm-sil { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
+.bm-m { fill: color-mix(in srgb, var(--muted) 18%, transparent); }
+.bm-s { fill: color-mix(in srgb, #ff7a59 45%, transparent); }
+.bm-p { fill: #e8462e; }
+.bm-legend { margin: 0; text-align: center; }
+.gym-pick-item .bm { display: none; }
+.gym-muscles summary { cursor: pointer; font-size: .85rem; }
+.gym-muscles[open] { padding: 6px 0; }

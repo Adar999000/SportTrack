@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.30.0';
+const SERVER_VERSION = '6.32.0';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -911,6 +911,9 @@ const LEVELS = [
   [10000, 'אגדה'], [14000, 'מאסטר'], [19000, 'גראנד מאסטר'], [25000, 'אגדה חיה'], [32000, 'משמעת אישית'],
 ];
 const STAR_EVERY = 10000;
+
+// Level points: real activity only (meals, full days, workouts, weigh-ins) — never coins, purchases, bonuses or invites.
+const XP = { meal: 1, day: 6, workout: 10, weigh: 4 };
 const COSTS = { freezeDay: 50, freezeWeek: 100, chat10: 30, color: 150 };
 
 /** Everything the store sells (besides freezes and assistant messages). Price in coins. */
@@ -978,6 +981,12 @@ function priceFor(kind, id, perks) {
   return Math.round(base * (100 - perks.discount) / 100);
 }
 const WELCOME_CAP = 500;
+
+/** Premium items bought only with diamonds (earned by levelling up, or bought). Price in diamonds. */
+const DIAMOND_ITEMS = { skin: { luxe: 30, premium: 20 }, mascot: { ninja: 18, dragon: 15, eagle: 12 }, acc: { cosmic: 15, crown: 15 }, frame: { legend: 20 } };
+const diamondPrice = (kind, id) => (DIAMOND_ITEMS[kind] || {})[id] || 0;
+/** Reaching level n gives n diamonds (level 2 → 2, level 10 → 10). */
+const diamondsForLevel = (n) => { let s = 0; for (let k = 2; k <= n; k++) s += k; return s; };
 
 function extraOf(r) { return parseJSON(r[U.extra], {}) || {}; }
 
@@ -1064,11 +1073,13 @@ function rewardsFor(userRow, cache) {
   const ledger = ((cache && cache.ledger) || ledgerRows()).filter((r) => r[0] === uid);
 
   const frozenDays = {}, frozenWeeks = {}, owned = {};
+  let diaSpent = 0;
   ledger.forEach((r) => {
     const ref = String(r[3]);
     if (ref.indexOf('freezeDay:') === 0) frozenDays[ref.slice(10)] = true;
     if (ref.indexOf('freezeWeek:') === 0) frozenWeeks[ref.slice(11)] = true;
     if (ref.indexOf('item:') === 0) owned[ref.slice(5)] = true; // item:kind:id
+    if (ref.indexOf('dia:') === 0) { const p = ref.split(':'); diaSpent += Number(p[1]) || 0; owned[p[2] + ':' + p[3]] = true; } // dia:price:kind:id
     if (ref.indexOf('color:') === 0) owned['color:' + ref.slice(6)] = true; // older purchases
   });
 
@@ -1222,7 +1233,18 @@ function rewardsFor(userRow, cache) {
   const cy = byYear[today.slice(0, 4)] || { wo: 0 };
   const mealsPct = cm.v + cm.x ? Math.round((cm.v / (cm.v + cm.x)) * 100) : 0;
 
-  const level = levelFor(lifetime);
+  let xp = 0;
+  Object.keys(dayMap).forEach((date) => {
+    if (date < start || date > today) return;
+    const d = dayMap[date];
+    xp += ['breakfast', 'lunch', 'dinner'].filter((k) => d[k] === 'V').length * XP.meal;
+    if (isFullDay(d)) xp += XP.day;
+    if (isWorkout(d)) xp += XP.workout;
+  });
+  weeks.forEach((w) => { if (w.sunday >= sundayStr(start) && w.sunday <= today && typeof w.data.startWeight === 'number') xp += XP.weigh; });
+  const level = levelFor(xp);
+  const diaEarned = diamondsForLevel(level.n), diaBought = Number(extra.diamondsBought) || 0;
+  const diamonds = { balance: diaEarned + diaBought - diaSpent, earned: diaEarned, bought: diaBought, spent: diaSpent, nextLevelGives: level.n + 1 };
   const perks = perksFor(level.n);
   const unlocked = Object.keys(owned);
   Object.keys(CATALOG).forEach((kind) => Object.keys(CATALOG[kind]).forEach((id) => {
@@ -1232,13 +1254,15 @@ function rewardsFor(userRow, cache) {
   Object.keys(CATALOG).forEach((kind) => Object.keys(CATALOG[kind]).forEach((id) => {
     const minLevel = ITEM_LEVEL[kind + ':' + id] || 0;
     const price = priceFor(kind, id, perks);
-    catalog.push({ kind: kind, id: id, base: CATALOG[kind][id], price: price, owned: unlocked.indexOf(kind + ':' + id) >= 0, minLevel: minLevel, locked: minLevel > level.n && price !== 0 });
+    catalog.push({ kind: kind, id: id, base: CATALOG[kind][id], price: price, owned: unlocked.indexOf(kind + ':' + id) >= 0, minLevel: minLevel, locked: minLevel > level.n && price !== 0, diamonds: diamondPrice(kind, id) });
   }));
   return {
     start: start,
     fullHistory: fullHistory,
     balance: balance,
     lifetime: lifetime,
+    xp: xp,
+    diamonds: diamonds,
     week: earnedSince(weekStart),
     month: earnedSince(monthStart),
     level: level,
@@ -1294,6 +1318,7 @@ function spend(me, req) {
     const rw = rewardsFor(me.r);
     const today = todayStr();
     let cost = 0, ref = '', label = '';
+    if (req.item === 'freezeDay' || req.item === 'freezeWeek') throw new Error('הקפאות כבר לא נמכרות: בונים רצף רק עם אימונים אמיתיים');
     if (req.item === 'freezeDay') {
       const d = String(req.date || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < addDaysStr(today, -14)) throw new Error('אפשר להקפיא רק יום מ-14 הימים האחרונים');
@@ -1309,6 +1334,7 @@ function spend(me, req) {
     } else if (req.item === 'color' || req.item === 'cosmetic') {
       const kind = req.item === 'color' ? 'color' : String(req.kind || '');
       const id = req.item === 'color' ? String(req.color || '') : String(req.id || '');
+      if (diamondPrice(kind, id)) throw new Error('הפריט הזה נקנה ביהלומים');
       const perksNow = perksFor(rw.level.n);
       const price = priceFor(kind, id, perksNow);
       if (price === null) throw new Error('פריט לא מוכר');
@@ -1316,6 +1342,13 @@ function spend(me, req) {
       if (need > rw.level.n && price !== 0) throw new Error('הפריט נפתח ברמה ' + need);
       if (rw.unlocked.indexOf(kind + ':' + id) >= 0) throw new Error('הפריט כבר שלך');
       cost = price; ref = 'item:' + kind + ':' + id; label = 'חנות: ' + kind + ':' + id;
+    } else if (req.item === 'diamond') {
+      const kind = String(req.kind || ''), id = String(req.id || '');
+      const dp = diamondPrice(kind, id);
+      if (!dp) throw new Error('פריט לא מוכר');
+      if (rw.unlocked.indexOf(kind + ':' + id) >= 0) throw new Error('הפריט כבר שלך');
+      if (rw.diamonds.balance < dp) throw new Error('אין מספיק יהלומים');
+      cost = 0; ref = 'dia:' + dp + ':' + kind + ':' + id; label = 'יהלומים: ' + kind + ':' + id;
     } else throw new Error('פריט לא מוכר');
     if (rw.balance < cost) throw new Error('אין מספיק מטבעות');
     appendRows(ledgerSheet(), [[me.r[U.id], new Date().toISOString(), -cost, ref, label]]);

@@ -104,3 +104,23 @@ export function markSportFromSession(s: StrengthSession): boolean {
   editWeek(sunday, (wk) => { wk.days[i].sport = { status: 'V', label, countsAsWorkout: true }; });
   return getWeek(sunday).days[i].sport.status === 'V';
 }
+
+/** Detailed muscles for the body map. */
+export type M = 'chest' | 'shoulders' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'obliques' | 'quads' | 'hamstrings' | 'glutes' | 'calves' | 'lats' | 'traps' | 'lowerback';
+export const M_NAMES: Record<M, string> = {
+  chest: 'חזה', shoulders: 'כתפיים', biceps: 'יד קדמית', triceps: 'יד אחורית', forearms: 'אמות', abs: 'בטן', obliques: 'אלכסונים',
+  quads: 'ארבע ראשי', hamstrings: 'המסטרינג', glutes: 'ישבן', calves: 'שוקיים', lats: 'גב רחב', traps: 'טרפזים', lowerback: 'גב תחתון',
+};
+/** [primary, secondary] muscles per exercise. */
+export const MUSCLE_MAP: Record<string, [M[], M[]]> = {
+  bench: [['chest'], ['triceps', 'shoulders']], dbbench: [['chest'], ['triceps', 'shoulders']], incline: [['chest', 'shoulders'], ['triceps']],
+  fly: [['chest'], ['shoulders']], pushup: [['chest'], ['triceps', 'shoulders', 'abs']], dips: [['chest', 'triceps'], ['shoulders']],
+  deadlift: [['hamstrings', 'glutes', 'lowerback'], ['traps', 'forearms', 'quads']], row: [['lats'], ['biceps', 'traps', 'lowerback']],
+  dbrow: [['lats'], ['biceps', 'traps']], pulldown: [['lats'], ['biceps']], pullup: [['lats'], ['biceps', 'forearms']], cablerow: [['lats'], ['biceps', 'traps']],
+  squat: [['quads', 'glutes'], ['hamstrings', 'lowerback', 'abs']], legpress: [['quads'], ['glutes']], lunge: [['quads', 'glutes'], ['hamstrings', 'calves']],
+  rdl: [['hamstrings', 'glutes'], ['lowerback']], legext: [['quads'], []], legcurl: [['hamstrings'], []], calf: [['calves'], []], hipthrust: [['glutes'], ['hamstrings']],
+  ohp: [['shoulders'], ['triceps', 'traps']], dbohp: [['shoulders'], ['triceps']], lateral: [['shoulders'], ['traps']], facepull: [['shoulders'], ['traps']],
+  curl: [['biceps'], ['forearms']], hammer: [['biceps', 'forearms'], []], triceps: [['triceps'], []], skull: [['triceps'], []],
+  plank: [['abs'], ['obliques', 'shoulders']], crunch: [['abs'], []], legraise: [['abs'], ['obliques']],
+  kb: [['glutes', 'hamstrings'], ['lowerback', 'shoulders']], burpee: [['quads', 'chest'], ['shoulders', 'abs']], clean: [['glutes', 'quads', 'traps'], ['shoulders', 'hamstrings']],
+};

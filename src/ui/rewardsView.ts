@@ -1,10 +1,10 @@
 import { isPro, proOn } from '../plan';
 import { openProPage, proBadge, promptShown } from './upsell';
-import { addDays, formatShort, sundayOf, todayISO } from '../dates';
+import { formatShort } from '../dates';
 import { currentUser } from '../session';
 import { BADGES, getRewards, leaderboard, levelLabel, refreshRewards, rewardsError, spend, wearFrame, type Leader, type Rewards } from '../rewards';
 import { avatar } from './avatar';
-import { confirmButton, countUp, h, openSheet, toast } from './dom';
+import { confirmButton, countUp, h, toast } from './dom';
 import { aiMark, icon } from './icons';
 import { HASH, navigate } from './router';
 import { t, tr } from '../i18n';
@@ -42,25 +42,51 @@ const EARN_RULES: [string, string][] = [
 let counted = false;
 const num = (n: number) => (counted ? fmt(n) : countUp(h('span'), n));
 
+const gem = () => h('span', { class: 'gem', 'aria-hidden': 'true' }, icon('gem', 16));
+
+/** What earns what, written out (coins for logging and actions, diamonds for levels, points for the level). */
+function earnGuide(r: Rewards): HTMLElement {
+  const row = (what: string, much: string) => h('li', null, h('span', null, what), h('b', null, much));
+  return h('details', { class: 'card earn-guide' },
+    h('summary', { class: 'card-title' }, icon('info', 18), ' ', t('מה מביא מטבעות, יהלומים ורמה')),
+    h('h3', null, coin(), ' ', t('מטבעות: על תיעוד ופעולות')),
+    h('ul', { class: 'earn-list' },
+      row(t('יום מלא בטבלה'), '+5'), row(t('אימון'), '+10'), row(t('3 ארוחות בריאות ביום'), '+15'), row(t('שקילה שבועית'), '+5'),
+      row(t('3 אימונים בשבוע'), '+30'), row(t('7 ימים רצופים עם צהריים בריא'), '+20'), row(t('4 שבועות רצופים עם 3+ אימונים'), '+50'),
+      row(t('12 אימונים בחודש / 80% ארוחות בריאות בחודש'), '+100'), row(t('150 אימונים בשנה'), '+500'),
+      row(t('כל ק"ג בדרך ליעד / הגעה ליעד'), '+20 / +200'), row(t('חבר הצטרף בקוד שלך / השלים שבוע ראשון'), '+50 / +50'),
+      row(t('ניצחון באתגר עם חברים'), t('לפי האתגר'))),
+    h('p', { class: 'hint' }, t('מטבעות קונים בחנות: צבעים, רקעים, מסגרות, אפקטים, דמויות והודעות לעוזר.')),
+    h('h3', null, gem(), ' ', t('יהלומים: על עליית רמה')),
+    h('ul', { class: 'earn-list' }, row(t('עלייה לרמה n'), tr`+n (לרמה הבאה: +${r.diamonds?.nextLevelGives ?? 2})`)),
+    h('p', { class: 'hint' }, t('ביהלומים קונים פריטי פרימיום (מסומנים ביהלום). לא קונים בהם הישגים או הקלות.')),
+    h('h3', null, icon('star', 16), ' ', t('רמה: רק מפעילות אמיתית')),
+    h('ul', { class: 'earn-list' }, row(t('ארוחה בריאה'), '+1'), row(t('יום מלא'), '+6'), row(t('אימון'), '+10'), row(t('שקילה שבועית'), '+4')),
+    h('p', { class: 'hint' }, t('מטבעות, יהלומים, קניות והזמנות לא משפיעים על הרמה.')));
+}
+
 function levelCard(r: Rewards): HTMLElement {
-  const toNext = r.level.to - r.lifetime;
+  const pts = r.xp ?? r.lifetime;
+  const toNext = r.level.to - pts;
   const next = r.levels?.find((l) => l.n === r.level.n + 1);
   return h('section', { class: 'card level-card' },
     h('div', { class: 'level-top' },
       h('div', { class: 'level-num', 'aria-label': tr`רמה ${r.level.n}` }, h('small', null, t('רמה')), h('b', null, String(r.level.n))),
       h('div', null,
         h('p', { class: 'level-name' }, levelLabel(r.level.name)),
-        h('div', { class: 'muted small' }, tr`עוד ${fmt(toNext)} מטבעות לרמה הבאה`),
+        h('div', { class: 'muted small' }, tr`עוד ${fmt(toNext)} נקודות פעילות לרמה הבאה`),
       ),
     ),
-    h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('התקדמות לרמה הבאה'), 'aria-valuenow': pct(r.lifetime - r.level.from, r.level.to - r.level.from), 'aria-valuemin': 0, 'aria-valuemax': 100 },
-      h('span', { style: { width: pct(r.lifetime - r.level.from, r.level.to - r.level.from) + '%' } })),
+    h('div', { class: 'bar', role: 'progressbar', 'aria-label': t('התקדמות לרמה הבאה'), 'aria-valuenow': pct(pts - r.level.from, r.level.to - r.level.from), 'aria-valuemin': 0, 'aria-valuemax': 100 },
+      h('span', { style: { width: pct(pts - r.level.from, r.level.to - r.level.from) + '%' } })),
+    h('p', { class: 'hint' }, t('הרמה עולה רק מפעילות אמיתית: ארוחה בריאה 1, יום מלא 6, אימון 10, שקילה שבועית 4. מטבעות וקניות לא משפיעים על הרמה.')),
     next?.perks.length ? h('p', { class: 'hint' }, t('ברמה הבאה: '), next.perks.map((p) => t(p)).join(' · ')) : '',
     h('div', { class: 'tiles' },
       h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, t('יתרה')), h('div', { class: 'balance' }, coin(), num(r.balance))),
+      h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, t('יהלומים')), h('div', { class: 'balance' }, gem(), num(r.diamonds?.balance ?? 0))),
       h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, t('השבוע')), h('div', { class: 'tile-value' }, '+' + fmt(r.week))),
       h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, t('החודש')), h('div', { class: 'tile-value' }, '+' + fmt(r.month))),
-      h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, t('נצברו בסך הכל')), h('div', { class: 'tile-value' }, num(r.lifetime))),
+      h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, t('נקודות פעילות')), h('div', { class: 'tile-value' }, num(pts))),
     ),
     r.fullHistory === false && hasHistoryBeforeJoining() ? h('p', { class: 'hint' }, t('השבועות שמילאת לפני ההרשמה נספרים כבונוס פתיחה, עד 500 מטבעות.')) : '',
   );
@@ -93,13 +119,6 @@ function challengesCard(r: Rewards): HTMLElement {
   );
 }
 
-function pickSheet(title: string, options: { value: string; label: string }[], onPick: (v: string) => Promise<void>) {
-  const body = h('div', { class: 'stack' }, ...options.map((o) => h('button', {
-    class: 'btn', type: 'button',
-    onclick: async () => { try { await onPick(o.value); close(); toast(t('בוצע')); } catch (e: any) { toast(e.message); } },
-  }, o.label)));
-  const close = openSheet(title, body);
-}
 
 type Cat = 'all' | 'useful' | 'skin' | 'mascot' | 'acc' | 'color' | 'bg' | 'frame' | 'effect' | 'levels';
 let shopCat: Cat = 'all';
@@ -122,9 +141,6 @@ function tryOn(kind: 'color' | 'bg' | 'skin', id: string): void {
 }
 
 function shopCard(r: Rewards, redraw: () => void): HTMLElement {
-  const today = todayISO();
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today, -i - 1)).filter((d) => !r.frozenDays.includes(d));
-  const weeks = Array.from({ length: 5 }, (_, i) => addDays(sundayOf(today), -7 * (i + 1))).filter((s) => !r.frozenWeeks.includes(s));
   const buy = async (fn: () => Promise<void>) => { try { await fn(); track('store:buy'); toast(t('נקנה!')); burst(true); redraw(); } catch (e: any) { toast(e.message); } };
   const catalog = r.catalog ?? [];
   const item = (kind: string, id: string) => catalog.find((c) => c.kind === kind && c.id === id);
@@ -141,12 +157,6 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
 
   // useful items
   products.push(
-    { cat: 'useful', key: 'freezeDay', name: t('הקפאת יום'), desc: t('יום שפספסת לא ישבור את רצף הצהריים'), price: r.costs.freezeDay, preview: h('span', { class: 'shop-emoji' }, '🧊'),
-      action: lacking(r.costs.freezeDay) ? buyBtn(r.costs.freezeDay, async () => {}) : h('button', { class: 'btn btn-buy', type: 'button', onclick: () =>
-        pickSheet(t('איזה יום להקפיא?'), days.map((d) => ({ value: d, label: formatShort(d) })), (d) => spend('freezeDay', { date: d })) }, t('בחר יום')) },
-    { cat: 'useful', key: 'freezeWeek', name: t('הקפאת שבוע'), desc: t('שבוע חלש לא ישבור את רצף האימונים'), price: r.costs.freezeWeek, preview: h('span', { class: 'shop-emoji' }, '❄️'),
-      action: lacking(r.costs.freezeWeek) ? buyBtn(r.costs.freezeWeek, async () => {}) : h('button', { class: 'btn btn-buy', type: 'button', onclick: () =>
-        pickSheet(t('איזה שבוע להקפיא?'), weeks.map((w) => ({ value: w, label: tr`שבוע ${formatShort(w)}` })), (w) => spend('freezeWeek', { date: w })) }, t('בחר שבוע')) },
     { cat: 'useful', key: 'chat10', name: t('10 הודעות לבוט'), desc: tr`מעבר למגבלה היומית · יש לך ${r.chatCredits}`, price: r.costs.chat10, preview: h('span', { class: 'shop-emoji' }, aiMark(40)),
       action: buyBtn(r.costs.chat10, () => spend('chat10')) },
   );
@@ -163,6 +173,10 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       ? h('button', { class: using ? 'btn btn-using' : 'btn btn-use', type: 'button', disabled: using && !removable, 'aria-pressed': using ? 'true' : undefined,
           onclick: async () => { try { await use(); toast(removable ? t('הוסר') : t('הופעל')); redraw(); } catch (e: any) { toast(e.message); } } },
           removable ? t('בשימוש · הסר') : using ? '✓ ' + t('בשימוש') : t('הפעל'))
+      : c.diamonds
+      ? h('button', { class: 'btn btn-buy btn-dia', type: 'button', disabled: (r.diamonds?.balance ?? 0) < c.diamonds,
+          onclick: async () => { try { await spend('diamond', { kind, id }); track('store:buy-diamond'); toast(t('נקנה!')); burst(true); redraw(); } catch (e: any) { toast(e.message); } } },
+          gem(), ' ', String(c.diamonds))
       : proMascot
       ? h('div', { class: 'stack pro-or' }, buyBtn(c.price, () => spend('cosmetic', { kind, id })),
           h('button', { class: 'link-btn pro-or-link', type: 'button', onclick: openProPage }, icon('crown', 14), ' ', kind === 'acc' ? t('או כל הסטייל ב-Pro') : t('או כל הדמויות ב-Pro')))
@@ -208,7 +222,7 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
       h('strong', null, p.name),
       p.desc ? h('span', { class: 'muted small' }, p.desc) : '',
       p.owned ? '' : priceTag(p.price, p.base),
-      p.locked ? h('span', { class: 'muted small' }, tr`עוד ${Math.max(0, (r.levels?.find((l) => l.n === p.minLevel)?.from ?? 0) - r.lifetime).toLocaleString('en-US')} מטבעות לרמה ${p.minLevel}`) : '',
+      p.locked ? h('span', { class: 'muted small' }, tr`עוד ${Math.max(0, (r.levels?.find((l) => l.n === p.minLevel)?.from ?? 0) - (r.xp ?? r.lifetime)).toLocaleString('en-US')} נקודות לרמה ${p.minLevel}`) : '',
       h('div', { class: 'shop-btns' }, p.action, p.try ? h('button', { class: 'btn btn-try', type: 'button', onclick: p.try }, icon('eye', 18), ' ', t('נסה')) : ''),
     )) : [h('p', { class: 'muted' }, t('אין פריטים כאן כרגע.'))]));
   };
@@ -277,7 +291,7 @@ function scoringCard(): HTMLElement {
     h('div', { class: 'earn-list' }, EARN_RULES.map(([a, b]) => h('div', { class: 'earn-row' }, h('span', null, t(a)), h('span', { class: 'price' }, coin(), b)))),
     h('h3', { class: 'section-title' }, t('מה ההשלכות')),
     h('ul', { class: 'implications' },
-      h('li', null, h('strong', null, t('מטבעות')), ' – ', t('המטבע של החנות: הקפאות רצף, הודעות לעוזר, צבעים, רקעים, מסגרות ואפקטים. היתרה יורדת כשקונים.')),
+      h('li', null, h('strong', null, t('מטבעות')), ' – ', t('המטבע של החנות: הודעות לעוזר, צבעים, רקעים, מסגרות ואפקטים. היתרה יורדת כשקונים, והרמה לא.')),
       h('li', null, h('strong', null, t('רמה')), ' – ', t('לפי כל מה שצברת אי פעם. פותחת הודעות נוספות לעוזר, פריטים בחינם והנחות בחנות.')),
       h('li', null, h('strong', null, t('רצפים')), ' – ', t('ימים או שבועות ברצף נותנים בונוס. יום או שבוע מוקפא לא שובר רצף.')),
       h('li', null, h('strong', null, t('דירוג')), ' – ', t('לפי מטבעות שנצברו השבוע, החודש או בכל הזמנים. מוצגים שם, תמונה, רמה ומסגרת בלבד.')),
@@ -352,6 +366,7 @@ export function renderRewards(root: HTMLElement): void {
     }
     root.replaceChildren(
       levelCard(rw),
+      earnGuide(rw),
       (counted = true, ''),
       h('div', { class: 'row-btns two' },
         h('button', { class: 'btn btn-primary', onclick: () => navigate(HASH.share) }, t('הזמן חברים וצבור מטבעות')),

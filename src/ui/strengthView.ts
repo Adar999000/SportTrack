@@ -1,15 +1,17 @@
 /** Gym log: start a session, add exercises and sets (kg × reps), rest timer, PRs, history and progress. */
 import { h, openSheet, s as svg, toast, confirmButton } from './dom';
 import { icon } from './icons';
+import { bodyMap, bodyMapForAll } from './bodyMap';
 import { HASH, navigate } from './router';
 import { celebrate } from './celebrate';
 import { t, tr } from '../i18n';
 import { formatShort } from '../dates';
 import { call, hasBackend } from '../api';
 import { track } from '../analytics';
+import { assistantEvent } from '../nudges';
 import {
   EXERCISES, MUSCLES, bests, deleteSession, doneSets, e1rm, exerciseById, getSession, lastSets, listSessions,
-  markSportFromSession, progressOf, prsIn, saveSession, volume, type Muscle, type StrengthSession,
+  markSportFromSession, MUSCLE_MAP, M_NAMES, progressOf, prsIn, saveSession, volume, type Muscle, type StrengthSession,
 } from '../strength';
 
 const ACTIVE = 'mishmaat-gym-active';
@@ -133,6 +135,7 @@ function renderLogger(root: HTMLElement, s: StrengthSession) {
         h('div', { class: 'tracker-head' },
           h('h3', { class: 'card-title' }, exName(ex.id)),
           h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr`הסרת ${exName(ex.id)}`, onclick: () => { s.exercises.splice(ei, 1); save(); drawList(); } }, icon('close', 16))),
+        h('details', { class: 'gym-muscles' }, h('summary', { class: 'link-btn' }, t('שרירים פעילים')), bodyMap(ex.id) ?? ''),
         h('div', { class: 'gym-row gym-head muted small', 'aria-hidden': 'true' }, h('span', null, t('סט')), h('span', null, t('קודם')), h('span', null, t('ק"ג')), h('span', null, t('חזרות')), h('span', null, '')),
         ...rows,
         h('button', { class: 'link-btn', type: 'button', onclick: () => { const last = ex.sets[ex.sets.length - 1]; ex.sets.push({ kg: last?.kg ?? 0, reps: last?.reps ?? 0, done: false }); save(); drawList(); } }, '+ ', t('הוספת סט')));
@@ -148,7 +151,7 @@ function renderLogger(root: HTMLElement, s: StrengthSession) {
       const term = q.value.trim();
       results.replaceChildren(...EXERCISES.filter((e) => (!muscle || e.muscle === muscle) && (!term || t(e.name).includes(term))).map((e) =>
         h('button', { class: 'gym-pick-item', type: 'button', onclick: () => { s.exercises.push({ id: e.id, sets: [{ kg: 0, reps: 0, done: false }] }); save(); close(); drawList(); } },
-          h('strong', null, t(e.name)), h('span', { class: 'muted small' }, t(MUSCLES[e.muscle])))));
+          h('strong', null, t(e.name)), h('span', { class: 'muted small' }, (MUSCLE_MAP[e.id]?.[0] ?? []).map((m) => t(M_NAMES[m])).join(', ') || t(MUSCLES[e.muscle])))));
     };
     q.oninput = drawPick;
     drawPick();
@@ -166,6 +169,11 @@ function renderLogger(root: HTMLElement, s: StrengthSession) {
     const prs = prsIn(s, listSessions());
     track('gym:save');
     celebrate('badge', prs.length === 1 ? t('שיא אישי חדש!') : prs.length ? tr`${prs.length} שיאים אישיים חדשים!` : t('אימון נשמר'), `${fmtVol(volume(s))} ${t('ק"ג')} · ${doneSets(s).length} ${t('סטים')}${marked ? ' · ' + t('סומן בטבלה') : ''}`, { icon: '🏆' });
+    const top = prs[0] ? exName(prs[0]) : '';
+    const more = prs.length > 1 ? tr` ועוד ${prs.length - 1}` : '';
+    assistantEvent('gym', prs.length
+      ? tr`כל הכבוד! שברת שיא ב${top}${more}. בפעם הבאה נסה/י להוסיף 2.5 ק"ג או חזרה אחת, ולא יותר מזה.`
+      : tr`אימון טוב! ${fmtVol(volume(s))} ק"ג נפח ב-${doneSets(s).length} סטים. מחר שווה לתת לשרירים שעבדו היום מנוחה, או לעבוד על קבוצה אחרת.`);
     navigate(HASH.gym(s.id));
   };
   const nameIn = h('input', { class: 'input gym-name', value: s.name, 'aria-label': t('שם האימון') }) as HTMLInputElement;
@@ -202,6 +210,7 @@ function renderDetail(root: HTMLElement, id: string) {
       h('a', { class: 'link-btn', href: HASH.gym() }, t('לכל אימוני הכוח')),
       h('h2', { class: 'card-title' }, s.name),
       h('p', { class: 'muted' }, `${formatShort(new Date(s.start).toISOString().slice(0, 10))} · ${mins} ${t('דקות')}`),
+      bodyMapForAll(s.exercises.map((e) => e.id)) ?? '',
       h('div', { class: 'gym-stats' },
         h('div', null, h('b', null, fmtVol(volume(s))), h('span', null, t('ק"ג נפח'))),
         h('div', null, h('b', null, String(doneSets(s).length)), h('span', null, t('סטים'))),

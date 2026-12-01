@@ -239,6 +239,7 @@ function renderRecorder(root: HTMLElement) {
     const w: Workout = { id: Math.random().toString(36).slice(2, 10), type: s.type, start: s.start, durationS: Math.round(s.movingS), distanceM: Math.round(s.distanceM), points: simplify(s.points), source: 'gps' };
     saveWorkout(w);
     const marked = markSportFromWorkout(w);
+    import('../nudges').then(({ assistantEvent }) => assistantEvent('workout', tr`יפה! ${fmtKm(w.distanceM)} ק"מ ב-${fmtDuration(w.durationS)}. שתייה ומתיחות קלות עכשיו יעזרו להתאוששות. רוצה שאבנה לך את האימון הבא?`)).catch(() => {});
     s = null; persist();
     track('workout:save');
     celebrate('badge', t('אימון נשמר'), `${fmtKm(w.distanceM)} ${t('ק"מ')} · ${fmtDuration(w.durationS)}${marked ? ' · ' + t('סומן בטבלה') : ''}`, { icon: WORKOUT_TYPES[w.type].icon });

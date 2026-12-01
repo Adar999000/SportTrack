@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.32.0 (2026-12-01)
+- Level from activity points (XP: meal 1, full day 6, workout 10, weigh-in 4), not coins; diamonds: reaching level n gives n, spent on premium items (DIAMOND_ITEMS) via spend item 'diamond' (ledger ref dia:price:kind:id); streak freezes no longer sold. Mirrored in Supabase. Muscle body map (front/back SVG) per exercise and per session; assistant event notes (gym, GPS workout, level up). Earn guide card in the store; landing features updated. SERVER_VERSION 6.32.0.
+
 ## 6.31.0 (2026-12-01)
 - Strength log (`src/strength.ts`, `src/ui/strengthView.ts`, #gym): 34-exercise library by muscle, sets kg×reps with previous values, rest timer, PRs (Epley e1RM), per-exercise progress chart, repeat workout, share to community, marks the day's sport V. Synced as `st:` docs.
 
