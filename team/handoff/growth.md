@@ -1,6 +1,7 @@
 # Handoff: growth
 
 ## Done
+- T50 Pro copy: `team/specs/pro-landing-copy.md`. Pricing section (he/en), founding announcement (shown only with a real server count), a table of 6 places that say "free" or "no payment" with exact replacement text for `PRO_ENABLED`, and the official team post for Pro in feminine forms. Every quoted current text was checked against the source with an exact match.
 - T36 growth to 100: `team/specs/growth-100.md` (Hebrew). Three waves (20 personal circle, 50 friends via the personal invite code, 30 from communities) with who/where/when/target; ready-to-send messages (WhatsApp male and female forms, group, Instagram post and story, Facebook post, reminder for sign-ups with no marks, feedback request); a day-one script with what exists vs what is proposed; a daily tracking table on `adminFunnel` fields; in-product ideas T37–T41.
 - Backlog: added T37–T41 with acceptance criteria to `team/backlog.md` (chief asked for it; pm owns that file, so the chief should check the placement).
 - T26 retention copy: `team/specs/retention-copy.md`. Seven messages (day 1 evening, day 2 morning, day 3 inactive, day 7 recap, streak saved, friend joined, come back after 5 days), each with trigger from existing data, text, button label, and channel. FAQ checks: "no purchase with money" true to code (Spotify Premium is external, noted); "no friends needed" true to the first-week quest.
@@ -44,6 +45,9 @@ Each new Hebrew string needs an English entry in `src/i18n-en.ts`, or `node scri
 - backend or chief (optional): a cohort view or weekly retention in the admin analytics would make the first-20 plan measurable. Not required for the launch.
 
 ## Notes for the chief
+- Pro copy: the founding price is "locked as long as the subscription is active" (pm's `pro.md` §2). The CEO wrote "locked for the first 100". This needs one decision before publishing.
+- Pro copy: prices are VAT-included (pm rule). The accountant must confirm this before publishing.
+- Pro copy: the 30-day gift in the team post needs the server to set `grantEndsAt` for existing users first.
 - Pro (T36 addendum, `team/specs/growth-100.md` section 7): הצעה בלבד. אין בקוד תשלום או מנוי. לפני ההשקה צריך להחליף את "חינם" בדף הנחיתה ואת התשובה "אין תשלום בכסף" ב-`landing-v2.md` ו-`retention-copy.md`.
 - Pro: 30 ימי Pro למשתמשים קיימים דורשים תאריך תפוגה בשרת. זו בקשה ל-backend.
 - Pro: מחיר המייסדים (100 מנויים משלמים) דורש ספירה מהשרת. בלי ספירה לא מציגים מונה.
