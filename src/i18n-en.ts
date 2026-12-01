@@ -2781,4 +2781,6 @@ export const EN: Record<string, string> = {
   "תפריט החשבון של {0}": "{0}'s account menu",
   "תפריט חשבון מהתמונה בראש המסך, עם סימון מחובר": "An account menu from your picture at the top, with an online dot",
   "תיקון: בכרטיס סיכום החודש הוסרו קווים ריקים, והכותרת וכפתור הסגירה באותה שורה": "Fix: the monthly recap card no longer shows empty bars, and the title and close button share one line",
+  "{c} מטבעות, {d} יהלומים, רמה {n}": "{c} coins, {d} diamonds, level {n}",
+  "אייקונים חדשים למטבע וליהלום, והיהלומים מופיעים ליד התמונה בראש המסך": "New coin and diamond icons, and your diamonds now show next to your picture at the top",
 };

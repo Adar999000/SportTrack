@@ -42,7 +42,7 @@ const EARN_RULES: [string, string][] = [
 let counted = false;
 const num = (n: number) => (counted ? fmt(n) : countUp(h('span'), n));
 
-const gem = () => h('span', { class: 'gem', 'aria-hidden': 'true' }, icon('gem', 16));
+const gem = () => h('span', { class: 'gem-ico', 'aria-hidden': 'true' });
 
 /** What earns what, written out (coins for logging and actions, diamonds for levels, points for the level). */
 function earnGuide(r: Rewards): HTMLElement {

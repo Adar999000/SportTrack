@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.35.0 (2026-12-01)
+- New coin (gold, bolt) and diamond (faceted) icons as base64 SVG; header chip shows coins · diamonds · level.
+
 ## 6.34.1 (2026-12-01)
 - Recap cards: removed the top-border bars above the numbers (they looked like empty fields) and kept the title and close button on one line.
 

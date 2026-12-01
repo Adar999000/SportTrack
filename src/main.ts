@@ -119,8 +119,11 @@ function drawCoinChip() {
   const r = getRewards();
   coinChip.hidden = !(hasBackend() && currentUser() && r);
   if (!r) return;
-  coinChip.replaceChildren(h('span', { class: 'coin', 'aria-hidden': 'true' }), r.balance.toLocaleString('en-US'), h('span', { class: 'muted' }, ' · ' + t('רמה') + ' ' + r.level.n));
-  coinChip.setAttribute('aria-label', t('{c} מטבעות, רמה {n}', { c: r.balance, n: r.level.n }));
+  const dia = r.diamonds?.balance ?? 0;
+  coinChip.replaceChildren(h('span', { class: 'coin', 'aria-hidden': 'true' }), r.balance.toLocaleString('en-US'),
+    h('span', { class: 'chip-sep', 'aria-hidden': 'true' }, '·'), h('span', { class: 'gem-ico', 'aria-hidden': 'true' }), String(dia),
+    h('span', { class: 'muted' }, ' · ' + t('רמה') + ' ' + r.level.n));
+  coinChip.setAttribute('aria-label', t('{c} מטבעות, {d} יהלומים, רמה {n}', { c: r.balance, d: dia, n: r.level.n }));
 }
 
 function isDark(): boolean {
