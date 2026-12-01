@@ -2558,3 +2558,13 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
 .gem-ico { display: inline-block; width: 20px; height: 20px; background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjYjlmM2ZmIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzRmYzNmNyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzdjNGRmZiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZTZmYmZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2ZkOGZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTkgNWgxNGw2IDcuNUwxNiAyOCAzIDEyLjV6IiBmaWxsPSJ1cmwoI2EpIi8+PHBhdGggZD0iTTMgMTIuNWgyNkwxNiAyOHoiIGZpbGw9IiMzYThmZDkiIG9wYWNpdHk9Ii41NSIvPjxwYXRoIGQ9Ik05IDVsMy4yIDcuNUwxNiA1bDMuOCA3LjVMMjMgNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9Ii45IiBvcGFjaXR5PSIuOCIvPjxwYXRoIGQ9Ik0zIDEyLjVoMjZNMTIuMiAxMi41IDE2IDI4bDMuOC0xNS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iLjkiIG9wYWNpdHk9Ii43Ii8+PHBhdGggZD0iTTkgNWgxNGwtMy4yIDcuNWgtNy42eiIgZmlsbD0idXJsKCNiKSIgb3BhY2l0eT0iLjkiLz48Y2lyY2xlIGN4PSIyNC41IiBjeT0iNyIgcj0iMS40IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTI0LjUgMy42djJNMjQuNSA4LjR2Mk0yMS4xIDdoMk0yNS45IDdoMiIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9Ii44IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=") center / contain no-repeat; flex: none; vertical-align: -4px; }
 .coin-chip .chip-sep { opacity: .5; }
 .coin-chip .gem-ico { margin-inline-start: 2px; }
+
+/* ---- T61 polish: Today, table, workout summary, Me (CSS only) ---- */
+/* the sport tile is the fourth tile of a three-column grid: let it use the full row instead of leaving a gap */
+.today-grid > .today-sport { grid-column: 1 / -1; min-height: 56px; }
+.today-grid > .today-sport .today-title { display: inline; }
+/* a disabled primary action (e.g. "3 more for 100 coins") reads as unavailable but stays legible in both themes */
+.btn.btn-primary:disabled { opacity: 1; background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line); box-shadow: none; cursor: not-allowed; }
+.btn.btn-primary:disabled svg { opacity: .7; }
+/* workout summary: the date line sits right under the title (the card's own gap spaces it, no extra paragraph margin) */
+.card.stack > .card-title + p.muted.small { margin: -4px 0 0; }

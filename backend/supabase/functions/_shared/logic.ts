@@ -984,11 +984,6 @@ export interface Plan {
   tier?: 'free' | 'pro'; until?: string | null; source?: string; trialUsed?: boolean; subscriptionId?: string; status?: string;
   priceId?: string; priceKind?: string; launchGranted?: boolean; updatedAt?: string; cancelAt?: string | null;
 }
-/** What the public `siteConfig` says about Pro (mirrors publicSiteConfig in server.js). */
-export function publicProConfig(enabled: boolean, foundingLeft: number) {
-  if (!enabled) return { proEnabled: false };
-  return { proEnabled: true, prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft, currency: 'ILS' } };
-}
 
 export interface PlanConfig { enabled: boolean; beta?: boolean; chatBeta?: number; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
 export type PriceIds = Record<'monthly' | 'yearly' | 'founding', string>;
