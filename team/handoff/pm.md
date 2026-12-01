@@ -10,7 +10,8 @@
 
 - Launch audit: `team/specs/launch-audit.md` (walked the app as a new user in the mock at 390×844; 14 findings ranked by "would a stranger pay ₪19.90"); top 10 as T51–T60 in the backlog. Docs only.
 
-- BIZ1: `team/specs/business-plan.md` (Hebrew, for the CEO): revenue model, costs at 100/1,000/10,000, 3 scenarios, break-even, 12-month plan, risks, weekly KPIs, top-5 CEO decisions; model in `team/specs/business-plan-model.py`.
+- BIZ1 (rewritten for the CEO): one-page plain-Hebrew summary on top (one sentence, monthly cost, income scenarios, break-even, 3-month actions, 5 decisions with recommendations), details below; updated for 6.35.0 food-photo AI (3/day free, 30 Pro, about 1 cent each).
+- BIZ1 (first version): `team/specs/business-plan.md` (Hebrew, for the CEO): revenue model, costs at 100/1,000/10,000, 3 scenarios, break-even, 12-month plan, risks, weekly KPIs, top-5 CEO decisions; model in `team/specs/business-plan-model.py`.
 
 ## In progress
 - Nothing.
@@ -22,6 +23,7 @@
 - qa: T51, T59 (launch audit), T48, T29, T24, T17.
 
 ## Notes for the chief
+- BIZ1 rewrite: with food-photo AI at about 1 cent and free users analysing 8 meals a month (assumption), AI becomes the main cost: about 185 NIS/month at 1,000 registered and 1,850 at 10,000. Base-case break-even moves from about 1,350 to about 5,400 registered (about 2,000 if a photo costs 0.3 cent or the free allowance halves). My token arithmetic suggests below 1 cent per photo; real spend in the admin screen should decide. Recommended: raise MONTHLY_AI_BUDGET now (default $5 is used up near 100 users) and lower the free photo allowance until measured.
 - BIZ1: all numbers are estimates and are marked so; no market data. Findings worth your attention: (1) at 10,000 registered the base case profits only about ₪2,000/month and ₪10,000/month needs about 870 payers (~32,000 registered); (2) `DEFAULT_AI_BUDGET` is $5/month, which the assistant would exhaust at about 1,000 registered; (3) the food-photo AI is not in the 6.32.0 code I read, so its cost is an assumption; (4) diamond packs have no prices in code, so they are excluded from break-even; (5) competitor analysis was not done (decision 5 in the plan).
 - Launch audit headline: a stranger cannot pay yet (no price, no Pro page, no checkout; T41–T50 are all todo) and the landing FAQ at `landingView.ts:236` still says "אין מנוי ואין תשלום". Settings tells signed-in users their data is stored "only on this device", which is wrong. Both need fixing before Pro goes live (T56, T52).
 - Not walked: Pro page (absent), day-3 survey live (needs 3-day-old account; T59), Progress tab, real e-mail codes, GPS. Official team posts show "1–3 min ago" in the mock; please check real timestamps in production (A13).
