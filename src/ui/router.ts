@@ -20,6 +20,7 @@ export type Route =
   | { name: 'feed'; tab?: 'posts' | 'events' | 'duels' }
   | { name: 'duel'; code: string }
   | { name: 'workout'; id?: string }
+  | { name: 'gym'; id?: string }
   | { name: 'music' }
   | { name: 'goals' }
   | { name: 'plans' }
@@ -48,6 +49,7 @@ export const HASH = {
   events: '#events',
   duels: '#duels',
   workout: (id?: string) => (id ? `#workout-${id}` : '#workout'),
+  gym: (id?: string) => (id ? `#gym-${id}` : '#gym'),
   duel: (code: string) => `#duel-${code}`,
   music: '#music',
   goals: '#goals',
@@ -92,6 +94,8 @@ export function parseRoute(hash: string): Route {
   if (h === 'feed') return { name: 'feed', tab: 'posts' };
   if (h === 'events') return { name: 'feed', tab: 'events' };
   if (h === 'duels') return { name: 'feed', tab: 'duels' };
+  if (h === 'gym') return { name: 'gym' };
+  { const g = /^gym-([a-z0-9]{3,16})$/.exec(h); if (g) return { name: 'gym', id: g[1] }; }
   if (h === 'workout') return { name: 'workout' };
   m = /^workout-([a-z0-9]{3,16})$/.exec(h);
   if (m) return { name: 'workout', id: m[1] };

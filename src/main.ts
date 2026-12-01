@@ -27,6 +27,7 @@ import { renderWeek } from './ui/weekView';
 import { avatar } from './ui/avatar';
 import { renderTracker } from './ui/trackerView';
 import { renderWorkout, workoutsCard } from './ui/workoutView';
+import { renderStrength, strengthCard } from './ui/strengthView';
 import { progressBento } from './ui/bento';
 import { renderFeed } from './ui/feedView';
 import { dirtyDocCount, loadDocs, setDocsOwner } from './docs';
@@ -64,7 +65,7 @@ interface Tab { names: Route['name'][]; hash: string; label: string; icon: strin
 
 function tabs(): Tab[] {
   const today: Tab = { names: ['week', 'tracker'], hash: HASH.week(), label: t('היום'), icon: 'week' };
-  const progress: Tab = { names: ['stats', 'history', 'workout', 'report'], hash: HASH.stats, label: t('התקדמות'), icon: 'stats' };
+  const progress: Tab = { names: ['stats', 'history', 'workout', 'gym', 'report'], hash: HASH.stats, label: t('התקדמות'), icon: 'stats' };
   if (!hasBackend()) return [today, progress, { names: ['settings'], hash: HASH.settings, label: t('הגדרות'), icon: 'settings' }];
   return [today, progress, { names: ['profile', 'settings', 'chat', 'rewards', 'share', 'feed', 'admin', 'adminUser', 'plans', 'pro'], hash: HASH.profile, label: t('אני'), icon: 'profile' }];
 }
@@ -186,7 +187,7 @@ function render() {
     return;
   }
   // Keep in-progress forms (chat, profile edit) from being wiped by background updates.
-  if (key === lastRoute && (route.name === 'chat' || (route.name === 'profile' && route.edit) || route.name === 'adminUser' || route.name === 'admin' || route.name === 'rewards' || route.name === 'share' || route.name === 'feed' || route.name === 'workout' || route.name === 'music' || route.name === 'goals' || route.name === 'plans' || route.name === 'pro' || route.name === 'report')) return;
+  if (key === lastRoute && (route.name === 'chat' || (route.name === 'profile' && route.edit) || route.name === 'adminUser' || route.name === 'admin' || route.name === 'rewards' || route.name === 'share' || route.name === 'feed' || route.name === 'workout' || route.name === 'gym' || route.name === 'music' || route.name === 'goals' || route.name === 'plans' || route.name === 'pro' || route.name === 'report')) return;
 
   nav.hidden = false;
   nav.replaceChildren(
@@ -208,7 +209,7 @@ function render() {
     case 'stats': {
       const a = h('div', { class: 'stack' }), b = h('div', { class: 'stack' });
       renderStats(a); renderHistory(b);
-      main.replaceChildren(monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), workoutsCard(), a, b);
+      main.replaceChildren(monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), strengthCard(), workoutsCard(), a, b);
       break;
     }
     case 'settings': renderSettings(main); break;
@@ -227,6 +228,7 @@ function render() {
     case 'share': hasBackend() ? renderShare(main) : renderWeek(main, sundayOf(todayISO())); break;
     case 'tracker': renderTracker(main, route.id, route.sunday); break;
     case 'workout': renderWorkout(main, route.id); break;
+    case 'gym': renderStrength(main, route.id); break;
     case 'music': renderMusic(main); break;
     case 'goals': renderGoals(main); break;
     case 'plans': renderPlans(main); break;

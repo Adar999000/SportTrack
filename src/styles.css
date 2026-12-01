@@ -2452,3 +2452,32 @@ html.a11y-motion .landing-motion .hero-visual .phone { translate: none; }
   .pro-table th, .pro-table td { padding: 8px 6px; }
   .pro-table th[scope="row"] { font-size: 0.85rem; }
 }
+
+/* Gym log (strength training) */
+.gym-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.gym-stats > div { background: var(--surface-2); border-radius: 12px; padding: 10px 4px; display: flex; flex-direction: column; gap: 2px; }
+.gym-stats b { font-size: 1.35rem; font-weight: 900; }
+.gym-stats span { font-size: .75rem; color: var(--muted); }
+.gym-logger .tracker-head { gap: 8px; }
+.gym-name { font-weight: 800; font-size: 1.05rem; flex: 1; }
+.gym-clock { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.1rem; min-width: 56px; text-align: center; }
+.gym-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gym-bar .btn-primary { margin-inline-start: auto; }
+.gym-rest-sel { width: auto; }
+.gym-rest { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 18%, var(--surface)); font-weight: 800; font-variant-numeric: tabular-nums; }
+.gym-rest .link-btn { margin-inline-start: auto; }
+.gym-ex { display: flex; flex-direction: column; gap: 6px; }
+.gym-row { display: grid; grid-template-columns: 28px 1fr 72px 64px 44px; gap: 6px; align-items: center; padding: 3px 4px; border-radius: 10px; }
+.gym-row.done { background: color-mix(in srgb, var(--v-ink) 14%, transparent); }
+.gym-head { padding-block: 0; }
+.gym-setno { font-weight: 800; text-align: center; }
+.gym-num { text-align: center; padding-inline: 4px; min-height: 40px; }
+.gym-done { width: 44px; height: 40px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.gym-done.on { background: var(--v-ink); border-color: var(--v-ink); color: var(--surface); }
+.gym-add { width: 100%; border-style: dashed; }
+.gym-pick { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.gym-pick-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); text-align: start; min-height: 48px; }
+.gym-pick-item:hover { border-color: var(--accent); }
+.gym-chart { width: 100%; height: 90px; color: var(--accent); }
+.gym-sum { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.gym-pr { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 6px; padding: 1px 8px; border-radius: 99px; background: #f0b429; color: #3a2a00; font-size: .72rem; font-weight: 800; }

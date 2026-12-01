@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.31.0 (2026-12-01)
+- Strength log (`src/strength.ts`, `src/ui/strengthView.ts`, #gym): 34-exercise library by muscle, sets kg×reps with previous values, rest timer, PRs (Epley e1RM), per-exercise progress chart, repeat workout, share to community, marks the day's sport V. Synced as `st:` docs.
+
 ## 6.30.1 (2026-11-30)
 - #pro comparison table at 390px (fixed layout, 46% feature column); readiness webhook row warns when Pro is on and no webhook was seen.
 
