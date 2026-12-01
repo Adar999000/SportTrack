@@ -2774,4 +2774,10 @@ export const EN: Record<string, string> = {
   "ספירת קלוריות: צילום צלחת, סריקת ברקוד, חיפוש מוצר או כתיבה חופשית, עם יעד יומי וחלבון, פחמימות ושומן": "Calorie counting: plate photo, barcode scan, product search or free text, with a daily target and protein, carbs and fat",
   "משקל (ק\"ג)": "Weight (kg)",
   "בדקו את המשקל": "Check the weight",
+  "הפרופיל שלי": "My profile",
+  "יציאה": "Sign out",
+  "מטבעות ויהלומים": "Coins and diamonds",
+  "קלוריות": "Calories",
+  "תפריט החשבון של {0}": "{0}'s account menu",
+  "תפריט חשבון מהתמונה בראש המסך, עם סימון מחובר": "An account menu from your picture at the top, with an online dot",
 };

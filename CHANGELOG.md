@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.34.0 (2026-12-01)
+- Header avatar opens an account menu (name, email, profile, coins/diamonds, gym, calories, settings, admin, sign out) with an online dot; Esc/outside click closes. Business plan added (team/specs/business-plan.md).
+
 ## 6.33.0 (2026-12-01)
 - Calories (`src/food.ts`, `src/ui/foodView.ts`, #food): AI photo/text estimates (server `foodAnalyze`, vision, JSON mode, 3/day free · 30 Pro or Pro off; not yet in Supabase), barcode (BarcodeDetector + manual) and search via Open Food Facts, Mifflin-St Jeor target with macros, meals by slot, optional V in the table, Today card, landing feature. SERVER_VERSION 6.33.0.
 

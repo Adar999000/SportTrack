@@ -9,7 +9,7 @@ import { clearDemo, isDemoActive, seedDemoIfEmpty } from './demo';
 import { call, hasBackend } from './api';
 import { sundayOf, todayISO } from './dates';
 import { checkReminders } from './reminders';
-import { currentUser, isAdmin, loadSession, onSession, refreshUser } from './session';
+import { currentUser, endSession, isAdmin, loadSession, onSession, refreshUser } from './session';
 import { allWeeks, dirtyCount, flush, getSettings, loadStore, setDayCompleteHandler, setLockedHandler, setOwner, subscribe, weeksOwner } from './store';
 import { getSyncState, onSync, resetPullCursor, scheduleSync, syncNow } from './sync';
 import { renderAuth } from './ui/authView';
@@ -81,9 +81,34 @@ function drawBrand() {
   const key = u ? `${u.userId}|${u.photoId ?? ''}|${u.name}|${frame}` : 'logo';
   if (key === brandKey) return;
   brandKey = key;
-  brandMark.replaceChildren(u && hasBackend()
-    ? h('a', { href: HASH.profile, class: 'brand-avatar', 'aria-label': tr`הפרופיל של ${u.name}` }, avatar(u.name, u.photoId, 36, frame))
-    : '');
+  brandMark.replaceChildren(u && hasBackend() ? accountMenu(u, frame) : '');
+}
+
+/** Profile picture with an online dot; tapping opens a small account menu. */
+function accountMenu(u: NonNullable<ReturnType<typeof currentUser>>, frame: string): HTMLElement {
+  const btn = h('button', { class: 'brand-avatar', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': tr`תפריט החשבון של ${u.name}` },
+    avatar(u.name, u.photoId, 36, frame), h('span', { class: 'online-dot', 'aria-hidden': 'true' }));
+  const item = (label: string, href: string, ic: string) => h('a', { class: 'acct-item', role: 'menuitem', href, onclick: () => close() }, icon(ic, 18), h('span', null, label));
+  const menu = h('div', { class: 'acct-menu', role: 'menu', hidden: true },
+    h('div', { class: 'acct-head' }, h('strong', null, u.name), h('span', { class: 'muted small' }, u.email || '')),
+    item(t('הפרופיל שלי'), HASH.profile, 'profile'),
+    item(t('מטבעות ויהלומים'), HASH.rewards, 'coin'),
+    item(t('אימוני כוח'), HASH.gym(), 'trophy'),
+    item(t('קלוריות'), HASH.food(), 'camera'),
+    item(t('הגדרות'), HASH.settings, 'settings'),
+    isAdmin() ? item(t('לוח מנהל'), HASH.admin, 'admin') : '',
+    h('button', { class: 'acct-item acct-out', role: 'menuitem', type: 'button', onclick: () => { close(); endSession(); } }, icon('close', 18), h('span', null, t('יציאה'))));
+  const wrap = h('div', { class: 'acct' }, btn, menu);
+  const onDoc = (e: Event) => { if (!wrap.contains(e.target as Node)) close(); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); btn.focus(); } };
+  function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onKey); }
+  btn.onclick = () => {
+    if (!menu.hidden) return close();
+    menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey);
+    (menu.querySelector('.acct-item') as HTMLElement | null)?.focus();
+  };
+  return wrap;
 }
 /** A back link to the Me screen on pages opened from it. */
 const crumb = h('div', { class: 'crumb', hidden: true });
