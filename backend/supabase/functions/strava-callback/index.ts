@@ -7,7 +7,7 @@ import { readState, stravaConnect } from '../_shared/strava.ts';
 const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 function page(title: string, text: string) {
   const app = (Deno.env.get('APP_URL') || 'https://adar999000.github.io/SportTrack/') + '#workout';
-  const html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>משמעת אישית</title>' +
+  const html = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Konjo</title>' +
     '<body dir="rtl" style="font-family:system-ui,sans-serif;background:#f3f2ec;color:#121410;display:grid;place-items:center;min-height:90vh;margin:0">' +
     '<div style="background:#fff;padding:28px;border-radius:14px;max-width:340px;text-align:center;border-top:6px solid #c6f432"><h1 style="margin:0 0 8px">' + esc(title) + '</h1><p>' + esc(text) + '</p>' +
     '<a href="' + esc(app) + '" style="display:inline-block;margin-top:8px;background:#14160f;color:#c6f432;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:800">חזרה לאפליקציה</a></div></body>';

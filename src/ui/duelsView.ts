@@ -25,7 +25,7 @@ export const METRICS: Record<string, { icon: string; name: string; unit: string 
 
 async function shareInvite(d: Duel) {
   const url = location.origin + location.pathname + HASH.duel(d.code);
-  const text = tr`בוא/י להתחרות איתי: "${d.title}" במשמעת אישית! קוד: ${d.code}`;
+  const text = tr`בוא/י להתחרות איתי: "${d.title}" ב-Konjo! קוד: ${d.code}`;
   track('duel:invite');
   try {
     if (navigator.share) { await navigator.share({ text, url }); return; }

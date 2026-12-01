@@ -156,7 +156,7 @@ export function renderSettings(root: HTMLElement): void {
       hasBackend() && h('div', { class: 'setting setting-col' },
         h('span', { id: 'bg-label' }, t('רקע')),
         h('div', { class: 'swatches', role: 'radiogroup', 'aria-labelledby': 'bg-label' },
-          [{ id: '', name: 'רגיל', swatch: 'var(--bg)' }, ...BG_THEMES].map((b) => {
+          [{ id: '', name: t('רגיל'), swatch: 'var(--bg)' }, ...BG_THEMES].map((b) => {
             const locked = !!b.id && !owns('bg:' + b.id);
             const label = locked ? tr`${t(b.name)} (נפתח במטבעות)` : t(b.name);
             return h('button', {

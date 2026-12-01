@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.40.0 (2026-12-01)
+
+- Rebrand to Konjo (app, landing, manifest, emails, share cards, OG image); Pro is "Konjo Pro".
+- Landing page fully localized: Hebrew/English eyebrow, screenshots (shots-en/) and demo video (demo-en.mp4); new "What's new" section from the changelog. Media come from scripts/team-cards/landing-media.cjs.
+- Level icons (tiered medallions) on the landing ladder, rewards, leaderboard and header chip; level texts now say points, not coins.
+- Team posts and the team name are translated in English.
+
 ## 6.39.0 (2026-12-01)
 
 - New logo (the day's rings closing into a check) in the header, favicon, PWA icons and share card.

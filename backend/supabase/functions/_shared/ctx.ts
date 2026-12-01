@@ -5,7 +5,7 @@
  *
  * Secrets (set with `supabase secrets set NAME=...`, never in code):
  *   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY  (provided automatically by Supabase)
- *   RESEND_API_KEY, MAIL_FROM            (e.g. "משמעת אישית <no-reply@your-domain>")
+ *   RESEND_API_KEY, MAIL_FROM            (e.g. "Konjo <no-reply@your-domain>")
  *   MAIL_DAILY_LIMIT                     (optional, default 100 = Resend free tier)
  *   OPENAI_API_KEY, OPENAI_MODEL         (chat, not ported yet)
  *   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET (not ported yet)

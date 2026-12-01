@@ -95,7 +95,7 @@ test('#pro shows the plan table, prices and the trial button (no card)', async (
   await page.goto(`${BASE}/#pro`);
   await page.locator('.pro-table').waitFor();
   const body = await page.innerText('body');
-  assert.match(body, /משמעת פרו/);
+  assert.match(body, /Konjo Pro/);
   assert.match(body, /נסו 14 ימים בחינם/);
   assert.match(body, /בלי כרטיס אשראי/);
   assert.match(body, /19\.9|19,9/);

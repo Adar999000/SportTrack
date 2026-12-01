@@ -21,7 +21,7 @@ export function renderShare(root: HTMLElement): void {
   myInvite().then((inv) => {
     const link = `${SITE}#join-${inv.code}`;
     const name = currentUser()?.name ?? '';
-    const text = tr`${name} מזמין אותך למשמעת אישית: מעקב שבועי פשוט אחר אימונים, ארוחות ומשקל. ההרשמה בקישור:`;
+    const text = tr`${name} מזמין אותך ל-Konjo: מעקב שבועי פשוט אחר אימונים, ארוחות ומשקל. ההרשמה בקישור:`;
     const msg = `${text} ${link}`;
     const enc = encodeURIComponent;
     const input = h('input', { class: 'input', readonly: true, value: link, 'aria-label': t('הקישור שלך'), id: 'invite-link' });
@@ -36,7 +36,7 @@ export function renderShare(root: HTMLElement): void {
       h('p', null, t('הקוד שלך: '), h('b', { dir: 'ltr', class: 'code-inline' }, inv.code)),
       h('p', { class: 'hint' }, tr`הצטרפו עם הקוד שלך: ${inv.used} · קיבלת מטבעות על ${inv.rewarded} מתוך ${inv.cap}`),
       'share' in navigator
-        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => navigator.share({ title: t('משמעת אישית'), text, url: link }).then(() => track('invite:share')).catch(() => {}) }, t('שתף…'))
+        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => navigator.share({ title: 'Konjo', text, url: link }).then(() => track('invite:share')).catch(() => {}) }, t('שתף…'))
         : '',
       h('div', { class: 'share-grid' },
         a('WhatsApp', `https://wa.me/?text=${enc(msg)}`, brandIcon('whatsapp')),
@@ -44,8 +44,8 @@ export function renderShare(root: HTMLElement): void {
         a('Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(link)}`, brandIcon('facebook')),
         a('Messenger', `fb-messenger://share/?link=${enc(link)}`, brandIcon('messenger')),
         a('X', `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(link)}`, brandIcon('x')),
-        a('Gmail', `https://mail.google.com/mail/?view=cm&su=${enc(t('הזמנה למשמעת אישית'))}&body=${enc(msg)}`, brandIcon('gmail')),
-        a(t('מייל'), `mailto:?subject=${enc(t('הזמנה למשמעת אישית'))}&body=${enc(msg)}`, icon('mail', 22)),
+        a('Gmail', `https://mail.google.com/mail/?view=cm&su=${enc(t('הזמנה ל-Konjo'))}&body=${enc(msg)}`, brandIcon('gmail')),
+        a(t('מייל'), `mailto:?subject=${enc(t('הזמנה ל-Konjo'))}&body=${enc(msg)}`, icon('mail', 22)),
         a('SMS', `sms:?&body=${enc(msg)}`, brandIcon('sms')),
       ),
     );

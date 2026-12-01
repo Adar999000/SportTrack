@@ -88,7 +88,7 @@ export async function createDuel(me: Me, req: Req) {
     const g = (me.p.profile || {}).gender;
     const us = must(await admin().from('profiles').select('email').in('id', invite), 'invitees') as { email: string }[];
     for (const u of us) {
-      await sendMail(u.email, me.p.name + gz(' הזמין/ה אותך לאתגר', g), me.p.name + gz(' הזמין/ה אותך לאתגר "', g) + plan.title + '" במשמעת אישית. אפשר להצטרף בלשונית קהילה ← אתגרים.');
+      await sendMail(u.email, me.p.name + gz(' הזמין/ה אותך לאתגר', g), me.p.name + gz(' הזמין/ה אותך לאתגר "', g) + plan.title + '" ב-Konjo. אפשר להצטרף בלשונית קהילה ← אתגרים.');
     }
   }
   const [d] = await loadDuels((q) => q.eq('id', id));

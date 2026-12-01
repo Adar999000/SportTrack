@@ -27,7 +27,7 @@ p{font-size:30px;margin-top:22px;opacity:.9;font-weight:500}
 <div class="phone p1"><img src="${img('chat.webp')}"></div>
 <div class="phone p2"><img src="${img('today.webp')}"></div>
 <div class="copy">
- <div class="brand">${logo}<span>משמעת אישית</span></div>
+ <div class="brand">${logo}<span>Konjo · משמעת אישית</span></div>
  <h1>ההרגלים שלך.<span>החברים שדוחפים.</span></h1>
  <p>ארוחות, אימונים ומשקל בהקשה אחת. חינם.</p>
  <div class="pills"><b>אימוני GPS</b><b>סטוריז</b><b>אתגרים וליגות</b><b>עוזר AI</b></div>

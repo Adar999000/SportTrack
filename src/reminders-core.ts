@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { BRAND } from './brand';
 /**
  * Pure reminder decision logic, shared by the page and the service worker.
  */
@@ -43,7 +44,7 @@ export function dueReminders(
   const week = weeks[sundayOf(today)];
 
   if (settings.dailyReminder && log.daily !== today && !todayFilled(week, dayIndex(today), settings)) {
-    out.push({ kind: 'daily', title: t('משמעת אישית'), body: t('עדכן את היום') });
+    out.push({ kind: 'daily', title: BRAND, body: t('עדכן את היום') });
   }
   if (
     settings.weeklyWeightReminder &&
@@ -52,7 +53,7 @@ export function dueReminders(
     typeof week?.startWeight !== 'number' &&
     weighDueThisWeek(Object.values(weeks), today, weighEveryOf(settings))
   ) {
-    out.push({ kind: 'weekly', title: t('משמעת אישית'), body: t('היום יום השקילה. הזן את המשקל שלך') });
+    out.push({ kind: 'weekly', title: BRAND, body: t('היום יום השקילה. הזן את המשקל שלך') });
   }
   return out;
 }

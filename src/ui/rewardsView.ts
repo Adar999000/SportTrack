@@ -1,3 +1,4 @@
+import { levelBadge } from './levelBadge';
 import { isPro, proOn } from '../plan';
 import { openProPage, proBadge, promptShown } from './upsell';
 import { formatShort } from '../dates';
@@ -71,6 +72,7 @@ function levelCard(r: Rewards): HTMLElement {
   const next = r.levels?.find((l) => l.n === r.level.n + 1);
   return h('section', { class: 'card level-card' },
     h('div', { class: 'level-top' },
+      levelBadge(r.level.n, 'lg'),
       h('div', { class: 'level-num', 'aria-label': tr`רמה ${r.level.n}` }, h('small', null, t('רמה')), h('b', null, String(r.level.n))),
       h('div', null,
         h('p', { class: 'level-name' }, levelLabel(r.level.name)),
@@ -274,14 +276,14 @@ function levelsCard(r: Rewards): HTMLElement {
   const opens = (n: number) => (r.catalog ?? []).filter((c) => c.minLevel === n).map((c) => itemName(c.kind, c.id));
   return h('section', { class: 'card' },
     h('h2', { class: 'card-title' }, t('רמות והטבות')),
-    h('p', { class: 'hint' }, t('הרמה נקבעת לפי כל המטבעות שצברת אי פעם, כך שקניות בחנות לא מורידות אותה. כל רמה פותחת הטבות, וההטבות מצטברות.')),
+    h('p', { class: 'hint' }, t('הרמה עולה רק מפעילות אמיתית: ארוחות, ימים מלאים, אימונים ושקילות. מטבעות וקניות לא משפיעים עליה. כל רמה פותחת הטבות, וההטבות מצטברות.')),
     h('ol', { class: 'levels-list' }, (r.levels ?? []).map((l) => h('li', { class: l.n === r.level.n ? 'is-current' : l.n < r.level.n ? 'is-done' : '' },
-      h('b', { class: 'lv-n' }, String(l.n)),
-      h('span', { class: 'lv-main' }, h('strong', null, t(l.name)), h('span', { class: 'muted small' }, tr`מ-${fmt(l.from)} מטבעות`)),
+      levelBadge(l.n), h('b', { class: 'lv-n' }, String(l.n)),
+      h('span', { class: 'lv-main' }, h('strong', null, t(l.name)), h('span', { class: 'muted small' }, tr`מ-${fmt(l.from)} נקודות`)),
       h('span', { class: 'lv-perks small' }, l.perks.length ? l.perks.map((p) => t(p)).join(' · ') : (opens(l.n).length ? '' : '—'),
         opens(l.n).length ? h('span', { class: 'lv-opens' }, icon('unlock', 14), ' ', t('נפתחים בחנות: '), opens(l.n).join(', ')) : ''),
     ))),
-    h('p', { class: 'hint' }, t('אחרי רמה 15 מקבלים כוכב על כל 10,000 מטבעות נוספים.')),
+    h('p', { class: 'hint' }, t('אחרי רמה 15 מקבלים כוכב על כל 10,000 נקודות נוספות.')),
   );
 }
 
@@ -325,7 +327,7 @@ function leaderboardCard(): HTMLElement {
       list.replaceChildren(...leaders.slice(0, 20).map((l: Leader, i) =>
         h('div', { class: 'leader' + (l.userId === me ? ' me' : '') },
           h('span', { class: 'rank' }, medal[i] ?? String(i + 1)),
-          avatar(l.name, l.photoId, 38, l.frame ?? ''),
+          avatar(l.name, l.photoId, 38, l.frame ?? ''), levelBadge(l.level, 'sm'),
           h('span', { class: 'who' }, h('strong', null, l.name), h('span', { class: 'muted small' }, tr`רמה ${l.level} · ${levelLabel(l.levelName)}`)),
           price(l[k as 'week' | 'month' | 'lifetime']),
         )));

@@ -55,7 +55,7 @@ export function initNeedPro(): void {
       h('p', null, t('זה חלק מ-Pro.'), ' ', canStartTrial() ? t('אפשר לנסות 14 ימים בחינם, בלי כרטיס אשראי.') : ''),
       h('a', { class: 'btn btn-primary upsell-go', href: HASH.pro, onclick: () => close() }, icon('crown', 18), ' ', t('לשדרוג ל-Pro')),
       h('button', { class: 'btn', type: 'button', onclick: () => close() }, t('להמשיך בחינם')));
-    const close = openSheet(t('משמעת פרו'), body);
+    const close = openSheet('Konjo Pro', body);
   });
 }
 
@@ -179,7 +179,7 @@ export function proSettingsRow(): HTMLElement | '' {
   const state = kind === 'pro' ? (e.cancelAt ? tr`בוטל, פעיל עד ${formatShort(String(e.cancelAt).slice(0, 10))}` : t('המנוי פעיל')) : kind === 'trial' ? t('ניסיון Pro: נשארו {days} ימים', { days: left ?? 0 })
     : kind === 'gift' ? tr`Pro במתנה: נשארו ${left ?? 0} ימים` : t('התוכנית החינמית');
   return h('section', { class: 'card pro-settings' },
-    h('h2', { class: 'card-title' }, icon('crown', 18), ' ', t('משמעת פרו')),
+    h('h2', { class: 'card-title' }, icon('crown', 18), ' ', 'Konjo Pro'),
     h('p', { class: 'muted' }, state),
     h('a', { class: 'btn', href: HASH.pro }, kind === 'pro' ? t('ניהול המנוי') : t('מה כלול ב-Pro')));
 }

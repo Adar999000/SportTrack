@@ -40,6 +40,7 @@ import { initInstall } from './install';
 import { applyA11y } from './a11y';
 import { mountA11yWidget } from './ui/a11yWidget';
 import { renderAccessibility, renderCopyright, renderPrivacy, renderTerms } from './ui/legalPages';
+import { levelBadge } from './ui/levelBadge';
 import { needsConsent, renderConsentGate } from './ui/consentGate';
 import { mountFloatingChat } from './ui/floatingChat';
 import { maybeStartTour } from './ui/tour';
@@ -123,7 +124,7 @@ function drawCoinChip() {
   const dia = r.diamonds?.balance ?? 0;
   coinChip.replaceChildren(h('span', { class: 'coin', 'aria-hidden': 'true' }), r.balance.toLocaleString('en-US'),
     h('span', { class: 'chip-sep', 'aria-hidden': 'true' }, '·'), h('span', { class: 'gem-ico', 'aria-hidden': 'true' }), String(dia),
-    h('span', { class: 'muted' }, ' · ' + t('רמה') + ' ' + r.level.n));
+    h('span', { class: 'muted' }, ' · ', levelBadge(r.level.n, 'sm'), ' ' + t('רמה') + ' ' + r.level.n));
   coinChip.setAttribute('aria-label', t('{c} מטבעות, {d} יהלומים, רמה {n}', { c: r.balance, d: dia, n: r.level.n }));
 }
 
@@ -227,7 +228,7 @@ function render() {
 
   nav.hidden = false;
   nav.replaceChildren(
-    h('div', { class: 'nav-brand' }, logo(34), h('span', null, t('משמעת אישית'))),
+    h('div', { class: 'nav-brand' }, logo(34), h('span', { lang: 'en', dir: 'ltr' }, 'Konjo')),
     ...tabs().map((tab) =>
       h('a', { href: tab.hash, class: 'tab', 'aria-current': tab.names.includes(route.name) ? 'page' : undefined },
         h('span', { class: 'tab-icon' }, icon(tab.icon)), h('span', null, t(tab.label))),
@@ -432,7 +433,7 @@ async function boot() {
   app.replaceChildren(
     h('a', { class: 'skip-link', href: '#main', onclick: (e: Event) => { e.preventDefault(); main.setAttribute('tabindex', '-1'); main.focus(); } }, t('דלג לתוכן הראשי')),
     h('header', { class: 'topbar' },
-      h('h1', null, logo(26), h('span', null, t('משמעת אישית'))),
+      h('h1', null, logo(26), h('span', { lang: 'en', dir: 'ltr' }, 'Konjo')),
       h('div', { class: 'topbar-end' }, syncBadge, h('div', { class: 'me-chip' }, brandMark, coinChip), themeBtn),
     ),
     demoBar,

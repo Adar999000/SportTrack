@@ -3,8 +3,9 @@ import type { Mark } from '../types';
 import { countUp, h } from './dom';
 import { aiBadge, icon, logo } from './icons';
 import { lang, setLang, t, tr } from '../i18n';
-import { APP_VERSION } from '../version';
+import { APP_VERSION, CHANGELOG } from '../version';
 import { installButton } from './installButton';
+import { levelBadge } from './levelBadge';
 import { getSettings, updateSettings } from '../store';
 import { trackLanding } from '../analytics';
 import { call, hasBackend } from '../api';
@@ -16,7 +17,7 @@ function isDark(): boolean {
 
 /** Top menu: section links (scroll, not routes), theme, language, sign in / sign up; a ☰ menu on phones. */
 function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
-  const links: [string, string][] = [['features', 'תכונות'], ['peek', 'הצצה'], ['how', 'איך זה עובד'], ['coins', 'מטבעות ואתגרים'], ['trust', 'אבטחה ופרטיות'], ['faq', 'שאלות נפוצות']];
+  const links: [string, string][] = [['features', 'תכונות'], ['peek', 'הצצה'], ['how', 'איך זה עובד'], ['coins', 'מטבעות ואתגרים'], ['trust', 'אבטחה ופרטיות'], ['news', 'מה חדש'], ['faq', 'שאלות נפוצות']];
   const jump = (id: string) => {
     menu.hidden = true; burger.setAttribute('aria-expanded', 'false');
     const el = document.getElementById(id);
@@ -45,7 +46,7 @@ function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
   const burger = h('button', { class: 'icon-btn btn-on-band burger', type: 'button', 'aria-label': t('תפריט'), 'aria-expanded': 'false', 'aria-controls': 'landing-menu' }, icon('menu', 22));
   burger.addEventListener('click', () => { menu.hidden = !menu.hidden; burger.setAttribute('aria-expanded', String(!menu.hidden)); });
   return h('header', { class: 'landing-head' },
-    h('a', { class: 'landing-brand', href: '#' }, logo(34), h('span', null, t('משמעת אישית'))),
+    h('a', { class: 'landing-brand', href: '#' }, logo(34), h('span', { lang: 'en', dir: 'ltr' }, 'Konjo')),
     h('nav', { class: 'landing-nav', 'aria-label': t('ניווט ראשי') }, ...linkButtons()),
     h('div', { class: 'landing-actions' },
       h('a', { class: 'icon-btn btn-on-band a11y-link', href: '#accessibility', 'aria-label': t('הצהרת נגישות'), title: t('הצהרת נגישות') }, icon('access', 20)),
@@ -62,8 +63,8 @@ function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
 /** A 12-second muted loop of the real app. Pausable (WCAG 2.2.2); still image when motion is reduced; plays only while visible. */
 function demoVideo(): HTMLElement {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion');
-  const v = h('video', { class: 'demo-video', muted: true, loop: true, playsinline: true, preload: 'none', poster: 'demo-poster.webp', width: 360, height: 612,
-    'aria-label': t('סרטון קצר: סימון ארוחה, מסך ההתקדמות וסטורי של אימון') }, h('source', { src: 'demo.mp4', type: 'video/mp4' })) as HTMLVideoElement;
+  const v = h('video', { class: 'demo-video', muted: true, loop: true, playsinline: true, preload: 'none', poster: lang === 'en' ? 'demo-en-poster.webp' : 'demo-poster.webp', width: 360, height: 612,
+    'aria-label': t('סרטון קצר: סימון היום, ספירת קלוריות, אימון כוח וההתקדמות') }, h('source', { src: lang === 'en' ? 'demo-en.mp4' : 'demo.mp4', type: 'video/mp4' })) as HTMLVideoElement;
   v.muted = true; v.setAttribute('muted', '');
   const btn = h('button', { class: 'demo-toggle', type: 'button' });
   const draw = () => { btn.replaceChildren(icon(v.paused ? 'play' : 'pause', 16), ' ', v.paused ? t('הפעלה') : t('השהיה')); btn.setAttribute('aria-pressed', String(!v.paused)); };
@@ -155,6 +156,20 @@ function pricingSection(go: (to: 'login' | 'signup') => void, p: NonNullable<Pro
     tog, h('div', { class: 'price-grid' }, free, pro));
 }
 
+/** "What's new": the latest releases from the in-app changelog, in the page language. */
+function whatsNew(): HTMLElement {
+  const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+  const item = (r: (typeof CHANGELOG)[number]) => h('li', { class: 'news-item' },
+    h('p', { class: 'news-meta' }, h('span', { class: 'news-ver', dir: 'ltr' }, 'v' + r.version), ' · ', fmt(r.date)),
+    h('ul', null, r.items.map((x) => h('li', null, t(x)))));
+  const recent = CHANGELOG.slice(0, 6), older = CHANGELOG.slice(6, 30);
+  return h('section', { class: 'news', id: 'news', 'aria-labelledby': 'news-title' },
+    h('h2', { id: 'news-title' }, t('מה חדש')),
+    h('p', { class: 'news-lead' }, t('האפליקציה מתעדכנת כל הזמן. אלה העדכונים האחרונים:')),
+    h('ol', { class: 'news-list' }, recent.map(item)),
+    older.length ? h('details', { class: 'more-features' }, h('summary', null, t('עדכונים קודמים')), h('ol', { class: 'news-list' }, older.map(item))) : '');
+}
+
 /** Landing page for visitors who aren't signed in. */
 export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') => void): void {
   trackLanding('landing:view');
@@ -173,7 +188,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       landingHeader(go),
       h('section', { class: 'hero' },
         h('div', { class: 'hero-copy' },
-          h('p', { class: 'eyebrow', lang: 'en', dir: 'ltr' }, 'Every journey starts with one step'),
+          h('p', { class: 'eyebrow' }, t('Konjo (根性): הכוח להמשיך, גם כשקשה')),
           h('h1', null, t('ההרגלים שלך.'), h('br'), h('span', { class: 'hero-accent' }, t('החברים שדוחפים.'))),
           h('p', { class: 'lead' }, t('30 שניות ביום: מסמנים ארוחות ואימון בהקשה, סופרים קלוריות בצילום, רושמים אימוני כוח, ומאמן AI שמכיר אותך דוחף קדימה. ואם רוצים, מתחרים עם חברים.')),
           h('div', { class: 'hero-cta' },
@@ -186,7 +201,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
         h('div', { class: 'hero-visual' },
           h('p', { class: 'mock-label' }, t('דוגמה: כך נראה מסך היום')),
           h('div', { class: 'phone' },
-            h('div', { class: 'phone-top' }, h('span', { class: 'phone-brand' }, logo(20), t('משמעת אישית')), h('span', { class: 'coin-pill' }, h('span', { class: 'coin' }), h('span', { class: 'coin-num' }, '520'), ' · ', t('רמה'), ' 3')),
+            h('div', { class: 'phone-top' }, h('span', { class: 'phone-brand' }, logo(20), 'Konjo'), h('span', { class: 'coin-pill' }, h('span', { class: 'coin' }), h('span', { class: 'coin-num' }, '520'), ' · ', t('רמה'), ' 3')),
             todayMock(demoLive), demoLive,
             h('div', { class: 'mock-story' }, h('span', { class: 'mock-story-ring' }, '🏃'), h('span', null, t('סטורי לדוגמה: 8.1 ק"מ')), h('span', { class: 'mock-five' }, '🙌')),
           ),
@@ -204,7 +219,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       h('h2', null, t('איך מתחילים')),
       h('ol', { class: 'step-list' },
         h('li', null, h('h3', null, t('נרשמים ובוחרים מטרות')), h('p', null, t('אימייל וסיסמה, בוחרים מה חשוב לכם (ירידה במשקל, כושר, שינה ועוד) ומתקינים על הטלפון. משימות השבוע הראשון שוות 100 מטבעות.'))),
-        h('li', null, h('h3', null, t('מסמנים את היום')), h('p', null, t('במסך "היום" מקישים על כל משימה: V עשיתי, X לא הפעם. שקילה פעם בשבוע, ואימון אפשר להקליט עם GPS.'))),
+        h('li', null, h('h3', null, t('מסמנים את היום')), h('p', null, t('במסך "היום" מקישים על כל משימה: V עשיתי, X לא הפעם. שוקלים ביום ובקצב שבחרתם, ואימון אפשר להקליט עם GPS.'))),
         h('li', null, h('h3', null, t('מתקדמים עם חברים')), h('p', null, t('גרפים וסיכום שבועי מראים מה עובד. מזמינים חברים, פותחים אתגר או יעד קבוצתי, ומשתפים סטורי.'))),
       ),
     ),
@@ -212,7 +227,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     h('section', { class: 'features', id: 'features' },
       h('h2', null, t('הכול במקום אחד')),
       h('div', { class: 'feature-grid' },
-        feature('week', t('טבלה שבועית בהקשה'), t('ראשון עד שבת, ארוחת בוקר, צהריים וערב, ספורט ומשקל התחלתי. הקשה כפולה כותבת טקסט חופשי, כמו "חופשה".')),
+        feature('week', t('טבלה שבועית בהקשה'), t('ראשון עד שבת, ארוחת בוקר, צהריים וערב, ספורט ומשקל. בוחרים את יום השקילה וכל כמה שבועות לשקול. הקשה כפולה כותבת טקסט חופשי, כמו "חופשה".')),
         feature('camera', t('ספירת קלוריות בצילום'), t('מצלמים את הצלחת, סורקים ברקוד של מוצר, מחפשים או כותבים "2 ביצים וטוסט". יעד יומי לפי הגוף והמטרה, עם חלבון, פחמימות ושומן.'), true),
         feature('trophy', t('יומן אימוני כוח'), t('תרגילים, סטים, משקל וחזרות, טיימר מנוחה, שיאים אישיים וגרף התקדמות. לכל תרגיל רואים אילו שרירים עובדים.')),
         feature('stats', t('סטטיסטיקה אמיתית'), t('גרף משקל לאורך זמן, אחוזי הצלחה לכל ארוחה, אימונים בשבוע, רצפים ומגמה לכל רבעון. עובדות, בלי הטפות.')),
@@ -237,7 +252,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
         h('p', null, t('מטבעות על כל תיעוד ואימון: יום מלא 5, אימון 10, 3 ארוחות בריאות 15. הרמה עולה רק מפעילות אמיתית, אי אפשר לקנות אותה, ובכל עליית רמה מקבלים יהלומים לפריטי פרימיום. בחנות: סקינים, דמויות לעוזר, מסגרות, אפקטים וצבעים.')),
       ),
       h('ol', { class: 'level-ladder', 'aria-label': t('רמות') },
-        ...([[1, 'מתחיל'], [3, 'ממושמע'], [5, 'אלוף השכונה'], [10, 'יהלום'], [11, 'אגדה'], [15, 'משמעת אישית']] as const).map(([n, name]) => h('li', null, h('b', { 'data-count': String(n) }, String(n)), t(name)))),
+        ...([[1, 'מתחיל'], [3, 'ממושמע'], [5, 'אלוף השכונה'], [10, 'יהלום'], [11, 'אגדה'], [15, 'משמעת אישית']] as const).map(([n, name]) => h('li', null, levelBadge(n), h('b', { 'data-count': String(n) }, String(n)), t(name)))),
     ),
 
     h('section', { class: 'shots', id: 'peek', 'aria-labelledby': 'shots-title' },
@@ -245,7 +260,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       demoVideo(),
       h('div', { class: 'shots-row', tabindex: '0', role: 'region', 'aria-label': t('צילומי מסך, אפשר לגלול לצדדים') },
         ...([['today', 'היום: מסמנים בהקשה, וטבעות מראות כמה נשאר'], ['progress', 'התקדמות: משקל, אימונים וימים מלאים'], ['story', 'סטורי של אימון: מסלול ונתונים, בלי מיקום'], ['store', 'רמות, מטבעות וחנות']] as const).map(([n, cap]) =>
-          h('figure', { class: 'shot' }, h('img', { src: `shots/${n}.webp`, alt: t(cap), loading: 'lazy', width: 300, height: 512 }), h('figcaption', null, t(cap))))),
+          h('figure', { class: 'shot' }, h('img', { src: `${lang === 'en' ? 'shots-en' : 'shots'}/${n}.webp`, alt: t(cap), loading: 'lazy', width: 300, height: 512 }), h('figcaption', null, t(cap))))),
     ),
 
     h('section', { class: 'install-guide', id: 'install', 'aria-labelledby': 'install-title' },
@@ -277,6 +292,8 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
       ),
     ),
 
+    whatsNew(),
+
     h('section', { class: 'quote' }, h('blockquote', null, t('אתה לא טובע מהנפילה לנהר, אלא מזה שאתה נשאר שקוע בו!'))),
 
     h('section', { class: 'faq', id: 'faq' },
@@ -306,7 +323,7 @@ export function renderLanding(root: HTMLElement, goTo: (to: 'login' | 'signup') 
     ),
 
     h('footer', { class: 'landing-foot' },
-      h('div', null, `${t('משמעת אישית')} · v${APP_VERSION}`),
+      h('div', null, `Konjo · ${t('משמעת אישית')} · v${APP_VERSION}`),
       h('nav', { class: 'foot-links', 'aria-label': t('מידע משפטי') },
         h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש')), ' · ', h('a', { href: '#copyright' }, t('זכויות יוצרים'))),
       h('div', { class: 'credit' }, t('פותח על ידי'), ' ', h('strong', null, 'AZ Creative')),

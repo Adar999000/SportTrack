@@ -108,7 +108,7 @@ function planLine(): string {
   const left = daysLeft(e);
   if (kind === 'trial') return t('ניסיון Pro: נשארו {days} ימים', { days: left ?? 0 });
   if (kind === 'gift') return tr`Pro במתנה: נשארו ${left ?? 0} ימים`;
-  if (kind === 'pro') return e?.cancelAt ? tr`בוטל, פעיל עד ${formatShort(String(e.cancelAt).slice(0, 10))}` : t('משמעת פרו · המנוי פעיל');
+  if (kind === 'pro') return e?.cancelAt ? tr`בוטל, פעיל עד ${formatShort(String(e.cancelAt).slice(0, 10))}` : t('Konjo Pro · המנוי פעיל');
   return t('חינם · מה כלול ב-Pro');
 }
 

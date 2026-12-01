@@ -13,7 +13,7 @@ export async function createMessage(me: Me, subject: string, text: string) {
   const row = must(await admin().from('messages').insert({ user_id: me.id, from: 'user', subject: subject || 'פנייה', text, status: 'new' })
     .select('id, at, from, subject, text, status').single(), 'message') as { id: string; at: string; from: string; subject: string; text: string; status: string };
   for (const a of await adminEmails()) {
-    await sendMail(a, 'פנייה חדשה במשמעת אישית: ' + (subject || 'פנייה'), 'מאת: ' + me.p.name + ' (' + me.p.email + ')\n\n' + text + '\n\nאפשר לענות בלוח המנהל באפליקציה.');
+    await sendMail(a, 'פנייה חדשה ב-Konjo: ' + (subject || 'פנייה'), 'מאת: ' + me.p.name + ' (' + me.p.email + ')\n\n' + text + '\n\nאפשר לענות בלוח המנהל באפליקציה.');
   }
   return row;
 }
@@ -69,6 +69,6 @@ export async function adminReply(me: Me, req: Req) {
   const u = must(await admin().from('profiles').select('id, name, email').eq('id', String(req.userId || '')).maybeSingle(), 'user') as { id: string; name: string; email: string } | null;
   if (!u) fail('המשתמש לא נמצא');
   const row = must(await admin().from('messages').insert({ user_id: u!.id, from: 'admin', subject: '', text, status: 'unread' }).select(COLS).single(), 'reply') as Row;
-  await sendMail(u!.email, 'קיבלת תשובה במשמעת אישית', 'שלום ' + u!.name + ',\n\nהמנהל ענה לפנייה שלך:\n\n' + text + '\n\nאפשר להמשיך את השיחה בעוזר שבאפליקציה.');
+  await sendMail(u!.email, 'קיבלת תשובה ב-Konjo', 'שלום ' + u!.name + ',\n\nהמנהל ענה לפנייה שלך:\n\n' + text + '\n\nאפשר להמשיך את השיחה בעוזר שבאפליקציה.');
   return { message: msgOut(toMsg(row)) };
 }

@@ -32,6 +32,7 @@ export function setLang(l: Lang): void {
 export function applyDocumentLang(): void {
   document.documentElement.lang = lang;
   document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+  if (lang === 'en') document.title = 'Konjo · Habits, workouts, calories and weight with friends';
 }
 
 /** t('נשמרו {n} שבועות', { n: 5 }) */

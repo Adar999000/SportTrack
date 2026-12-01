@@ -8,7 +8,7 @@ const html = readFileSync(join(dir, 'index.html'), 'utf8');
 const css = [...html.matchAll(/<link rel="stylesheet"[^>]*href="\.?\/?([^"]+)"/g)].map((m) => readFileSync(join(dir, m[1]), 'utf8')).join('\n');
 const js = [...html.matchAll(/<script type="module"[^>]*src="\.?\/?([^"]+)"/g)].map((m) => readFileSync(join(dir, m[1]), 'utf8')).join('\n');
 if (!js) throw new Error('no script found in build');
-const out = `<title>משמעת אישית</title>
+const out = `<title>Konjo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 ${css.replace(/<\/style/gi, '<\\/style')}

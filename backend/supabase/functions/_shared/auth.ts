@@ -117,7 +117,7 @@ export async function login(req: Req) {
     const code = sixDigits();
     const challenge = crypto.randomUUID();
     await putCode('2fa:' + challenge, code, 10, p!.id, { refresh: s!.refresh_token });
-    const sent = await sendMail(email, 'קוד כניסה · משמעת אישית', 'קוד הכניסה שלך: ' + code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ניסית להיכנס, מומלץ להחליף סיסמה.', true);
+    const sent = await sendMail(email, 'קוד כניסה · Konjo', 'קוד הכניסה שלך: ' + code + '\n\nהקוד בתוקף ל-10 דקות. אם לא ניסית להיכנס, מומלץ להחליף סיסמה.', true);
     if (!sent) { await dropCode('2fa:' + challenge); await admin().auth.admin.signOut(s!.access_token, 'local'); fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.'); }
     await audit(p!.id, '2fa_sent', '');
     return { needCode: true, challenge, email: maskEmail(email) };
@@ -161,10 +161,10 @@ export async function requestReset(req: Req) {
   const code = sixDigits();
   await putCode('reset:' + email, code, RESET_MINUTES, p.id);
   await audit(p.id, 'reset_request', '');
-  const text = 'שלום ' + p.name + ',\n\nהקוד לאיפוס הסיסמה שלך: ' + code + '\n\nהקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.\n\nמשמעת אישית';
+  const text = 'שלום ' + p.name + ',\n\nהקוד לאיפוס הסיסמה שלך: ' + code + '\n\nהקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.\n\nKonjo';
   const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px"><p>שלום ' + escapeHtml(p.name) + ',</p><p>הקוד לאיפוס הסיסמה שלך:</p>' +
-    '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">' + code + '</p><p>הקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.</p><p>משמעת אישית</p></div>';
-  if (!(await sendMail(email, 'קוד לאיפוס סיסמה · משמעת אישית', text, true, html))) {
+    '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">' + code + '</p><p>הקוד בתוקף ל-' + RESET_MINUTES + ' דקות. אם לא ביקשת איפוס, אפשר להתעלם מההודעה.</p><p>Konjo</p></div>';
+  if (!(await sendMail(email, 'קוד לאיפוס סיסמה · Konjo', text, true, html))) {
     await dropCode('reset:' + email); // a retry later isn't blocked by the one-minute wait
     fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
   }
@@ -225,7 +225,7 @@ export async function sendVerifyCode(me: Me) {
   await dailyCount('ver-mail-' + me.id, 5, 'נשלחו כבר 5 קודים היום. נסו שוב מחר.');
   const code = sixDigits();
   await putCode(key, code, 30, me.id);
-  if (!(await sendMail(me.p.email, 'קוד אימות · משמעת אישית', 'שלום ' + me.p.name + ',\n\nקוד האימות שלך: ' + code + '\n\nהקוד בתוקף ל-30 דקות.', true))) {
+  if (!(await sendMail(me.p.email, 'קוד אימות · Konjo', 'שלום ' + me.p.name + ',\n\nקוד האימות שלך: ' + code + '\n\nהקוד בתוקף ל-30 דקות.', true))) {
     await dropCode(key);
     fail('לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה.');
   }
