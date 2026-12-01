@@ -2798,4 +2798,5 @@ export const EN: Record<string, string> = {
   "איך עובדת ספירת הקלוריות?": "How does calorie counting work?",
   "מצלמים את הצלחת, סורקים ברקוד של מוצר, מחפשים לפי שם או כותבים מה אכלתם. צילום וכתיבה הם הערכה של AI (3 ביום בבטא), ואפשר לתקן כמויות. ברקוד וחיפוש בחינם תמיד.": "Photograph your plate, scan a product barcode, search by name or type what you ate. Photos and text are AI estimates (3 a day in the beta) and you can fix amounts. Barcode and search are always free.",
   "דף הנחיתה מעודכן: קלוריות, אימוני כוח, מאמן יוזם, רמות לפי פעילות ויהלומים": "Landing page updated: calories, strength training, a proactive coach, activity-based levels and diamonds",
+  "הבעות פנים לכל הדמויות: 15 דמויות עם פנים שמשתנות, ולשאר בועת הבעה ליד הראש": "Facial expressions for every character: 15 characters with changing faces, and an expression bubble by the head for the rest",
 };

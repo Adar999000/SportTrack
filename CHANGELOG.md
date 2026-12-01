@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.37.0 (2026-12-01)
+- Expression sets (10 moods) generated for bear, dog, fox, hamster, koala, panda, polar bear, rabbit, tiger, wolf, penguin, and the missing moods of cat and monkey (eye detection + overlays, from the Fluent Emoji art, MIT). Side-view and full-body characters show a small expression bubble per mood.
+
 ## 6.36.1 (2026-12-01)
 - Landing aligned with the app (hero lead, coins/levels/diamonds band, AI FAQ, calories FAQ); in-app level explanation and store tour no longer mention coin-based levels or freezes.
 

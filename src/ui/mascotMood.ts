@@ -9,12 +9,9 @@ export type Mood = 'idle' | 'happy' | 'think' | 'love' | 'surprised' | 'sleepy' 
 
 const ALL: Mood[] = ['happy', 'think', 'love', 'surprised', 'sleepy', 'celebrate', 'wink', 'sad', 'cool', 'star'];
 /** Which expressions each character has as real 3D faces (public/mascots/faces/<kind>-<mood>.webp). */
-const FACES: Record<string, Mood[]> = {
-  lion: ALL,
-  smiley: ALL,
-  cat: ['happy', 'think', 'love', 'surprised', 'celebrate', 'wink', 'sad'],
-  monkey: ['think', 'surprised', 'wink'],
-};
+const FACES: Record<string, Mood[]> = Object.fromEntries(
+  ['lion', 'smiley', 'cat', 'monkey', 'bear', 'dog', 'fox', 'hamster', 'koala', 'panda', 'polarbear', 'rabbit', 'tiger', 'wolf', 'penguin'].map((k) => [k, ALL]),
+);
 export const hasFaces = (kind: string) => !!FACES[kind];
 
 const EMOTE: Partial<Record<Mood, string>> = {
@@ -22,6 +19,22 @@ const EMOTE: Partial<Record<Mood, string>> = {
   celebrate: '<i></i><i></i><i></i><i></i><i></i><i></i>', happy: '<s>✦</s><s>✦</s>', star: '<s>✦</s><s>✦</s><s>✦</s>', sad: '<u></u>', wink: '<s>✦</s>',
 };
 
+/** Tiny face drawings for the expression bubble (24×24). */
+const F = (eyes: string, mouth: string, extra = '') => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd34d" stroke="#e0a800" stroke-width="1"/>${eyes}${mouth}${extra}</svg>`;
+const DOTS = '<circle cx="8.5" cy="10" r="1.6" fill="#3a2a32"/><circle cx="15.5" cy="10" r="1.6" fill="#3a2a32"/>';
+const ARCS = '<path d="M6.5 10.5q2-2.5 4 0M13.5 10.5q2-2.5 4 0" stroke="#3a2a32" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+const SMILE = '<path d="M7.5 14.5q4.5 4 9 0" stroke="#3a2a32" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+const OPEN = '<path d="M7 13.5h10q-1 5-5 5t-5-5z" fill="#7a1f35"/>';
+const BUBBLE: Partial<Record<Mood, string>> = {
+  happy: F(ARCS, OPEN), celebrate: F(ARCS, OPEN, '<path d="M9 1.5 12 -3 15 1.5z" fill="#7c5cd6"/>'), wink: F('<circle cx="8.5" cy="10" r="1.6" fill="#3a2a32"/><path d="M13.5 10.5q2-2.5 4 0" stroke="#3a2a32" stroke-width="1.6" fill="none" stroke-linecap="round"/>', SMILE),
+  love: F('<path d="M8.5 12.5l-2.6-2.4a1.5 1.5 0 0 1 2.6-1.6 1.5 1.5 0 0 1 2.6 1.6z M15.5 12.5l-2.6-2.4a1.5 1.5 0 0 1 2.6-1.6 1.5 1.5 0 0 1 2.6 1.6z" fill="#f2305c"/>', SMILE),
+  surprised: F('<circle cx="8.5" cy="10" r="2.2" fill="#fff" stroke="#3a2a32"/><circle cx="15.5" cy="10" r="2.2" fill="#fff" stroke="#3a2a32"/>', '<ellipse cx="12" cy="16.5" rx="2" ry="2.4" fill="#7a1f35"/>'),
+  think: F('<circle cx="9.5" cy="9" r="1.5" fill="#3a2a32"/><circle cx="16.5" cy="9" r="1.5" fill="#3a2a32"/>', '<path d="M9 16q3 -1.5 6 0" stroke="#3a2a32" stroke-width="1.6" fill="none" stroke-linecap="round"/>'),
+  sleepy: F('<path d="M6.5 10q2 2 4 0M13.5 10q2 2 4 0" stroke="#3a2a32" stroke-width="1.6" fill="none" stroke-linecap="round"/>', '<circle cx="12" cy="16" r="1.4" fill="#7a1f35"/>'),
+  sad: F(DOTS, '<path d="M8 17q4 -3.5 8 0" stroke="#3a2a32" stroke-width="1.6" fill="none" stroke-linecap="round"/>', '<path d="M17 12q1 2 0 3a1 1 0 0 1-1-1.5z" fill="#5cc0ff"/>'),
+  cool: F('<rect x="5" y="8" width="6" height="4" rx="1.5" fill="#1d1d26"/><rect x="13" y="8" width="6" height="4" rx="1.5" fill="#1d1d26"/><path d="M11 9.5h2" stroke="#1d1d26" stroke-width="1.2"/>', SMILE),
+  star: F('<path d="M8.5 7.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z M15.5 7.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#e8a500"/>', OPEN),
+};
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion');
 const url = (kind: string, mood: Mood) => import.meta.env.BASE_URL + (mood === 'idle' ? `mascots/${kind}.webp` : `mascots/faces/${kind}-${mood}.webp`);
 
@@ -57,7 +70,16 @@ function apply(el: HTMLElement, mood: Mood, ms: number) {
     const src = url(kind, face);
     if (!art.src.endsWith(src)) art.src = src;
   }
+  el.querySelector('.m-facebub')?.remove();
   if (mood === 'idle') return;
+  // characters drawn from the side or full-body: a small expression bubble next to the head
+  if (!FACES[kind] && kind !== 'robot' && BUBBLE[mood]) {
+    const b = document.createElement('span');
+    b.className = 'm-facebub';
+    b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = BUBBLE[mood]!;
+    el.append(b);
+  }
   // body + emote
   void el.offsetWidth;
   el.classList.add('mood-' + mood);
