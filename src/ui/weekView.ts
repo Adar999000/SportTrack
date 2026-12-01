@@ -1,3 +1,5 @@
+import { foodTodayCard } from './foodView';
+import { hasBackend as hasBackendFood } from '../api';
 import { weeklyPlanCard } from './proFeatures';
 import { greetingFor, nextTaskFor } from '../today';
 import { proTodayCard } from './upsell';
@@ -412,6 +414,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     isCurrent ? monthlySummaryCard() || weeklySummaryCard() : '',
     isCurrent ? todayPanel(today) : '',
     isCurrent ? proTodayCard() : '',
+    isCurrent && hasBackendFood() ? foodTodayCard() : '',
     isCurrent ? planCard() : '',
     isCurrent ? weeklyPlanCard('today') : '',
     isCurrent ? questCard() : '',

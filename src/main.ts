@@ -9,7 +9,7 @@ import { clearDemo, isDemoActive, seedDemoIfEmpty } from './demo';
 import { call, hasBackend } from './api';
 import { sundayOf, todayISO } from './dates';
 import { checkReminders } from './reminders';
-import { currentUser, isAdmin, loadSession, onSession, refreshUser } from './session';
+import { currentUser, endSession, isAdmin, loadSession, onSession, refreshUser } from './session';
 import { allWeeks, dirtyCount, flush, getSettings, loadStore, setDayCompleteHandler, setLockedHandler, setOwner, subscribe, weeksOwner } from './store';
 import { getSyncState, onSync, resetPullCursor, scheduleSync, syncNow } from './sync';
 import { renderAuth } from './ui/authView';
@@ -28,6 +28,7 @@ import { avatar } from './ui/avatar';
 import { renderTracker } from './ui/trackerView';
 import { renderWorkout, workoutsCard } from './ui/workoutView';
 import { renderStrength, strengthCard } from './ui/strengthView';
+import { renderFood } from './ui/foodView';
 import { progressBento } from './ui/bento';
 import { renderFeed } from './ui/feedView';
 import { dirtyDocCount, loadDocs, setDocsOwner } from './docs';
@@ -64,7 +65,7 @@ setDayCompleteHandler(() => {
 interface Tab { names: Route['name'][]; hash: string; label: string; icon: string }
 
 function tabs(): Tab[] {
-  const today: Tab = { names: ['week', 'tracker'], hash: HASH.week(), label: t('היום'), icon: 'week' };
+  const today: Tab = { names: ['week', 'tracker', 'food'], hash: HASH.week(), label: t('היום'), icon: 'week' };
   const progress: Tab = { names: ['stats', 'history', 'workout', 'gym', 'report'], hash: HASH.stats, label: t('התקדמות'), icon: 'stats' };
   if (!hasBackend()) return [today, progress, { names: ['settings'], hash: HASH.settings, label: t('הגדרות'), icon: 'settings' }];
   return [today, progress, { names: ['profile', 'settings', 'chat', 'rewards', 'share', 'feed', 'admin', 'adminUser', 'plans', 'pro'], hash: HASH.profile, label: t('אני'), icon: 'profile' }];
@@ -80,9 +81,34 @@ function drawBrand() {
   const key = u ? `${u.userId}|${u.photoId ?? ''}|${u.name}|${frame}` : 'logo';
   if (key === brandKey) return;
   brandKey = key;
-  brandMark.replaceChildren(u && hasBackend()
-    ? h('a', { href: HASH.profile, class: 'brand-avatar', 'aria-label': tr`הפרופיל של ${u.name}` }, avatar(u.name, u.photoId, 36, frame))
-    : '');
+  brandMark.replaceChildren(u && hasBackend() ? accountMenu(u, frame) : '');
+}
+
+/** Profile picture with an online dot; tapping opens a small account menu. */
+function accountMenu(u: NonNullable<ReturnType<typeof currentUser>>, frame: string): HTMLElement {
+  const btn = h('button', { class: 'brand-avatar', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': tr`תפריט החשבון של ${u.name}` },
+    avatar(u.name, u.photoId, 36, frame), h('span', { class: 'online-dot', 'aria-hidden': 'true' }));
+  const item = (label: string, href: string, ic: string) => h('a', { class: 'acct-item', role: 'menuitem', href, onclick: () => close() }, icon(ic, 18), h('span', null, label));
+  const menu = h('div', { class: 'acct-menu', role: 'menu', hidden: true },
+    h('div', { class: 'acct-head' }, h('strong', null, u.name), h('span', { class: 'muted small' }, u.email || '')),
+    item(t('הפרופיל שלי'), HASH.profile, 'profile'),
+    item(t('מטבעות ויהלומים'), HASH.rewards, 'coin'),
+    item(t('אימוני כוח'), HASH.gym(), 'trophy'),
+    item(t('קלוריות'), HASH.food(), 'camera'),
+    item(t('הגדרות'), HASH.settings, 'settings'),
+    isAdmin() ? item(t('לוח מנהל'), HASH.admin, 'admin') : '',
+    h('button', { class: 'acct-item acct-out', role: 'menuitem', type: 'button', onclick: () => { close(); endSession(); } }, icon('close', 18), h('span', null, t('יציאה'))));
+  const wrap = h('div', { class: 'acct' }, btn, menu);
+  const onDoc = (e: Event) => { if (!wrap.contains(e.target as Node)) close(); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); btn.focus(); } };
+  function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onKey); }
+  btn.onclick = () => {
+    if (!menu.hidden) return close();
+    menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey);
+    (menu.querySelector('.acct-item') as HTMLElement | null)?.focus();
+  };
+  return wrap;
 }
 /** A back link to the Me screen on pages opened from it. */
 const crumb = h('div', { class: 'crumb', hidden: true });
@@ -93,8 +119,11 @@ function drawCoinChip() {
   const r = getRewards();
   coinChip.hidden = !(hasBackend() && currentUser() && r);
   if (!r) return;
-  coinChip.replaceChildren(h('span', { class: 'coin', 'aria-hidden': 'true' }), r.balance.toLocaleString('en-US'), h('span', { class: 'muted' }, ' · ' + t('רמה') + ' ' + r.level.n));
-  coinChip.setAttribute('aria-label', t('{c} מטבעות, רמה {n}', { c: r.balance, n: r.level.n }));
+  const dia = r.diamonds?.balance ?? 0;
+  coinChip.replaceChildren(h('span', { class: 'coin', 'aria-hidden': 'true' }), r.balance.toLocaleString('en-US'),
+    h('span', { class: 'chip-sep', 'aria-hidden': 'true' }, '·'), h('span', { class: 'gem-ico', 'aria-hidden': 'true' }), String(dia),
+    h('span', { class: 'muted' }, ' · ' + t('רמה') + ' ' + r.level.n));
+  coinChip.setAttribute('aria-label', t('{c} מטבעות, {d} יהלומים, רמה {n}', { c: r.balance, d: dia, n: r.level.n }));
 }
 
 function isDark(): boolean {
@@ -187,7 +216,7 @@ function render() {
     return;
   }
   // Keep in-progress forms (chat, profile edit) from being wiped by background updates.
-  if (key === lastRoute && (route.name === 'chat' || (route.name === 'profile' && route.edit) || route.name === 'adminUser' || route.name === 'admin' || route.name === 'rewards' || route.name === 'share' || route.name === 'feed' || route.name === 'workout' || route.name === 'gym' || route.name === 'music' || route.name === 'goals' || route.name === 'plans' || route.name === 'pro' || route.name === 'report')) return;
+  if (key === lastRoute && (route.name === 'chat' || (route.name === 'profile' && route.edit) || route.name === 'adminUser' || route.name === 'admin' || route.name === 'rewards' || route.name === 'share' || route.name === 'feed' || route.name === 'workout' || route.name === 'gym' || route.name === 'food' || route.name === 'music' || route.name === 'goals' || route.name === 'plans' || route.name === 'pro' || route.name === 'report')) return;
 
   nav.hidden = false;
   nav.replaceChildren(
@@ -229,6 +258,7 @@ function render() {
     case 'tracker': renderTracker(main, route.id, route.sunday); break;
     case 'workout': renderWorkout(main, route.id); break;
     case 'gym': renderStrength(main, route.id); break;
+    case 'food': renderFood(main, route.date); break;
     case 'music': renderMusic(main); break;
     case 'goals': renderGoals(main); break;
     case 'plans': renderPlans(main); break;

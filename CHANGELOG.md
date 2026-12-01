@@ -1,5 +1,17 @@
 # Changelog
 
+## 6.35.0 (2026-12-01)
+- New coin (gold, bolt) and diamond (faceted) icons as base64 SVG; header chip shows coins · diamonds · level.
+
+## 6.34.1 (2026-12-01)
+- Recap cards: removed the top-border bars above the numbers (they looked like empty fields) and kept the title and close button on one line.
+
+## 6.34.0 (2026-12-01)
+- Header avatar opens an account menu (name, email, profile, coins/diamonds, gym, calories, settings, admin, sign out) with an online dot; Esc/outside click closes. Business plan added (team/specs/business-plan.md).
+
+## 6.33.0 (2026-12-01)
+- Calories (`src/food.ts`, `src/ui/foodView.ts`, #food): AI photo/text estimates (server `foodAnalyze`, vision, JSON mode, 3/day free · 30 Pro or Pro off; not yet in Supabase), barcode (BarcodeDetector + manual) and search via Open Food Facts, Mifflin-St Jeor target with macros, meals by slot, optional V in the table, Today card, landing feature. SERVER_VERSION 6.33.0.
+
 ## 6.32.0 (2026-12-01)
 - Level from activity points (XP: meal 1, full day 6, workout 10, weigh-in 4), not coins; diamonds: reaching level n gives n, spent on premium items (DIAMOND_ITEMS) via spend item 'diamond' (ledger ref dia:price:kind:id); streak freezes no longer sold. Mirrored in Supabase. Muscle body map (front/back SVG) per exercise and per session; assistant event notes (gym, GPS workout, level up). Earn guide card in the store; landing features updated. SERVER_VERSION 6.32.0.
 
