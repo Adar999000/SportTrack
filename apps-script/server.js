@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.32.0';
+const SERVER_VERSION = '6.33.0';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -128,6 +128,7 @@ function route(req) {
     case 'startTrial': return startTrial(me);
     case 'checkoutUrl': return checkoutUrl(me, req);
     case 'weeklyPlan': return weeklyPlan(me, req);
+    case 'foodAnalyze': return foodAnalyze(me, req);
     case 'monthlyReport': return monthlyReport(me, req);
     case 'advancedStats': return advancedStats(me, req);
     case 'adminGrantPro': requireAdmin(me); return adminGrantPro(me, req);
@@ -3431,6 +3432,37 @@ function advancedStats(me) {
   requirePro(me);
   const d = myStatsData(me);
   return advancedStatsFor(d.weeks, d.workouts, todayStr(), 12);
+}
+
+// ------------------------------------------------------------------ food: photo / free text → calories (AI)
+
+/**
+ * Estimate foods, grams, calories and macros from a meal photo (data URL) or a free-text description.
+ * Daily limits: FOOD_FREE_DAILY (default 3) for free users, FOOD_PRO_DAILY (30) for Pro and for everyone while Pro is off.
+ * Barcode and database search run in the app (Open Food Facts) and cost nothing.
+ */
+function foodAnalyze(me, req) {
+  const key = props().getProperty('OPENAI_API_KEY');
+  if (!key) throw new Error('הבוט עדיין לא הוגדר (חסר מפתח OpenAI)');
+  const image = String(req.image || '');
+  const text = String(req.text || '').trim().slice(0, 400);
+  if (!image && !text) throw new Error('צריך תמונה או תיאור של הארוחה');
+  if (image && (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 1600000)) throw new Error('התמונה גדולה מדי או בפורמט לא נתמך');
+  const pro = !proEnabled() || entitlements(me).pro;
+  const max = pro ? (Number(props().getProperty('FOOD_PRO_DAILY')) || 30) : (Number(props().getProperty('FOOD_FREE_DAILY')) || 3);
+  dailyCount('food-' + me.r[U.id], max, pro ? 'הגעת למגבלת הניתוחים היומית. אפשר להמשיך עם ברקוד או חיפוש.' : 'PRO: ' + max + ' ניתוחי צילום/טקסט ביום בחינם. אפשר להמשיך עם ברקוד או חיפוש, או ב-Pro.');
+  const system = 'אתה דיאטן שמעריך ערכים תזונתיים. החזר JSON בלבד בצורה {"items":[{"name":"שם בעברית","grams":מספר,"kcal":מספר,"protein":מספר,"carbs":מספר,"fat":מספר}],"note":"הערה קצרה בעברית"}. ' +
+    'הערך כמויות סבירות לפי מה שנראה או נכתב. ערכים בגרמים ובקלוריות, מספרים שלמים. אם זה לא אוכל, החזר items ריק ו-note שמסביר.';
+  const content = image
+    ? [{ type: 'text', text: text ? 'תיאור מהמשתמש: ' + text : 'מה יש בצלחת?' }, { type: 'image_url', image_url: { url: image, detail: 'low' } }]
+    : text;
+  const msg = openai(key, [{ role: 'system', content: system }, { role: 'user', content: content }], null, { json: true, maxTokens: 600 });
+  const out = parseJSON(msg.content || '{}', {}) || {};
+  const num = (v, hi) => Math.max(0, Math.min(hi, Math.round(Number(v) || 0)));
+  const items = (Array.isArray(out.items) ? out.items : []).slice(0, 12).map((x) => ({
+    name: String(x.name || '').slice(0, 60), grams: num(x.grams, 3000), kcal: num(x.kcal, 5000), protein: num(x.protein, 400), carbs: num(x.carbs, 800), fat: num(x.fat, 400),
+  })).filter((x) => x.name);
+  return { items: items, note: String(out.note || '').slice(0, 200) };
 }
 
 // ------------------------------------------------------------------ moving photos to Supabase Storage (T62, migration only)

@@ -173,6 +173,8 @@ const PRIVATE: Record<string, Private> = {
 export const NOT_PORTED = [
   // Apps Script only, no Supabase equivalent: backupNow (Supabase backups), serverUpdate (deploys via CLI)
   'backupNow', 'serverUpdate',
+  // food photo/text AI (Apps Script for now; port with the chat helpers)
+  'foodAnalyze',
 ];
 
 /** Admin overview (partial port: no Drive backups; Supabase keeps its own). */
