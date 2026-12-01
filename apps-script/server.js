@@ -16,7 +16,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.33.0';
+const SERVER_VERSION = '6.36.0';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
 /** USD per 1M tokens [in, out] for cost tracking; AI_PRICE_IN / AI_PRICE_OUT override. */
 const MODEL_PRICES = { 'gpt-4.1-mini': [0.4, 1.6], 'gpt-4o-mini': [0.15, 0.6], 'gpt-4.1': [2, 8], 'gpt-4o': [2.5, 10], 'gpt-4.1-nano': [0.1, 0.4] };
@@ -495,8 +495,21 @@ function register(req) {
     if (inviteRow) sheet('Invites').getRange(inviteRow, 3, 1, 2).setValues([[email, now]]);
     const u = findUser((r) => r[U.id] === id);
     audit(id, 'register', invitedBy ? 'invited' : '');
+    userMilestone();
     return { token: sign(u.r), user: publicUser(u) };
   });
+}
+
+/** Tell the admins once when the beta reaches 30, 50, 100… registered users (time to decide about Pro). */
+const USER_MILESTONES = [30, 50, 100, 200, 300, 500, 1000];
+function userMilestone() {
+  try {
+    const n = rows('Users').length;
+    if (USER_MILESTONES.indexOf(n) < 0 || props().getProperty('MILESTONE_' + n)) return;
+    props().setProperty('MILESTONE_' + n, new Date().toISOString());
+    const extra = n === 30 ? '\n\nזה הרגע שקבענו להחליט: לפתוח עוסק ולהפעיל את פרו, להמשיך בחינם, או משהו אחר. כרטיס "מוכנות להשקה" במסך הניהול מראה מה חסר.' : '';
+    rows('Users').filter((r) => r[U.role] === 'admin').forEach((a) => safeMail(a[U.email], 'משמעת אישית: ' + n + ' משתמשים רשומים', 'הגעתם ל-' + n + ' משתמשים רשומים.' + extra, false));
+  } catch (e) { /* a milestone mail must never break sign-up */ }
 }
 
 function twoFactorOn(r) {
@@ -2916,6 +2929,14 @@ function subLog(uid, event, plan, ref) {
 }
 
 function proEnabled() { return props().getProperty('PRO_ENABLED') === '1'; }
+/**
+ * 'live' = subscriptions on (PRO_ENABLED=1). 'beta' (default) = no payments yet and Pro features locked
+ * ("coming soon"); coins and diamonds still work. 'off' (PRO_MODE=off) = everything open, as before Pro existed.
+ */
+function proMode() {
+  if (proEnabled()) return 'live';
+  return props().getProperty('PRO_MODE') === 'off' ? 'off' : 'beta';
+}
 
 /** When subscriptions were switched on (set on first use); accounts created before it get the launch gift. */
 function proLaunch() {
@@ -2942,7 +2963,14 @@ function grantLaunchGift(u) {
 
 /** What this user may use. Returned in login/me (`user.plan`) and by the `plan` action. */
 function entitlements(u) {
-  if (!proEnabled()) {
+  const mode = proMode();
+  if (mode === 'beta') {
+    const admin = u.r[U.role] === 'admin';
+    return { enabled: true, beta: true, tier: admin ? 'pro' : 'free', pro: admin, until: null, source: admin ? 'admin' : null, trialAvailable: false,
+      limits: { chatDaily: admin ? chatLimitFor(true) : (Number(props().getProperty('CHAT_BETA_LIMIT')) || 10), trackers: admin ? null : FREE_TRACKERS },
+      features: { weeklyPlan: admin, gpsExport: admin }, prices: null };
+  }
+  if (mode === 'off') {
     return { enabled: false, tier: 'pro', pro: true, until: null, source: null, trialAvailable: false,
       limits: { chatDaily: Number(props().getProperty('CHAT_DAILY_LIMIT')) || 20, trackers: null }, features: { weeklyPlan: true, gpsExport: true } };
   }
@@ -3448,7 +3476,7 @@ function foodAnalyze(me, req) {
   const text = String(req.text || '').trim().slice(0, 400);
   if (!image && !text) throw new Error('צריך תמונה או תיאור של הארוחה');
   if (image && (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 1600000)) throw new Error('התמונה גדולה מדי או בפורמט לא נתמך');
-  const pro = !proEnabled() || entitlements(me).pro;
+  const pro = proMode() === 'off' || entitlements(me).pro;
   const max = pro ? (Number(props().getProperty('FOOD_PRO_DAILY')) || 30) : (Number(props().getProperty('FOOD_FREE_DAILY')) || 3);
   dailyCount('food-' + me.r[U.id], max, pro ? 'הגעת למגבלת הניתוחים היומית. אפשר להמשיך עם ברקוד או חיפוש.' : 'PRO: ' + max + ' ניתוחי צילום/טקסט ביום בחינם. אפשר להמשיך עם ברקוד או חיפוש, או ב-Pro.');
   const system = 'אתה דיאטן שמעריך ערכים תזונתיים. החזר JSON בלבד בצורה {"items":[{"name":"שם בעברית","grams":מספר,"kcal":מספר,"protein":מספר,"carbs":מספר,"fat":מספר}],"note":"הערה קצרה בעברית"}. ' +

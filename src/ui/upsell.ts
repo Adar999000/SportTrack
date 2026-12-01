@@ -3,6 +3,7 @@
  * inline locks for real limits (M2, M3, M5), the Pro page for Pro-only characters (M6), and proactive
  * cards on Today / Progress (M1, M4, M8: at most one per 7 days, remembered when dismissed).
  */
+import { isBeta } from '../plan';
 import { t, tr } from '../i18n';
 import { call } from '../api';
 import { currentUser, setUser } from '../session';
@@ -94,7 +95,7 @@ function proactiveCard(moment: Moment, key: string, title: string, body: (HTMLEl
 function todayProactive(): HTMLElement | '' {
   const u = currentUser();
   const e = entitlements();
-  if (!u || !proOn(e)) return '';
+  if (!u || !proOn(e) || isBeta(e)) return '';
   const log = loadPromptLog(u.userId);
   const kind = planKind(e);
   const left = daysLeft(e);

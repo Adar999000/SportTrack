@@ -1,5 +1,8 @@
 # Changelog
 
+## 6.36.0 (2026-12-01)
+- Beta mode (default until PRO_ENABLED=1; PRO_MODE=off opens everything): Pro features locked, no trial or checkout, 10 AI messages/day, 3 food analyses/day, #pro shows "coming soon", no proactive upsell. Admin mail at 30/50/100… registered users. Mirrored in Supabase. SERVER_VERSION 6.36.0.
+
 ## 6.35.0 (2026-12-01)
 - New coin (gold, bolt) and diamond (faceted) icons as base64 SVG; header chip shows coins · diamonds · level.
 

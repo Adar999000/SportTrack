@@ -56,6 +56,7 @@ export function createBackend({ openaiReply = 'תשובה לדוגמה', now, lo
   const files = new Map();
   const properties = new Map();
   properties.set('VERIFY_POSTING', '0');
+  properties.set('PRO_MODE', 'off'); // tests opt in to 'beta' or 'live' explicitly
   properties.set('TEAM_DRIP_N', '99'); // the team content calendar is tested on its own // tests opt in to email verification explicitly
   const cache = new Map();
   let mailQuota = null;

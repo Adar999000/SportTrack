@@ -990,7 +990,7 @@ export function publicProConfig(enabled: boolean, foundingLeft: number) {
   return { proEnabled: true, prices: { monthly: PLAN_PRICES_ILS.monthly, yearly: PLAN_PRICES_ILS.yearly, founding: foundingLeft > 0 ? PLAN_PRICES_ILS.founding : null, foundingLeft, currency: 'ILS' } };
 }
 
-export interface PlanConfig { enabled: boolean; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
+export interface PlanConfig { enabled: boolean; beta?: boolean; chatBeta?: number; chatDaily?: number; chatFree?: number; chatPro?: number; foundingLeft: number; launchAt: string }
 export type PriceIds = Record<'monthly' | 'yearly' | 'founding', string>;
 
 /** Plan prices for public pages and entitlements; founding is null when the seats are gone. */
@@ -1011,6 +1011,12 @@ export function launchGiftPatch(p: Plan, createdAt: string, launchAt: string, no
 
 /** What a user may use (entitlements), given the plan after any launch gift. */
 export function entitlementsFor(p: Plan, role: string, cfg: PlanConfig, now = Date.now()) {
+  if (cfg.beta) {
+    const admin = role === 'admin';
+    return { enabled: true, beta: true, tier: admin ? 'pro' : 'free', pro: admin, until: null, source: admin ? 'admin' : null, trialAvailable: false,
+      limits: { chatDaily: admin ? (cfg.chatPro || 60) : (cfg.chatBeta || 10), trackers: admin ? null : FREE_TRACKERS },
+      features: { weeklyPlan: admin, gpsExport: admin }, prices: null };
+  }
   if (!cfg.enabled) {
     return { enabled: false, tier: 'pro', pro: true, until: null, source: null, trialAvailable: false,
       limits: { chatDaily: cfg.chatDaily || 20, trackers: null }, features: { weeklyPlan: true, gpsExport: true } };

@@ -2783,4 +2783,11 @@ export const EN: Record<string, string> = {
   "תיקון: בכרטיס סיכום החודש הוסרו קווים ריקים, והכותרת וכפתור הסגירה באותה שורה": "Fix: the monthly recap card no longer shows empty bars, and the title and close button share one line",
   "{c} מטבעות, {d} יהלומים, רמה {n}": "{c} coins, {d} diamonds, level {n}",
   "אייקונים חדשים למטבע וליהלום, והיהלומים מופיעים ליד התמונה בראש המסך": "New coin and diamond icons, and your diamonds now show next to your picture at the top",
+  "בזמן הבטא האפליקציה חינמית לגמרי, ותכונות פרו ייפתחו בהמשך.": "During the beta the app is completely free, and Pro features will open later.",
+  "בקרוב.": "Coming soon.",
+  "דוח חודשי מלא וגרפים של 12 שבועות": "A full monthly report and 12-week charts",
+  "יותר הודעות לעוזר ויותר ניתוחי צילום": "More assistant messages and more photo analyses",
+  "ייצוא אימוני מפה ומעקבים ללא הגבלה": "GPS workout export and unlimited trackers",
+  "מטבעות ויהלומים עובדים כרגיל בחנות.": "Coins and diamonds work as usual in the store.",
+  "תקופת בטא: האפליקציה חינמית, ותכונות פרו נעולות ויגיעו בהמשך": "Beta: the app is free, and Pro features are locked and coming later",
 };

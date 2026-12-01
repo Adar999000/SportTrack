@@ -46,6 +46,8 @@ export const entitlements = (): Entitlements | null => currentUser()?.plan ?? nu
 
 /** Pro exists on this server at all (PRO_ENABLED). */
 export const proOn = (e: Entitlements | null = entitlements()): e is Entitlements => !!e && e.enabled === true;
+/** Beta: Pro features are locked ("coming soon") and nothing can be bought yet. */
+export const isBeta = (e: Entitlements | null = entitlements()) => !!(e as any)?.beta;
 
 /** Pro features are unlocked, as the server says (an end date in the past means it ran out since). */
 export function isPro(e: Entitlements | null = entitlements(), now = Date.now()): boolean {
@@ -100,7 +102,7 @@ export function yearlySaving(p: { monthly: number; yearly: number } = prices()):
 }
 
 /** A trial can be started (one per account, server decides). */
-export const canStartTrial = (e: Entitlements | null = entitlements()) => proOn(e) && !isPro(e) && !!e.trialAvailable;
+export const canStartTrial = (e: Entitlements | null = entitlements()) => proOn(e) && !isBeta(e) && !isPro(e) && !!e.trialAvailable;
 
 // ---------------------------------------------------------------- prompt caps (spec §4)
 

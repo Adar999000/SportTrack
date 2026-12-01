@@ -33,6 +33,8 @@ async function foundingLeft(): Promise<number> {
 }
 
 async function config(): Promise<PlanConfig> {
+  // beta (default until PRO_ENABLED=1): Pro features locked, no payments; PRO_MODE=off opens everything
+  if (!proEnabled() && env('PRO_MODE') !== 'off') return { enabled: true, beta: true, chatBeta: Number(env('CHAT_BETA_LIMIT')) || 10, chatPro: Number(env('CHAT_PRO_LIMIT')) || 60, foundingLeft: 0, launchAt: '' };
   if (!proEnabled()) return { enabled: false, chatDaily: Number(env('CHAT_DAILY_LIMIT')) || 20, foundingLeft: 0, launchAt: '' };
   return { enabled: true, chatFree: Number(env('CHAT_FREE_LIMIT')) || 5, chatPro: Number(env('CHAT_PRO_LIMIT')) || 60, foundingLeft: await foundingLeft(), launchAt: await launchAt() };
 }

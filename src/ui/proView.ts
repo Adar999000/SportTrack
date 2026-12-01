@@ -1,4 +1,5 @@
 /** #pro (M7): the plan matrix, prices, the free trial, checkout and the current plan (T42, spec pro.md §1, §5). */
+import { isBeta } from '../plan';
 import { weeklyPlanCard } from './proFeatures';
 import { t, tr } from '../i18n';
 import { call } from '../api';
@@ -156,6 +157,15 @@ function faq(): HTMLElement {
 
 export function renderPro(main: HTMLElement): void {
   const draw = () => {
+    if (currentUser() && isBeta()) {
+      main.replaceChildren(h('h1', { class: 'page-title' }, t('משמעת פרו')),
+        h('section', { class: 'card stack' },
+          h('p', null, h('strong', null, t('בקרוב.')), ' ', t('בזמן הבטא האפליקציה חינמית לגמרי, ותכונות פרו ייפתחו בהמשך.')),
+          h('ul', { class: 'stack' }, [t('תוכנית שבועית אישית מהעוזר'), t('דוח חודשי מלא וגרפים של 12 שבועות'), t('ייצוא אימוני מפה ומעקבים ללא הגבלה'), t('יותר הודעות לעוזר ויותר ניתוחי צילום')].map((x) => h('li', null, x))),
+          h('p', { class: 'muted small' }, t('מטבעות ויהלומים עובדים כרגיל בחנות.')),
+          h('a', { class: 'btn', href: HASH.week() }, t('חזרה להיום'))));
+      return;
+    }
     if (!currentUser() || !proOn()) {
       main.replaceChildren(h('h1', { class: 'page-title' }, t('משמעת פרו')),
         h('section', { class: 'card stack' }, h('p', null, t('Pro עוד לא זמין. כל מה שיש היום באפליקציה נשאר בחינם.')), h('a', { class: 'btn', href: HASH.week() }, t('חזרה להיום'))));
