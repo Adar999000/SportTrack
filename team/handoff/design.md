@@ -58,6 +58,16 @@ Merged the release branch twice (6.17.1 last; conflicts in icons.ts, styles.css,
 3. **Fresh visuals:** `scripts/team-cards/install-shots.cjs` now also captures a chat screen (the assistant marking a meal, the lion avatar and the floating lion are visible) and regenerates both `public/install/*` (now 5, manifest lists them) and `public/shots/*` (landing peek) from the current app. `scripts/team-cards/og.cjs` renders the new `public/og.jpg` from those screenshots. Run order: build with `VITE_API_URL=http://localhost:8787`, `install-shots.cjs`, `og.cjs`.
 Checks: `tsc`, vitest (226), i18n, e2e (4 + 7 + 18) pass; 390px and 1280px pricing checked (light and dark), no horizontal scroll, no page errors. Did not touch mascot code.
 
+## T61 (polish: Today, table, workout summary, Me)
+Merged release 6.30.1 first and removed the unused `publicProConfig` from `_shared/logic.ts` (the chief kept backend's version). Compared the new screens at 390px in light and dark against `team/screens/` and `team/screens/pro/`. CSS only, appended to `src/styles.css` under "T61 polish":
+- Today: the sport tile was the 4th tile of a 3-column grid and sat half-width with a gap; it now spans the full row.
+- Disabled primary buttons (e.g. "עוד 3 ל-100 מטבעות"): were the accent at 50% opacity (white-on-grey in light, washed lime in dark); now a dashed neutral surface with muted text, legible in both themes.
+- Workout summary: the date line under the title had a full paragraph margin on top of the card gap; now tight under the title.
+- Checked and left as is: the weekly table (spacing, header, selected-day state, dashed empty cells), Me (grouped menu sections, chevrons, logout colour), dark-mode contrast of tiles, rows and the Pro trial banner.
+- Not touched: plan.ts, proView, settingsView, landingView FAQ.
+- Possible follow-up for frontend (not CSS): the floating lion button covers the first table column edge on 390px while scrolling.
+Checks: `tsc`, vitest (305), i18n, e2e (all suites) pass.
+
 ## In progress
 Nothing.
 
