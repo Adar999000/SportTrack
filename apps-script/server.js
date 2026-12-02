@@ -18,7 +18,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.44.1';
+const SERVER_VERSION = '6.44.2';
 /** The app's e-mail for all correspondence; replies to the app's mails go here (Script property MAIL_REPLY_TO overrides). */
 const SUPPORT_EMAIL = 'konjo.support@gmail.com';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
@@ -63,7 +63,7 @@ function route(req) {
   if (a === 'publicContact') return publicContact(req);
   if (a === 'siteConfig') return { config: publicSiteConfig() };
   if (a === 'publicChat') return publicChat(req);
-  if (a === 'status') return { ok: true, hasUsers: sheet('Users').getLastRow() > 1, serverVersion: SERVER_VERSION };
+  if (a === 'status') return { ok: true, hasUsers: sheet('Users').getLastRow() > 1, serverVersion: SERVER_VERSION, mailAlias: mailAliasState() };
   if (a === 'requestReset') return requestReset(req);
   if (a === 'confirmReset') return confirmReset(req);
   if (a === 'landing') return landingHit(req);
@@ -1520,12 +1520,18 @@ function safeMail(to, subject, body, critical, htmlBody) {
     if (aliasReady(from)) {
       try {
         GmailApp.sendEmail(to, subject, body, { from: from, name: 'Konjo', replyTo: m.replyTo, htmlBody: htmlBody || undefined });
+        props().deleteProperty('MAIL_ALIAS_ERR');
         return true;
-      } catch (e) { CacheService.getScriptCache().put('mail-alias2', 'no', 600); }
+      } catch (e) { CacheService.getScriptCache().put('mail-alias2', 'no', 600); props().setProperty('MAIL_ALIAS_ERR', 'send: ' + String(e && e.message || e).slice(0, 160)); }
     }
     MailApp.sendEmail(m);
     return true;
   } catch (e) { bumpMailSkipped(); return false; }
+}
+/** For the public status check: is the app's address used as sender ('ok'), and if not, why (no personal data). */
+function mailAliasState() {
+  const from = props().getProperty('MAIL_FROM') || SUPPORT_EMAIL;
+  return aliasReady(from) ? 'ok' : (props().getProperty('MAIL_ALIAS_ERR') || 'no');
 }
 /** Is `from` a verified Gmail "Send mail as" alias here? Cached; false when the Gmail scope isn't granted. */
 function aliasReady(from) {
@@ -1534,7 +1540,11 @@ function aliasReady(from) {
   const hit = cache.get('mail-alias2');
   if (hit) return hit === from;
   let ok = false;
-  try { ok = GmailApp.getAliases().map((a) => String(a).toLowerCase()).indexOf(String(from).toLowerCase()) >= 0; } catch (e) { ok = false; }
+  try {
+    const aliases = GmailApp.getAliases();
+    ok = aliases.map((a) => String(a).toLowerCase()).indexOf(String(from).toLowerCase()) >= 0;
+    if (ok) props().deleteProperty('MAIL_ALIAS_ERR'); else props().setProperty('MAIL_ALIAS_ERR', 'not an alias (' + aliases.length + ' aliases)');
+  } catch (e) { ok = false; props().setProperty('MAIL_ALIAS_ERR', 'aliases: ' + String(e && e.message || e).slice(0, 160)); }
   cache.put('mail-alias2', ok ? from : 'no', ok ? 21600 : 600);
   return ok;
 }
