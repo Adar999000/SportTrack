@@ -18,7 +18,7 @@ const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
 const BACKUPS_KEEP = 14;
-const SERVER_VERSION = '6.43.1';
+const SERVER_VERSION = '6.44.1';
 /** The app's e-mail for all correspondence; replies to the app's mails go here (Script property MAIL_REPLY_TO overrides). */
 const SUPPORT_EMAIL = 'konjo.support@gmail.com';
 const DEFAULT_MODEL = 'gpt-4.1-mini';
@@ -1521,7 +1521,7 @@ function safeMail(to, subject, body, critical, htmlBody) {
       try {
         GmailApp.sendEmail(to, subject, body, { from: from, name: 'Konjo', replyTo: m.replyTo, htmlBody: htmlBody || undefined });
         return true;
-      } catch (e) { CacheService.getScriptCache().put('mail-alias', 'no', 3600); }
+      } catch (e) { CacheService.getScriptCache().put('mail-alias2', 'no', 600); }
     }
     MailApp.sendEmail(m);
     return true;
@@ -1531,11 +1531,11 @@ function safeMail(to, subject, body, critical, htmlBody) {
 function aliasReady(from) {
   if (typeof GmailApp === 'undefined' || !from) return false;
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('mail-alias');
+  const hit = cache.get('mail-alias2');
   if (hit) return hit === from;
   let ok = false;
   try { ok = GmailApp.getAliases().map((a) => String(a).toLowerCase()).indexOf(String(from).toLowerCase()) >= 0; } catch (e) { ok = false; }
-  cache.put('mail-alias', ok ? from : 'no', ok ? 21600 : 3600);
+  cache.put('mail-alias2', ok ? from : 'no', ok ? 21600 : 600);
   return ok;
 }
 function bumpMailSkipped() {
