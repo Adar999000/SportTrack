@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.45.0 (2026-12-03)
+
+- Store → Characters now lists the free characters (lion first, "the default · free") with a Use button, so after picking a paid character you can always switch back. (Settings already had them; the store did not.)
+
 ## 6.44.0 (2026-12-01)
 
 QA report 2026-12-01 (team/qa):

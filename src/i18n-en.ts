@@ -2980,4 +2980,6 @@ export const EN: Record<string, string> = {
   "להזין שקילה ראשונה": "Enter a first weigh-in",
   "סיכום שבוע, {0}: {1} אימונים ו-{2} ימים מלאים. מחר מתחיל שבוע חדש.": "Week summary, {0}: {1} workouts and {2} full days. A new week starts tomorrow.",
   "תיקונים מבדיקת האיכות: חלונות נסגרים במעבר מסך, מסך אישור התנאים נקי מחלונות וכפתורים צפים, וניסוח \"שקילה\" במקום \"משקל התחלתי\"": "QA fixes: sheets close when you change screens, the terms screen has no pop-ups or floating buttons on top, and \"weigh-in\" replaces \"starting weight\"",
+  "ברירת המחדל · חינם": "The default · free",
+  "האריה וכל הדמויות החינמיות מופיעים גם בחנות, כך שתמיד אפשר לחזור לאריה": "The lion and all the free characters are in the store too, so you can always switch back to the lion",
 };

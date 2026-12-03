@@ -191,6 +191,13 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
     const using = s.skin === k.id;
     cosmetic('skin', 'skin', k.id, t(k.name), prev, using, () => updateSettings({ skin: using ? '' : k.id }), () => tryOn('skin', k.id));
   });
+  // free characters (the lion is the default) are in the store too, so you can always go back to them
+  MASCOTS.filter((m) => m.free).forEach((m) => {
+    const using = (s.mascot ?? 'lion') === m.id;
+    products.push({ cat: 'mascot', key: 'mascot:' + m.id, name: t(m.name), desc: m.id === 'lion' ? t('ברירת המחדל · חינם') : t('חינם'), preview: mascot(64, '', m.id, currentOutfit()), price: 0, owned: true, using,
+      action: h('button', { class: using ? 'btn btn-using' : 'btn btn-use', type: 'button', disabled: using, 'aria-pressed': using ? 'true' : undefined,
+        onclick: () => { updateSettings({ mascot: m.id }); toast(t('הופעל')); redraw(); } }, using ? '✓ ' + t('בשימוש') : t('הפעל')) });
+  });
   MASCOTS.filter((m) => !m.free).forEach((m) => cosmetic('mascot', 'mascot', m.id, t(m.name), mascot(64, '', m.id, currentOutfit()), (s.mascot ?? 'lion') === m.id, () => updateSettings({ mascot: m.id })));
   ACCESSORIES.forEach((a) => {
     const on = currentOutfit()[a.slot] === a.id;
