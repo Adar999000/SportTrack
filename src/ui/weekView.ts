@@ -124,6 +124,15 @@ function activityRings(d: Day, w: Week): HTMLElement {
 }
 
 
+/** What a "full day" and a "perfect day" are, in plain words. */
+function fullDayHelp(): void {
+  openSheet(t('מה זה יום מלא?'), h('div', { class: 'stack' },
+    h('p', null, h('strong', null, t('יום מלא')), ' = ', t('סימנת את כל 4 המשימות של היום: בוקר, צהריים, ערב וספורט. כל סימון נחשב: V, X, מנוחה או טקסט חופשי. העיקר שלא נשאר תא ריק.')),
+    h('p', null, t('על יום מלא מקבלים 5 מטבעות ו-6 נקודות לרמה, והוא נספר בסטטיסטיקה של הימים המלאים.')),
+    h('p', null, h('strong', null, t('יום מושלם')), ' = ', t('כל 4 המשימות סומנו V.')),
+    h('p', { class: 'muted small' }, t('ככה גם יום קשה נחשב: מי שמתעד בכנות, גם עם X, בונה משמעת.'))));
+}
+
 /** Big buttons for today's tasks. */
 /** The big buttons for one day (today's panel and the day sheet). */
 function dayGrid(date: string): HTMLElement {
@@ -179,7 +188,8 @@ function todayPanel(today: string): HTMLElement {
       h('div', null,
         h('p', { class: 'greet' }, greeting()),
         h('h2', { class: 'card-title' }, tr`יום ${t(DAY_NAMES[i])} ${formatShort(today)}`),
-        h('p', { class: 'today-motto' }, done >= 4 ? (perfectDay(d) ? gx(t('יום מלא. אלוף'), t('יום מלא. אלופה'), t('יום מלא. אלוף/ה')) : t('היום סגור: כל המשימות סומנו')) : nextTask(d)),
+        h('p', { class: 'today-motto' }, done >= 4 ? (perfectDay(d) ? gx(t('יום מושלם: 4 מתוך 4 V. אלוף'), t('יום מושלם: 4 מתוך 4 V. אלופה'), t('יום מושלם: 4 מתוך 4 V. אלוף/ה')) : t('יום מלא: כל המשימות סומנו')) : nextTask(d),
+          ' ', h('button', { class: 'link-btn full-day-help', type: 'button', 'aria-label': t('מה זה יום מלא?'), onclick: fullDayHelp }, '?')),
         smartChips(sunday),
       ),
       activityRings(d, getWeek(sunday)),

@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.46.0 (2026-12-06)
+
+- Today: "full day" (all 4 tasks marked, any mark) vs "perfect day" (4 × V) named consistently, with a ? help sheet.
+- Phones: space under the weekly table so the floating assistant never covers the last rows.
+- Map attribution per the OpenStreetMap tile policy.
+- Tests: terms gate asks again on a new terms version; weigh-in warnings follow the chosen rhythm.
+
 ## 6.45.0 (2026-12-03)
 
 - Store → Characters now lists the free characters (lion first, "the default · free") with a Use button, so after picking a paid character you can always switch back. (Settings already had them; the store did not.)
