@@ -29,10 +29,45 @@ export function setLang(l: Lang): void {
   location.reload();
 }
 
+/** The page's social tags in Hebrew (from index.html), kept so switching back restores them. */
+let heSocial: { title: string; desc: string; ogTitle: string; ogDesc: string; ogImage: string; ogLocale: string } | null = null;
+const socialEl = (sel: string) => document.querySelector<HTMLMetaElement>(sel);
+/** Share previews read the page without running JS, so the English tags are also swapped here at run time. */
+function applySocialLang(en: boolean): void {
+  const meta = {
+    title: document.title,
+    desc: socialEl('meta[name="description"]')?.content ?? '',
+    ogTitle: socialEl('meta[property="og:title"]')?.content ?? '',
+    ogDesc: socialEl('meta[property="og:description"]')?.content ?? '',
+    ogImage: socialEl('meta[property="og:image"]')?.content ?? '',
+    ogLocale: socialEl('meta[property="og:locale"]')?.content ?? '',
+  };
+  if (!heSocial) heSocial = meta;
+  const set = (sel: string, value: string) => { const el = socialEl(sel); if (el && value) el.content = value; };
+  if (en) {
+    document.title = 'Konjo · Habits, workouts, calories and weight with friends';
+    set('meta[name="description"]', 'Konjo: a free app for habits, meals, workouts and weight with friends. One-tap marking, GPS runs, challenges and leagues.');
+    set('meta[property="og:title"]', 'Konjo · Your habits. Your friends push you.');
+    set('meta[property="og:description"]', 'Meals, workouts and weight in one tap. GPS runs, stories, challenges and leagues with friends. Free, works offline.');
+    set('meta[property="og:image"]', new URL('og-en.jpg', document.baseURI).href);
+    set('meta[property="og:image:alt"]', 'Konjo: Today screen and a workout story');
+    set('meta[property="og:locale"]', 'en_US');
+  } else {
+    const h = heSocial;
+    document.title = h.title;
+    set('meta[name="description"]', h.desc);
+    set('meta[property="og:title"]', h.ogTitle);
+    set('meta[property="og:description"]', h.ogDesc);
+    set('meta[property="og:image"]', h.ogImage);
+    set('meta[property="og:image:alt"]', 'Konjo: מסך היום וסטורי של אימון');
+    set('meta[property="og:locale"]', h.ogLocale);
+  }
+}
+
 export function applyDocumentLang(): void {
   document.documentElement.lang = lang;
   document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
-  if (lang === 'en') document.title = 'Konjo · Habits, workouts, calories and weight with friends';
+  applySocialLang(lang === 'en');
 }
 
 /** t('נשמרו {n} שבועות', { n: 5 }) */

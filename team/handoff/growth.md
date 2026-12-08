@@ -1,6 +1,9 @@
 # Handoff: growth
 
 ## Done
+- SEO-SHARE (task from the CEO, via chief): `index.html` title, description, og:description, og:locale:alternate, Organization and FAQPage JSON-LD (FAQ items are generated from the visible landing FAQ, Pro-only items excluded). `public/robots.txt`, `public/sitemap.xml` (requested anchors listed; Google treats fragments as the same URL). `scripts/team-cards/og.cjs` now writes `public/og.jpg` (he) and `public/og-en.jpg` (en). `src/i18n.ts` `applyDocumentLang` swaps title, description, og:title, og:description, og:image and og:locale to English and restores Hebrew.
+- `team/specs/landing-copy-v3.md`: 4 landing copy proposals with exact before/after text (not applied; chief applies). The landing already says "שוקלים ביום ובקצב שבחרתם", so that proposal was dropped.
+- `team/specs/first-30-users.md`: plan for the CEO, with copy-ready texts for WhatsApp, group, Instagram, Facebook, LinkedIn, a day-2 follow-up and a feedback request, plus a 14-day schedule and admin checks. The CEO publishes; nothing was sent.
 - T50 Pro copy: `team/specs/pro-landing-copy.md`. Pricing section (he/en), founding announcement (shown only with a real server count), a table of 6 places that say "free" or "no payment" with exact replacement text for `PRO_ENABLED`, and the official team post for Pro in feminine forms. Every quoted current text was checked against the source with an exact match.
 - T36 growth to 100: `team/specs/growth-100.md` (Hebrew). Three waves (20 personal circle, 50 friends via the personal invite code, 30 from communities) with who/where/when/target; ready-to-send messages (WhatsApp male and female forms, group, Instagram post and story, Facebook post, reminder for sign-ups with no marks, feedback request); a day-one script with what exists vs what is proposed; a daily tracking table on `adminFunnel` fields; in-product ideas T37–T41.
 - Backlog: added T37–T41 with acceptance criteria to `team/backlog.md` (chief asked for it; pm owns that file, so the chief should check the placement).
@@ -45,6 +48,9 @@ Each new Hebrew string needs an English entry in `src/i18n-en.ts`, or `node scri
 - backend or chief (optional): a cohort view or weekly retention in the admin analytics would make the first-20 plan measurable. Not required for the launch.
 
 ## Notes for the chief
+- Landing FAQ (`landingView.ts` ~line 328) now has two "כמה זה עולה?" entries and Pro-only entries (Paddle, cancellation). They are hidden unless Pro is on. Please check that the JSON-LD FAQPage matches what is shown when Pro is on (it excludes Pro items today).
+- `landing-copy-v3.md` 1.5: the "lost over 30 kg" claim in the origin paragraph needs the owner's explicit confirmation.
+- `sitemap.xml` lists fragment URLs as requested. Google does not index fragments as separate pages; consider listing only the root.
 - Pro copy: the founding price is "locked as long as the subscription is active" (pm's `pro.md` §2). The CEO wrote "locked for the first 100". This needs one decision before publishing.
 - Pro copy: prices are VAT-included (pm rule). The accountant must confirm this before publishing.
 - Pro copy: the 30-day gift in the team post needs the server to set `grantEndsAt` for existing users first.

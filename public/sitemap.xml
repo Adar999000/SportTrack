@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Google indexes one page here. The #anchors are listed as requested; Google treats fragments as the same URL. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://adar999000.github.io/SportTrack/</loc></url>
+  <url><loc>https://adar999000.github.io/SportTrack/#about</loc></url>
+  <url><loc>https://adar999000.github.io/SportTrack/#story</loc></url>
+  <url><loc>https://adar999000.github.io/SportTrack/#terms</loc></url>
+  <url><loc>https://adar999000.github.io/SportTrack/#privacy</loc></url>
+  <url><loc>https://adar999000.github.io/SportTrack/#accessibility</loc></url>
+  <url><loc>https://adar999000.github.io/SportTrack/#copyright</loc></url>
+</urlset>
