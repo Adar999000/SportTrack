@@ -1,6 +1,8 @@
 # Handoff: growth
 
 ## Done
+- SPORTS-FEED research: `team/specs/sports-feed-sources.md`. Compared open sports APIs (openfootball/football.json public domain; Football-Data.org with required attribution phrase and 10 calls/minute; OpenLigaDB under ODbL; TheSportsDB, terms not verified; API-Sports 100/day for football). Image rules: Wikimedia Commons per-file licenses with credit line; Unsplash requires API hotlinking and credit. Rules for the feed: external items are labeled, nothing is invented, no fake traffic.
+- Challenges and chat UX: `team/specs/challenges-chat-assistant-ux.md`. Challenges as games (score board, photos inside the challenge, milestones), WhatsApp-style chat with a visibly different assistant, and assistant suggestions that act only after a tap (no writes, no money, no messages to others without the user). Implementation split by owner (frontend, backend).
 - SEO-SHARE (task from the CEO, via chief): `index.html` title, description, og:description, og:locale:alternate, Organization and FAQPage JSON-LD (FAQ items are generated from the visible landing FAQ, Pro-only items excluded). `public/robots.txt`, `public/sitemap.xml` (requested anchors listed; Google treats fragments as the same URL). `scripts/team-cards/og.cjs` now writes `public/og.jpg` (he) and `public/og-en.jpg` (en). `src/i18n.ts` `applyDocumentLang` swaps title, description, og:title, og:description, og:image and og:locale to English and restores Hebrew.
 - `team/specs/landing-copy-v3.md`: 4 landing copy proposals with exact before/after text (not applied; chief applies). The landing already says "שוקלים ביום ובקצב שבחרתם", so that proposal was dropped.
 - `team/specs/first-30-users.md`: plan for the CEO, with copy-ready texts for WhatsApp, group, Instagram, Facebook, LinkedIn, a day-2 follow-up and a feedback request, plus a 14-day schedule and admin checks. The CEO publishes; nothing was sent.
@@ -48,6 +50,9 @@ Each new Hebrew string needs an English entry in `src/i18n-en.ts`, or `node scri
 - backend or chief (optional): a cohort view or weekly retention in the admin analytics would make the first-20 plan measurable. Not required for the launch.
 
 ## Notes for the chief
+- SPORTS-FEED: UI implementation is frontend's area (`src/ui/*`, `styles.css`) and the assistant tools are backend's (`apps-script`). Growth wrote the specs only. Please assign.
+- SPORTS-FEED: Football-Data.org token must be an environment variable on the server, not in the repo. The terms also require the exact attribution phrase on the page.
+- SPORTS-FEED: TheSportsDB and API-Sports terms are not verified. Do not add those sources before reading the official terms.
 - Landing FAQ (`landingView.ts` ~line 328) now has two "כמה זה עולה?" entries and Pro-only entries (Paddle, cancellation). They are hidden unless Pro is on. Please check that the JSON-LD FAQPage matches what is shown when Pro is on (it excludes Pro items today).
 - `landing-copy-v3.md` 1.5: the "lost over 30 kg" claim in the origin paragraph needs the owner's explicit confirmation.
 - `sitemap.xml` lists fragment URLs as requested. Google does not index fragments as separate pages; consider listing only the root.
