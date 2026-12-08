@@ -52,7 +52,7 @@ export function applyActions(actions: AgentAction[]): Applied {
       summary.push(tr`ספורט ${when}: ${a.status === 'V' ? a.label || 'V' : a.status === 'clear' ? t('נוקה') : a.status}`);
     } else if (a.type === 'set_weight' && typeof a.kg === 'number') {
       editWeek(sunday, (w) => (w.startWeight = Math.round(a.kg! * 10) / 10));
-      summary.push(tr`משקל התחלתי לשבוע ${formatShort(sunday)}: ${a.kg} ק"ג`);
+      summary.push(tr`שקילה לשבוע ${formatShort(sunday)}: ${a.kg} ק"ג`);
     } else if (a.type === 'set_note' && a.text) {
       editWeek(sunday, (w) => (w.note = a.text));
       summary.push(tr`הערה לשבוע ${formatShort(sunday)}`);

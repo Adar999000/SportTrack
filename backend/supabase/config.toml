@@ -12,3 +12,7 @@ jwt_expiry = 3600
 
 [auth.email]
 enable_confirmations = false
+
+[functions.strava-callback]
+# Strava redirects the browser here (GET); the signed state identifies the user.
+verify_jwt = false

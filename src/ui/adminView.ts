@@ -1,3 +1,5 @@
+import { readinessCard } from './readinessCard';
+import { proAdminCard } from './proAdminCard';
 import { feedbackCard } from './feedbackCard';
 import { funnelCard } from './funnelCard';
 import { photoUrl } from '../session';
@@ -229,6 +231,8 @@ interface AdminSettings {
   backups: { id: string; name: string; at: string }[];
   mail?: { left: number; reserve: number; skippedToday: number };
   verifyPosting?: boolean;
+  /** Launch mode (T67): new accounts post without verifying for `graceHours`, and get no verification mail. */
+  launch?: { on: boolean; since: string | null; graceHours: number };
 }
 
 interface ErrGroup { message: string; count: number; last: string; versions: string[]; screens: string[]; users: number; stack: string; agent: string }
@@ -265,6 +269,10 @@ function settingsCard(): HTMLElement {
       h('p', { class: 'hint' }, t('יוצרים אפליקציה ב-developer.spotify.com, מוסיפים Redirect URI זהה לכתובת האתר, ומדביקים כאן את ה-Client ID (לא את ה-Secret).')),
       h('h3', { class: 'section-title' }, t('הגנה מספאם')),
       h('label', { class: 'consent' }, h('input', { type: 'checkbox', id: 'verify-posting', checked: s.verifyPosting !== false }), h('span', null, t('לדרוש אימות מייל לפני פרסום, תגובות ואתגרים (מומלץ)'))),
+      s.launch ? h('label', { class: 'consent' }, h('input', { type: 'checkbox', id: 'launch-mode', checked: s.launch.on, 'aria-describedby': 'launch-mode-hint' }), h('span', null, t('מצב השקה'))) : '',
+      s.launch ? h('p', { class: 'hint', id: 'launch-mode-hint' },
+        tr`חשבונות ב-${s.launch.graceHours} השעות הראשונות מפרסמים בלי אימות מייל ולא מקבלים מייל אימות, כדי לחסוך מיילים ביום ההשקה. קודי כניסה ואיפוס נשלחים כרגיל.`,
+        s.launch.on && s.launch.since ? ' ' + tr`פעיל מאז ${formatShort(String(s.launch.since).slice(0, 10))}.` : '') : '',
       s.mail ? h('div', { class: 'mail-quota' + (s.mail.left >= 0 && s.mail.left <= s.mail.reserve ? ' low' : '') },
         h('strong', null, t('מיילים שנשארו היום: ')), s.mail.left < 0 ? t('לא ידוע') : String(s.mail.left),
         s.mail.skippedToday ? h('span', { class: 'muted small' }, ' · ', tr`${s.mail.skippedToday} לא נשלחו היום`) : '',
@@ -279,7 +287,10 @@ function settingsCard(): HTMLElement {
       e.preventDefault();
       const v = (id: string) => (form.querySelector('#' + id) as HTMLInputElement).value;
       try {
-        draw(await call<AdminSettings>('setSiteConfig', { a11yName: v('a11y-name'), a11yPhone: v('a11y-phone'), a11yEmail: v('a11y-email'), spotifyClientId: v('spotify-id'), verifyPosting: (form.querySelector('#verify-posting') as HTMLInputElement).checked, aiBudget: Number(v('ai-budget')) }));
+        // launchMode only when it changed: turning it on restarts the launch clock on the server
+        const launchBox = form.querySelector<HTMLInputElement>('#launch-mode');
+        const launch = launchBox && s.launch && launchBox.checked !== s.launch.on ? { launchMode: launchBox.checked } : {};
+        draw(await call<AdminSettings>('setSiteConfig', { a11yName: v('a11y-name'), a11yPhone: v('a11y-phone'), a11yEmail: v('a11y-email'), spotifyClientId: v('spotify-id'), verifyPosting: (form.querySelector('#verify-posting') as HTMLInputElement).checked, aiBudget: Number(v('ai-budget')), ...launch }));
         toast(t('נשמר'));
       } catch (ex: any) { toast(ex.message); }
     });
@@ -369,6 +380,7 @@ export function renderAdmin(root: HTMLElement): void {
     h('summary', { class: 'card-title' }, t('סקירה שבועית (30 דקות)')),
     h('ol', { class: 'review-list' }, ([
       ['.funnel-card', t('משפך'), t('השלב החלש ביותר הוא הנושא של השבוע')],
+      ['.pro-admin', 'Pro', t('ניסיונות, תשלום, נטישה, ואיזה רגע עובד')],
       ['.feedback-card', t('משוב'), t('ממוצע יום 3 ויום 7, תשובות כתובות ומי ביקש תשובה')],
       ['.inbox-card', t('פניות'), t('לענות על הכל תוך 24 שעות, מהישנה לחדשה')],
       ['.admin-analytics', t('אנליטיקס'), t('פעילים השבוע, ומה משתמשים בו ומה לא')],
@@ -379,6 +391,7 @@ export function renderAdmin(root: HTMLElement): void {
     h('p', { class: 'hint' }, t('בסוף: להרחיב, לתקן קודם או לעצור, נושא אחד לשבוע הבא, ושורה ב-decisions.md.')));
   root.replaceChildren(
     quick,
+    readinessCard(),
     review,
     h('section', { class: 'card' }, h('h2', { class: 'card-title' }, t('לוח מנהל')), overview,
       h('button', { class: 'btn ai-btn', onclick: () => navigate(HASH.chatAll) }, aiBadge(), ' ', t('שאל את העוזר על כל המשתמשים'))),
@@ -389,6 +402,7 @@ export function renderAdmin(root: HTMLElement): void {
       list,
     ),
     funnelCard(),
+    proAdminCard(),
     feedbackCard((id, name) => void openThreadFor(id, name)),
     analyticsCard(),
     serverCard(),

@@ -1,3 +1,4 @@
+import type { Entitlements } from './plan';
 import { t, tServer } from './i18n';
 import { API_URL } from './config';
 import { clearRefresh, supabaseCall, supabaseConfig } from './backend/supabase';
@@ -23,6 +24,11 @@ export interface User {
   profile: UserProfile;
   twoFactor?: boolean;
   emailVerified?: boolean;
+  /** Plan entitlements (T41, `entitlements()` on the server); `enabled: false` = Pro is off. */
+  plan?: Entitlements;
+  /** Terms version this user accepted, and the current one (Apps Script only; no gate when missing). */
+  termsVersion?: string;
+  termsCurrent?: string;
 }
 
 export interface AdminUserRow extends Omit<User, 'profile'> {
@@ -62,6 +68,8 @@ export interface UserSummary {
 }
 
 export class AuthError extends Error {}
+/** A Pro-only feature or limit (server answered "PRO: ..."); the app can offer the upgrade. */
+export class ProRequiredError extends Error {}
 
 let token: string | null = null;
 export const setToken = (t: string | null) => {
@@ -110,6 +118,7 @@ export async function call<T = any>(action: string, payload: Record<string, unkn
     const msg = tServer(String(data.error));
     if (String(data.error).startsWith('AUTH:')) throw new AuthError(tServer(String(data.error).slice(5).trim()));
     if (String(data.error).startsWith('VERIFY:')) { dispatchEvent(new Event('need-verify')); throw new Error(tServer(String(data.error).slice(7).trim())); }
+    if (String(data.error).startsWith('PRO:')) { dispatchEvent(new Event('need-pro')); throw new ProRequiredError(tServer(String(data.error).slice(4).trim())); }
     throw new Error(msg);
   }
   return data as T;

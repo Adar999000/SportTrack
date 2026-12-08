@@ -22,6 +22,7 @@ const P: Record<string, string> = {
   note: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12.5h7M8.5 16h5"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/>',
   unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 7.6-1.7"/><path d="M12 14.5v2.5"/>',
+  crown: '<path d="M3.5 8l4.500 4 4.500-7 4.500 7 4.500-4-1.500 10.500h-15z"/><path d="M6.500 21h11"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   send: '<path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
@@ -59,6 +60,7 @@ const P: Record<string, string> = {
   walk: '<circle cx="13" cy="4.500" r="2"/><path d="M13 8.500l-2 4 2.500 2.500-.5 5M11 12.500l-3 1.500M13 8.500l2.500 3.500 2.500.500M13.500 15l3 5"/>',
   hike: '<path d="M3 20l6-11 3.500 6 2-3L21 20z"/><path d="M9 9l1.500 2.500"/>',
   bike: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-8h5l3 8M10 8H8M9.500 16l5-8"/>',
+  gem: '<path d="M6 3.5h12l3.5 5.5L12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5 7.5 9 12 20.5 16.5 9 15 3.5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
@@ -69,10 +71,10 @@ export function icon(name: keyof typeof P | string, size = 22): SVGSVGElement {
   return wrap.firstElementChild as SVGSVGElement;
 }
 
-/** The app mark: a checked weekly grid on a green tile. */
+/** The app mark: the day's rings closing into a check, on a lime tile. */
 export function logo(size = 32): SVGSVGElement {
   const wrap = document.createElement('span');
-  wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="112" fill="var(--brand, #2f6f5e)"/><g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="14"><rect x="96" y="112" width="320" height="288" rx="28"/><path d="M96 192h320M202 112v288M310 112v288"/></g><path d="M168 300l62 58 128-150" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" focusable="false"><rect width="100" height="100" rx="24" fill="#c8f04a"/><circle cx="50" cy="50" r="30" fill="none" stroke="#15160f" stroke-width="7" opacity=".18"/><circle cx="50" cy="50" r="30" fill="none" stroke="#15160f" stroke-width="7" stroke-dasharray="150 200" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="19" fill="none" stroke="#ff5a7a" stroke-width="6" stroke-dasharray="80 200" stroke-linecap="round" transform="rotate(-90 50 50)"/><path d="M42 50 l6 6 l11 -12" fill="none" stroke="#15160f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return wrap.firstElementChild as SVGSVGElement;
 }
 

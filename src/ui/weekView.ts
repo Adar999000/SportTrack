@@ -1,8 +1,13 @@
+import { foodTodayCard } from './foodView';
+import { hasBackend as hasBackendFood } from '../api';
+import { weeklyPlanCard } from './proFeatures';
+import { greetingFor, nextTaskFor } from '../today';
+import { proTodayCard } from './upsell';
 import { isRTL, lang, t, tr } from '../i18n';
 import { DAY_NAMES, addDays, dayIndex, formatShort, sundayOf, todayISO, weekRangeLabel } from '../dates';
 import { cycleMark, cycleSmoked, sportShort } from '../model';
 import { allWeeks, editWeek, getSettings, getWeek, setLock, subscribe } from '../store';
-import { lunchStreak, workoutsInWeek } from '../stats';
+import { lunchStreak, weighDayOf, weighDueThisWeek, weighEveryOf, workoutsInWeek } from '../stats';
 import type { Day, Mark, MealKey, Week } from '../types';
 import { h, openSheet } from './dom';
 import { icon } from './icons';
@@ -75,23 +80,13 @@ const perfectDay = (d: Day) => d.breakfast === 'V' && d.lunch === 'V' && d.dinne
 
 /** "Good morning, Dana" by the time of day. */
 function greeting(): string {
-  const hr = new Date().getHours();
   const name = currentUser()?.name?.split(' ')[0];
-  const g = hr < 5 ? t('לילה טוב') : hr < 12 ? t('בוקר טוב') : hr < 17 ? t('צהריים טובים') : hr < 21 ? t('ערב טוב') : t('לילה טוב');
+  const g = greetingFor(new Date().getHours());
   return name ? `${g}, ${name}` : g;
 }
 
 /** What to mark next, by the time of day and what's still empty. */
-function nextTask(d: Day): string {
-  const hr = new Date().getHours();
-  const missing = (['breakfast', 'lunch', 'dinner'] as const).filter((k) => !d[k] && !d.text?.[k]);
-  const label = { breakfast: t('ארוחת בוקר'), lunch: t('ארוחת צהריים'), dinner: t('ארוחת ערב') };
-  const due = missing.filter((k) => (k === 'breakfast') || (k === 'lunch' && hr >= 12) || (k === 'dinner' && hr >= 18));
-  if (due.length) return tr`הבא בתור: ${label[due[0]]}`;
-  if (!d.sport.status && hr >= 16) return t('הבא בתור: ספורט');
-  const left = missing.length + (d.sport.status ? 0 : 1);
-  return left === 1 ? t('עוד משימה אחת ליום מלא') : tr`עוד ${left} משימות ליום מלא`;
-}
+const nextTask = (d: Day) => nextTaskFor(d, new Date().getHours());
 
 /** Small live facts: streak, this week's workouts. */
 function smartChips(sunday: string): HTMLElement | '' {
@@ -128,6 +123,15 @@ function activityRings(d: Day, w: Week): HTMLElement {
       h('li', { class: 'r-week' }, h('b', null, `${fullDays}/7`), t('השבוע'))));
 }
 
+
+/** What a "full day" and a "perfect day" are, in plain words. */
+function fullDayHelp(): void {
+  openSheet(t('מה זה יום מלא?'), h('div', { class: 'stack' },
+    h('p', null, h('strong', null, t('יום מלא')), ' = ', t('סימנת את כל 4 המשימות של היום: בוקר, צהריים, ערב וספורט. כל סימון נחשב: V, X, מנוחה או טקסט חופשי. העיקר שלא נשאר תא ריק.')),
+    h('p', null, t('על יום מלא מקבלים 5 מטבעות ו-6 נקודות לרמה, והוא נספר בסטטיסטיקה של הימים המלאים.')),
+    h('p', null, h('strong', null, t('יום מושלם')), ' = ', t('כל 4 המשימות סומנו V.')),
+    h('p', { class: 'muted small' }, t('ככה גם יום קשה נחשב: מי שמתעד בכנות, גם עם X, בונה משמעת.'))));
+}
 
 /** Big buttons for today's tasks. */
 /** The big buttons for one day (today's panel and the day sheet). */
@@ -184,7 +188,8 @@ function todayPanel(today: string): HTMLElement {
       h('div', null,
         h('p', { class: 'greet' }, greeting()),
         h('h2', { class: 'card-title' }, tr`יום ${t(DAY_NAMES[i])} ${formatShort(today)}`),
-        h('p', { class: 'today-motto' }, done >= 4 ? (perfectDay(d) ? gx(t('יום מלא. אלוף'), t('יום מלא. אלופה'), t('יום מלא. אלוף/ה')) : t('היום סגור: כל המשימות סומנו')) : nextTask(d)),
+        h('p', { class: 'today-motto' }, done >= 4 ? (perfectDay(d) ? gx(t('יום מושלם: 4 מתוך 4 V. אלוף'), t('יום מושלם: 4 מתוך 4 V. אלופה'), t('יום מושלם: 4 מתוך 4 V. אלוף/ה')) : t('יום מלא: כל המשימות סומנו')) : nextTask(d),
+          ' ', h('button', { class: 'link-btn full-day-help', type: 'button', 'aria-label': t('מה זה יום מלא?'), onclick: fullDayHelp }, '?')),
         smartChips(sunday),
       ),
       activityRings(d, getWeek(sunday)),
@@ -382,7 +387,8 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     else delete w.note;
   }));
 
-  const sundayNoWeight = isCurrent && dayIndex(today) === 0 && week.startWeight === undefined && getSettings().weeklyWeightReminder;
+  const wst = getSettings();
+  const sundayNoWeight = isCurrent && dayIndex(today) >= weighDayOf(wst) && week.startWeight === undefined && wst.weeklyWeightReminder && weighDueThisWeek(allWeeks(), today, weighEveryOf(wst));
 
   const weekCard = h('section', { class: 'card week-card', 'aria-label': t('טבלת השבוע') },
     h('div', { class: 'week-nav' },
@@ -394,7 +400,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
       h('button', { class: 'icon-btn', 'aria-label': t('שבוע הבא'), onclick: () => go(1) }, isRTL ? '←' : '→'),
     ),
     h('div', { class: 'weight-row' },
-      h('label', { for: 'start-weight' }, t('משקל התחלתי:')), weight, h('span', null, t('ק"ג')),
+      h('label', { for: 'start-weight' }, t('משקל השבוע:')), weight, h('span', null, t('ק"ג')),
     ),
     weekTable(sunday, today),
     note,
@@ -418,10 +424,13 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     listTrackers().length ? trackerBar(null) : '',
     isCurrent ? monthlySummaryCard() || weeklySummaryCard() : '',
     isCurrent ? todayPanel(today) : '',
+    isCurrent ? proTodayCard() : '',
+    isCurrent && hasBackendFood() ? foodTodayCard() : '',
     isCurrent ? planCard() : '',
+    isCurrent ? weeklyPlanCard('today') : '',
     isCurrent ? questCard() : '',
     isCurrent ? surveyCard() : '',
-    sundayNoWeight ? h('div', { class: 'banner' }, t('שבוע חדש — אפשר להזין משקל התחלתי'), h('button', { class: 'link-btn', onclick: () => weight.focus() }, t('הזן'))) : '',
+    sundayNoWeight ? h('div', { class: 'banner' }, t('הגיע יום השקילה. אפשר להזין משקל'), h('button', { class: 'link-btn', onclick: () => weight.focus() }, t('הזן'))) : '',
     weekCard,
     week.photoId ? weekPhoto(sunday) : '',
   );

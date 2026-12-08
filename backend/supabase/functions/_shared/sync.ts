@@ -3,6 +3,8 @@
  * Upserts run as the caller through SQL functions put_weeks/put_docs (schema.sql): one statement each,
  * "newer updatedAt wins", RLS limits them to the caller's rows. No global lock needed.
  */
+import { entitlementsOf } from './billing.ts';
+import { trackerFilter } from './logic.ts';
 import { admin, fail, type Me, must, photoDataUrl, type Req, savePhoto } from './ctx.ts';
 
 export async function getWeeks(me: Me, req: Req) {
@@ -45,8 +47,15 @@ export async function getDocs(me: Me, req: Req) {
 
 export async function putDocs(me: Me, req: Req) {
   if (!Array.isArray(req.docs) || req.docs.length > 300) fail('יותר מדי מסמכים בבקשה אחת');
-  const accepted = must(await me.db.rpc('put_docs', { p_docs: req.docs }), 'put_docs') as number;
-  return { accepted };
+  // Free plan (subscriptions on): at most 2 custom trackers; existing ones keep syncing.
+  const max = (await entitlementsOf(me.p)).limits.trackers;
+  let docs = req.docs, refused: string[] = [];
+  if (max !== null) {
+    const live = must(await me.db.from('docs').select('doc_id').eq('user_id', me.id).like('doc_id', 't:%:def').not('data', 'is', null), 'trackers') as { doc_id: string }[];
+    ({ docs, refused } = trackerFilter(req.docs, new Set(live.map((r) => r.doc_id).filter((id) => /^t:[^:]+:def$/.test(id))), max));
+  }
+  const accepted = docs.length ? must(await me.db.rpc('put_docs', { p_docs: docs }), 'put_docs') as number : 0;
+  return refused.length ? { accepted, refused, reason: 'PRO: במסלול החינמי אפשר עד 2 מעקבים מותאמים' } : { accepted };
 }
 
 /**

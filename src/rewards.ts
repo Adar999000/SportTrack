@@ -2,7 +2,7 @@
 import { call, hasBackend } from './api';
 import { kvGet, kvSet } from './db';
 import { currentUser } from './session';
-import { t } from './i18n';
+import { t, tr } from './i18n';
 
 /** "משמעת אישית ★2" → translated base name + suffix. */
 export function levelLabel(name: string): string {
@@ -16,6 +16,8 @@ export interface Rewards {
   start: string;
   balance: number;
   lifetime: number;
+  /** Level points from real activity (meals, full days, workouts, weigh-ins). */
+  xp?: number;
   week: number;
   month: number;
   level: { n: number; name: string; from: number; to: number };
@@ -31,7 +33,9 @@ export interface Rewards {
   fullHistory?: boolean;
   perks?: { chatBonus: number; discount: number };
   levels?: { n: number; name: string; from: number; perks: string[] }[];
-  catalog?: { kind: 'color' | 'bg' | 'frame' | 'effect' | 'mascot' | 'acc' | 'skin'; id: string; base: number; price: number; owned: boolean; minLevel?: number; locked?: boolean }[];
+  catalog?: { kind: 'color' | 'bg' | 'frame' | 'effect' | 'mascot' | 'acc' | 'skin'; id: string; base: number; price: number; owned: boolean; minLevel?: number; locked?: boolean; diamonds?: number }[];
+  /** Diamonds: reaching level n gives n; also bought; spent only on premium items. */
+  diamonds?: { balance: number; earned: number; bought: number; spent: number; nextLevelGives: number };
   unlocked?: string[];
   frame?: string;
 }
@@ -46,7 +50,14 @@ export const onRewards = (l: () => void) => (listeners.add(l), () => listeners.d
 const key = () => 'rewards:' + (currentUser()?.userId ?? '');
 
 function set(r: Rewards | null) {
+  const prev = current;
   current = r;
+  // level up: the assistant congratulates first (and tells about the diamonds it earned)
+  if (prev && r && r.level.n > prev.level.n) {
+    const gained = (r.diamonds?.earned ?? 0) - (prev.diamonds?.earned ?? 0);
+    const gems = gained > 0 ? tr`קיבלת ${gained} יהלומים, ואפשר לקנות בהם פריטי פרימיום בחנות.` : '';
+    import('./nudges').then(({ assistantEvent }) => assistantEvent('level', tr`עלית לרמה ${r.level.n}! ${gems} הרמה עולה רק מפעילות אמיתית, אז זה כולו שלך.`)).catch(() => {});
+  }
   if (r) kvSet(key(), r).catch(() => {});
   listeners.forEach((l) => l());
 }
@@ -67,7 +78,7 @@ export function refreshRewards(): Promise<void> {
   return inflight;
 }
 
-export async function spend(item: 'freezeDay' | 'freezeWeek' | 'chat10' | 'color' | 'cosmetic', extra: Record<string, string> = {}): Promise<void> {
+export async function spend(item: 'chat10' | 'color' | 'cosmetic' | 'diamond', extra: Record<string, string> = {}): Promise<void> {
   const r = await call<{ rewards: Rewards }>('spend', { item, ...extra });
   set(r.rewards);
 }

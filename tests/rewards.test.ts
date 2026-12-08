@@ -65,7 +65,7 @@ describe('rewards', () => {
 
   it('levels unlock perks: assistant messages, free items and store discounts', () => {
     const { be, t } = setup();
-    const many = Array.from({ length: 60 }, (_, i) => {
+    const many = Array.from({ length: 140 }, (_, i) => {
       const d = new Date(Date.UTC(2023, 0, 1 + 7 * i)).toISOString().slice(0, 10);
       return wk(d, Array.from({ length: 7 }, () => day({ breakfast: 'V', lunch: 'V', dinner: 'V', sport: { status: 'V', label: 'ריצה', countsAsWorkout: true } })), 90);
     });
@@ -109,7 +109,28 @@ describe('rewards', () => {
     const dragon = r.catalog.find((c: any) => c.kind === 'mascot' && c.id === 'dragon');
     expect(dragon).toMatchObject({ minLevel: 8, locked: true });
     expect(r.catalog.find((c: any) => c.kind === 'mascot' && c.id === 'rabbit')).toMatchObject({ minLevel: 0, locked: false });
-    expect(be.post({ action: 'spend', token: t, item: 'cosmetic', kind: 'mascot', id: 'dragon' }).error).toMatch(/נפתח ברמה 8/);
+    expect(be.post({ action: 'spend', token: t, item: 'cosmetic', kind: 'mascot', id: 'dragon' }).error).toMatch(/יהלומים/);
+  });
+
+  it('diamonds: earned by levelling up (level n gives n), spent on premium items, never on coins', () => {
+    const { be, t } = setup();
+    let r = be.post({ action: 'rewards', token: t }).rewards;
+    expect(r.diamonds).toMatchObject({ balance: 0, earned: 0, nextLevelGives: 2 });
+    expect(be.post({ action: 'spend', token: t, item: 'diamond', kind: 'mascot', id: 'eagle' }).error).toMatch(/אין מספיק יהלומים/);
+    const lots = Array.from({ length: 12 }, (_, i) => wk(new Date(Date.UTC(2026, 8, 6 + 7 * i)).toISOString().slice(0, 10), Array.from({ length: 7 }, () => full(true)), 100));
+    be.post({ action: 'putWeeks', token: t, weeks: lots });
+    r = be.post({ action: 'rewards', token: t }).rewards;
+    let sum = 0; for (let k = 2; k <= r.level.n; k++) sum += k;
+    expect(r.diamonds.earned).toBe(sum);
+    expect(r.catalog.find((c: any) => c.kind === 'mascot' && c.id === 'eagle').diamonds).toBe(12);
+    if (r.diamonds.balance >= 12) {
+      const coins = r.balance;
+      const after = be.post({ action: 'spend', token: t, item: 'diamond', kind: 'mascot', id: 'eagle' }).rewards;
+      expect(after.unlocked).toContain('mascot:eagle');
+      expect(after.diamonds.balance).toBe(r.diamonds.balance - 12);
+      expect(after.balance).toBe(coins); // coins untouched
+      expect(after.level.n).toBe(r.level.n); // spending never lowers the level
+    }
   });
 
   it('assistant characters and accessories are store items', () => {
@@ -169,7 +190,7 @@ describe('rewards', () => {
     expect(be.post({ action: 'myInvite', token: t })).toMatchObject({ used: 7, rewarded: 5 });
   });
 
-  it('spends coins: freeze a day for the lunch streak, buy bot messages, unlock a color', () => {
+  it('spends coins: freezes are no longer sold, buy bot messages, unlock a color', () => {
     const { be, t } = setup();
     be.properties.set('OPENAI_API_KEY', 'sk');
     be.properties.set('CHAT_DAILY_LIMIT', '1');
@@ -177,18 +198,15 @@ describe('rewards', () => {
     be.post({ action: 'putWeeks', token: t, weeks: many });
     // balance 4×5 + 4×10 + 5 + 30 = 95
     expect(be.post({ action: 'spend', token: t, item: 'color', color: 'gold' }).error).toMatch(/מספיק/);
-    let r = be.post({ action: 'spend', token: t, item: 'freezeDay', date: '2026-12-05' }).rewards;
-    expect(r.frozenDays).toEqual(['2026-12-05']);
-    expect(r.balance).toBe(45);
-    expect(be.post({ action: 'spend', token: t, item: 'freezeDay', date: '2026-12-05' }).error).toMatch(/כבר/);
-    expect(be.post({ action: 'spend', token: t, item: 'freezeDay', date: '2026-11-01' }).error).toMatch(/14/);
-    r = be.post({ action: 'spend', token: t, item: 'chat10' }).rewards;
+    expect(be.post({ action: 'spend', token: t, item: 'freezeDay', date: '2026-12-05' }).error).toMatch(/לא נמכרות/);
+    expect(be.post({ action: 'spend', token: t, item: 'freezeWeek', date: '2026-11-29' }).error).toMatch(/לא נמכרות/);
+    let r = be.post({ action: 'spend', token: t, item: 'chat10' }).rewards;
     expect(r.chatCredits).toBe(10);
     be.post({ action: 'chat', token: t, messages: [] });
     be.post({ action: 'chat', token: t, messages: [] }); // over the daily limit: uses a credit
     r = be.post({ action: 'rewards', token: t }).rewards;
     expect(r.chatCredits).toBe(9);
-    expect(r.balance).toBe(15);
+    expect(r.balance).toBe(65);
   });
 
   it('levels come from lifetime coins, and the leaderboard ranks by period', () => {

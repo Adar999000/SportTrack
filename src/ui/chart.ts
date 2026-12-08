@@ -1,5 +1,6 @@
 import { addDays, daysBetween, formatShort, fromISO, MONTH_NAMES, todayISO } from '../dates';
-import { quarterTrends, weightSegments, type WeightPoint } from '../stats';
+import { quarterTrends, weighEveryOf, weightSegments, type WeightPoint } from '../stats';
+import { getSettings } from '../store';
 import { h, s } from './dom';
 import { t } from '../i18n';
 
@@ -58,7 +59,7 @@ export function weightChart(all: WeightPoint[], opts: ChartOptions = {}): HTMLEl
     h('div', { class: 'chart-top' },
       seg,
       h('div', { class: 'legend' },
-        h('span', { class: 'lg lg-line' }, t('משקל התחלתי')),
+        h('span', { class: 'lg lg-line' }, t('שקילה')),
         h('span', { class: 'lg lg-trend' }, t('מגמה רבעונית')),
         opts.goal ? h('span', { class: 'lg lg-goal' }, '🎯 ', t('יעד')) : '',
       ),
@@ -84,7 +85,7 @@ function svgChart(points: WeightPoint[], opts: ChartOptions): SVGElement {
   const x = (d: string) => m.left + (daysBetween(first, d) / span) * iw; // time flows left → right
   const y = (v: number) => m.top + ih - ((v - lo) / (hi - lo)) * ih;
 
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('גרף משקל התחלתי שבועי'), class: 'chart-svg' });
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('גרף השקילות'), class: 'chart-svg' });
   const step = niceStep((hi - lo) / 4);
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
     svg.append(s('line', { x1: m.left, x2: W - m.right, y1: y(v), y2: y(v), class: 'grid' }));
@@ -121,7 +122,7 @@ function svgChart(points: WeightPoint[], opts: ChartOptions): SVGElement {
   for (const q of quarterTrends(points)) {
     svg.append(s('line', { x1: x(q.startDate), y1: y(q.startFit), x2: x(q.endDate), y2: y(q.endFit), class: 'trend' }));
   }
-  for (const seg of weightSegments(points)) {
+  for (const seg of weightSegments(points, weighEveryOf(getSettings()))) {
     if (seg.length > 1) svg.append(s('polyline', { points: seg.map((p) => `${x(p.date)},${y(p.weight)}`).join(' '), class: 'line' }));
   }
   for (const p of points) svg.append(s('circle', { cx: x(p.date), cy: y(p.weight), r: points.length > 120 ? 2.2 : 3, class: 'dot' }));

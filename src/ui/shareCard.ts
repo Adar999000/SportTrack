@@ -20,7 +20,7 @@ export function availableAchievements(): Achievement[] {
   const today = todayISO();
   const r = getRewards();
   if (r) {
-    out.push({ icon: '🏅', title: tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`, subtitle: tr`${r.lifetime.toLocaleString('en-US')} מטבעות נצברו`, tone: 'gold' });
+    out.push({ icon: '🏅', title: tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`, subtitle: tr`${(r.xp ?? r.lifetime).toLocaleString('en-US')} נקודות פעילות`, tone: 'gold' });
     for (const [id, n] of Object.entries(r.badges)) {
       const b = BADGES[id];
       if (b && n) out.push({ icon: b.icon, title: t(b.name), subtitle: n > 1 ? tr`הושג ${n} פעמים` : t('תג חדש!'), tone: 'purple' });
@@ -77,7 +77,7 @@ export async function cardImage(a: Achievement): Promise<Blob> {
   if (name) g.fillText(name, W / 2, 1150);
   g.font = `800 50px ${font}`;
   g.globalAlpha = 1;
-  g.fillText('✅ ' + t('משמעת אישית'), W / 2, 1260);
+  g.fillText('✅ Konjo', W / 2, 1260);
   return new Promise((res) => c.toBlob((b) => res(b!), 'image/png'));
 }
 
@@ -97,7 +97,7 @@ export async function shareOutside(a: Achievement): Promise<void> {
   track('share:outside');
   const blob = await cardImage(a);
   const file = new File([blob], 'mishmaat.png', { type: 'image/png' });
-  const text = `${a.icon} ${a.title} · ${a.subtitle}\n${t('משמעת אישית')}`;
+  const text = `${a.icon} ${a.title} · ${a.subtitle}\nKonjo`;
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
   } catch (e: any) { if (e?.name === 'AbortError') return; }

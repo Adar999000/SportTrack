@@ -1,3 +1,5 @@
+import { daysLeft, entitlements, isPro, planKind, proOn } from '../plan';
+import { proBadge } from './upsell';
 import { track } from '../analytics';
 import { mascot } from './mascot';
 import { goalChips } from './goalChips';
@@ -57,7 +59,7 @@ function renderOnboarding(root: HTMLElement): void {
     h('div', { class: 'field' }, h('span', { class: 'label' }, t('מה המטרות שלך? אפשר לבחור כמה')), chips.el),
     h('div', { class: 'field' },
       h('label', { for: 'ob-weight' }, t('משקל נוכחי (ק"ג, לא חובה)')), weight,
-      h('small', { class: 'hint', id: 'ob-weight-hint' }, t('נכנס כמשקל ההתחלתי של השבוע')), weightErr),
+      h('small', { class: 'hint', id: 'ob-weight-hint' }, t('נכנס כשקילה של השבוע')), weightErr),
     err,
     h('div', { class: 'row-btns two' }, save, skip),
   );
@@ -92,6 +94,24 @@ function renderOnboarding(root: HTMLElement): void {
 }
 
 /** First-time setup (onboarding) and later edits of name, photo and personal details. */
+/** A labelled group of menu rows on the "אני" tab. */
+function menuGroup(id: string, title: string, ...items: (HTMLElement | false | '')[]): HTMLElement {
+  return h('section', { class: 'card menu-group', 'aria-labelledby': id },
+    h('h2', { class: 'menu-group-title', id }, title),
+    h('div', { class: 'menu-list' }, items));
+}
+
+/** One line about the plan for the "התוכנית שלי" row. */
+function planLine(): string {
+  const e = entitlements();
+  const kind = planKind(e);
+  const left = daysLeft(e);
+  if (kind === 'trial') return t('ניסיון Pro: נשארו {days} ימים', { days: left ?? 0 });
+  if (kind === 'gift') return tr`Pro במתנה: נשארו ${left ?? 0} ימים`;
+  if (kind === 'pro') return e?.cancelAt ? tr`בוטל, פעיל עד ${formatShort(String(e.cancelAt).slice(0, 10))}` : t('Konjo Pro · המנוי פעיל');
+  return t('חינם · מה כלול ב-Pro');
+}
+
 export function renderProfileForm(root: HTMLElement, onboarding: boolean): void {
   if (onboarding) return renderOnboarding(root);
   const u = currentUser()!;
@@ -198,7 +218,7 @@ function twoFactorSheet() {
   const close = openSheet(t('אימות דו-שלבי'), body);
 }
 
-function deleteAccountSheet() {
+export function deleteAccountSheet() {
   const err = h('p', { class: 'form-error', role: 'alert', hidden: true });
   const pass = h('input', { id: 'del-pass', class: 'input', type: 'password', autocomplete: 'current-password' });
   const confirmWord = t('מחיקה');
@@ -265,7 +285,7 @@ export function renderProfile(root: HTMLElement): void {
   const go = (hash: string) => () => navigate(hash);
   root.replaceChildren(
     h('section', { class: 'card profile-head' },
-      avatar(u.name, u.photoId, 72, r?.frame ?? ''),
+      h('span', { class: 'avatar-wrap' }, avatar(u.name, u.photoId, 72, r?.frame ?? ''), isPro() ? proBadge('on-avatar', planKind() === 'gift') : ''),
       h('div', { class: 'profile-id' },
         h('h2', null, u.name),
         r ? h('div', { class: 'muted small' }, tr`רמה ${r.level.n} · ${levelLabel(r.level.name)}`) : h('div', { class: 'muted', dir: 'ltr' }, u.email),
@@ -273,20 +293,24 @@ export function renderProfile(root: HTMLElement): void {
       h('button', { class: 'btn', onclick: go(HASH.profileEdit) }, t('עריכה')),
     ),
     verifyCard({ onVerified: () => navigate(HASH.profile) }),
-    h('section', { class: 'card menu-list' },
-      menuItem('coin', t('מטבעות וחנות'), t('אתגרים אישיים, רמות וחנות'), go(HASH.rewards)),
+    // "התוכנית שלי" first once Pro exists, then four labelled groups (T57); DOM order = visual order
+    proOn() ? h('section', { class: 'card menu-list menu-plan' }, menuItem('crown', t('התוכנית שלי'), planLine(), go(HASH.pro))) : '',
+    menuGroup('mg-community', t('קהילה וחנות'),
       menuItem('feed', t('קהילה ואתגרים'), t('פיד, אתגרים עם חברים ותחרויות'), go(HASH.feed)),
+      menuItem('coin', t('מטבעות וחנות'), t('אתגרים אישיים, רמות וחנות'), go(HASH.rewards)),
+      menuItem('mail', t('הזמנת חברים'), t('קישור אישי, ומטבעות לשניכם'), go(HASH.share))),
+    menuGroup('mg-tools', t('הכלים שלי'),
       menuItem('week', t('תוכניות אימון'), t('5 ק"מ ב-8 שבועות, כוח בבית ועוד'), go(HASH.plans)),
-      menuItem('music', t('מוזיקה'), t('Spotify ו-Apple Music לאימונים'), go(HASH.music)),
       menuItem('star', t('המטרות שלי'), t('מה חשוב לך, והאפליקציה מתאימה את עצמה'), go(HASH.goals)),
       menuItem(mascot(34, 'mi-mascot'), t('עוזר AI'), t('שאלות על הנתונים שלך'), go(HASH.chat)),
+      menuItem('music', t('מוזיקה'), t('Spotify ו-Apple Music לאימונים'), go(HASH.music))),
+    menuGroup('mg-help', t('עזרה'),
       menuItem('info', t('מצאתי באג / יש לי רעיון'), t('אנחנו בבטא: כל הערה עוזרת ומגיעה ישר למנהל'), () => openAssistant('support')),
-      menuItem('info', t('על האפליקציה'), t('דף ההסבר, לשתף עם מי שעוד לא מכיר'), go('#about')),
-      menuItem('mail', t('הזמנת חברים'), t('קישור אישי, ומטבעות לשניכם'), go(HASH.share)),
       menuItem('access', t('נגישות'), t('גודל טקסט, ניגודיות, עצירת אנימציות'), () => openAccessibility()),
+      menuItem('info', t('על האפליקציה'), t('דף ההסבר, לשתף עם מי שעוד לא מכיר'), go('#about'))),
+    menuGroup('mg-settings', t('הגדרות'),
       menuItem('settings', t('הגדרות'), t('תצוגה, תזכורות, ייבוא וגיבוי'), go(HASH.settings)),
-      isAdmin() && menuItem('admin', t('ניהול'), t('משתמשים, אנליטיקס ופניות'), go(HASH.admin)),
-    ),
+      isAdmin() && menuItem('admin', t('ניהול'), t('משתמשים, אנליטיקס ופניות'), go(HASH.admin))),
     h('details', { class: 'card fold' },
       h('summary', null, t('הפרטים שלי')),
       h('div', { class: 'details' },

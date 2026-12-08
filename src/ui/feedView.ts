@@ -1,3 +1,4 @@
+import { proBadge } from './upsell';
 import { verifyCard } from './verifyCard';
 import { t, tr } from '../i18n';
 import { call, NetworkError } from '../api';
@@ -20,7 +21,7 @@ import { cardPreview, openShareAchievement, shareOutside, visibilitySelect, type
 
 export interface Post {
   id: string; at: string; kind: string; text: string; data: any; photoId: string | null; visibility: 'all' | 'friends'; status: string; mine: boolean;
-  author: { userId: string; name: string; photoId: string | null; frame: string; level: number; levelName: string; team?: boolean };
+  author: { userId: string; name: string; photoId: string | null; frame: string; level: number; levelName: string; team?: boolean; /** Pro member (T41) */ pro?: boolean };
   likes: number; liked: boolean; comments: { id: string; userId: string; name: string; text: string; at: string }[];
 }
 export interface CompEvent { id: string; title: string; date: string; location: string; type: string; url: string; details: string; status: string; mine: boolean }
@@ -107,18 +108,18 @@ function postCard(p: Post, reload: () => void): HTMLElement {
     h('header', { class: 'post-head' },
       p.author.team ? h('span', { class: 'team-avatar', 'aria-hidden': 'true' }, logo(42)) : avatar(p.author.name, p.author.photoId, 42, p.author.frame),
       h('div', { class: 'post-who' },
-        h('strong', null, p.author.name, p.author.team ? h('span', { class: 'team-badge' }, icon('check', 12), ' ', t('רשמי')) : ''),
+        h('strong', null, p.author.team ? t(p.author.name) : p.author.name, p.author.team ? h('span', { class: 'team-badge' }, icon('check', 12), ' ', t('רשמי')) : p.author.pro ? proBadge('inline') : ''),
         h('span', { class: 'muted small' }, p.author.team ? '' : tr`רמה ${p.author.level} · ${levelLabel(p.author.levelName)} · `, ago(p.at), ' · ', icon(p.visibility === 'friends' ? 'feed' : 'globe', 14)),
       ),
       h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': t('אפשרויות'), onclick: more }, '⋯'),
     ),
     p.status !== 'ok' && h('p', { class: 'hint' }, t('הפוסט מוסתר עד שהמנהל יבדוק אותו.')),
-    p.text && h('p', { class: 'post-text' }, p.text),
+    p.text && h('p', { class: 'post-text' }, p.author.team ? t(p.text) : p.text),
     p.kind === 'achievement' && p.data && cardPreview(p.data as Achievement),
     p.kind === 'event' && p.data && eventMini(p.data as CompEvent),
     p.kind === 'meetup' && p.data && meetupCard(p),
     p.author.team && typeof p.data?.image === 'string' && /^team\/[a-z0-9-]+\.webp$/.test(p.data.image)
-      ? h('img', { class: 'post-photo team-photo', src: p.data.image, alt: p.text.split('\n')[0].slice(0, 120), loading: 'lazy', width: 720, height: 900 })
+      ? h('img', { class: 'post-photo team-photo', src: p.data.image, alt: t(p.text).split('\n')[0].slice(0, 120), loading: 'lazy', width: 720, height: 900 })
       : p.data?.photos?.length > 1 ? postGallery(p.data.photos as string[]) : p.photoId && postPhoto(p.photoId),
     h('footer', { class: 'post-actions' },
       likeBtn,

@@ -6,11 +6,13 @@
  * Secrets / settings: OPENAI_API_KEY (secret), OPENAI_MODEL, CHAT_MAX_REPLY_TOKENS, CHAT_DAILY_LIMIT,
  * CHAT_GLOBAL_DAILY_LIMIT, MONTHLY_AI_BUDGET, AI_PRICE_IN, AI_PRICE_OUT (optional function env vars).
  */
-import { admin, bump, env, fail, getSetting, type Me, must, peekCounter, type Req, setSetting } from './ctx.ts';
+import { admin, bump, env, fail, getSetting, type Me, must, peekCounter, type Req, selectAll, setSetting } from './ctx.ts';
+import { summaryOf } from './admin.ts';
 import {
-  CHAT_GLOBAL_DAILY_LIMIT, CHAT_DAILY_LIMIT, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
+  adminChatContext, chatGlobalLimitFor, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
   chatUserContext, DEFAULT_AI_BUDGET, DEFAULT_MODEL, perksFor, PUBLIC_CHAT_HISTORY, publicSystemPrompt, todayStr, toolAction, TOOLS_GUIDE,
 } from './logic.ts';
+import { entitlementsOf } from './billing.ts';
 import { createMessage } from './messages.ts';
 import { rewardsOf } from './rewards.ts';
 
@@ -19,15 +21,15 @@ type Msg = { role: string; content: string; tool_calls?: unknown[]; tool_call_id
 const day = () => new Date().toISOString().slice(0, 10);
 const spendKey = () => 'AI_SPEND_' + new Date().toISOString().slice(0, 7);
 
-function apiKey(): string {
+export function apiKey(): string {
   const k = env('OPENAI_API_KEY');
   if (!k) fail('הבוט עדיין לא הוגדר (חסר מפתח OpenAI)');
   return k;
 }
 
 /** One chat completion, counted against the monthly budget (openai). */
-async function openai(key: string, messages: Msg[], tools: unknown[] | null) {
-  const budget = Number(env('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET;
+export async function openai(key: string, messages: Msg[], tools: unknown[] | null, opts?: { json?: boolean; maxTokens?: number }) {
+  const budget = Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(env('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET;
   if ((await getSetting<number>(spendKey(), 0)) >= budget) fail('העוזר הגיע לתקציב החודשי שלו ויחזור בתחילת החודש הבא.');
   const payload: Record<string, unknown> = {
     model: env('OPENAI_MODEL') || DEFAULT_MODEL,
@@ -36,6 +38,8 @@ async function openai(key: string, messages: Msg[], tools: unknown[] | null) {
     temperature: CHAT_TEMPERATURE,
   };
   if (tools && tools.length) payload.tools = tools;
+  if (opts?.json) payload.response_format = { type: 'json_object' };
+  if (opts?.maxTokens) payload.max_tokens = opts.maxTokens;
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
@@ -60,26 +64,33 @@ function israelNow() {
 export async function chat(me: Me, req: Req) {
   const key = apiKey();
   const rw = await rewardsOf(me.p).catch(() => null);
-  const limit = (Number(env('CHAT_DAILY_LIMIT')) || CHAT_DAILY_LIMIT) + (rw ? perksFor(rw.level.n).chatBonus : 0);
-  const globalLimit = Number(env('CHAT_GLOBAL_DAILY_LIMIT')) || CHAT_GLOBAL_DAILY_LIMIT;
+  // free 5 / pro 60 when subscriptions are on, otherwise CHAT_DAILY_LIMIT (20); plus the level bonus
+  const limit = (await entitlementsOf(me.p)).limits.chatDaily + (rw ? perksFor(rw.level.n).chatBonus : 0);
+  const budget = Number(await getSetting<number>('MONTHLY_AI_BUDGET', 0)) || Number(env('MONTHLY_AI_BUDGET')) || DEFAULT_AI_BUDGET;
+  const globalLimit = chatGlobalLimitFor(Number(env('CHAT_GLOBAL_DAILY_LIMIT')), budget, env('OPENAI_MODEL') || DEFAULT_MODEL, Number(env('AI_PRICE_IN')), Number(env('AI_PRICE_OUT')));
   const ck = 'chat-' + me.id + '-' + day(), gk = 'chat-all-' + day();
   let useCredit = false;
   if ((await peekCounter(ck)) >= limit) {
     if ((Number(me.p.chat_credits) || 0) > 0) useCredit = true;
     else fail('הגעת למגבלת ההודעות היומית לבוט (' + limit + '). אפשר לחזור מחר או לקנות הודעות במטבעות.');
   }
-  if ((await peekCounter(gk)) >= globalLimit) fail('הבוט הגיע למגבלה היומית הכללית. אפשר לחזור מחר.');
+  // Pro (and everyone while subscriptions are off) isn't stopped by the shared cap; the monthly budget still applies.
+  if ((await peekCounter(gk)) >= globalLimit && !(await entitlementsOf(me.p)).pro) fail('הבוט הגיע למגבלה היומית הכללית. אפשר לחזור מחר.');
 
   const isAdmin = me.p.role === 'admin';
-  // TODO: the admin's statistical views (scope "all" / another userId) need userSummary, not ported yet.
-  if (isAdmin && (req.scope === 'all' || (req.userId && req.userId !== me.id))) fail('הפעולה עוד לא זמינה בשרת החדש');
+  const adminScope = isAdmin && (req.scope === 'all' || (req.userId && req.userId !== me.id));
   const weeks = must(await me.db.from('weeks').select('sunday, start_weight, workouts, meals_pct, data').eq('user_id', me.id), 'weeks') as
     { sunday: string; start_weight: number | null; workouts: number | null; meals_pct: number | null; data: unknown }[];
-  const context = 'נתוני המשתמש:\n\n' + chatUserContext({ name: me.p.name, profile: me.p.profile || {} },
+  // The admin's views of others get statistical summaries only, and no tools that change data.
+  const context = adminScope
+    ? adminChatContext(req.scope === 'all'
+      ? await Promise.all((await selectAll<{ id: string }>('profiles', 'id')).map((p) => summaryOf(p.id)))
+      : [await summaryOf(String(req.userId))], req.scope !== 'all')
+    : 'נתוני המשתמש:\n\n' + chatUserContext({ name: me.p.name, profile: me.p.profile || {} },
     weeks.map((w) => ({ sunday: String(w.sunday), weight: w.start_weight === null ? null : Number(w.start_weight), workouts: w.workouts, mealsPct: w.meals_pct === null ? null : Number(w.meals_pct), data: w.data })), rw);
   const { dateLine, hour } = israelNow();
   const msgs: Msg[] = [{ role: 'system', content: chatSystemPrompt(dateLine, hour, context) + '\n\n' + TOOLS_GUIDE }, ...chatHistory(req.messages, CHAT_HISTORY, 1200)];
-  let msg = await openai(key, msgs, CHAT_TOOLS);
+  let msg = await openai(key, msgs, adminScope ? CHAT_TOOLS.filter((t) => t.function.name === 'open_page') : CHAT_TOOLS);
   const actions: Record<string, unknown>[] = [];
   if (msg.tool_calls && msg.tool_calls.length) {
     const calls = (msg.tool_calls as { id: string; function: { name: string; arguments?: string } }[]).slice(0, 8);

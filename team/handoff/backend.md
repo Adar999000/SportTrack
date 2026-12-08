@@ -1,6 +1,116 @@
 # Handoff: backend
 
 ## Done
+### T69 — launch readiness payload (status: review)
+- `adminSettings.readiness` = `{proEnabled, paddleApiKey, paddleEnv, priceMonthly, priceYearly, priceFounding, openaiKey, model,
+  aiBudget, aiSpent, mailLeftToday, launchMode, stravaConfigured, spotifyConfigured, lastBackupAt, webhookLastSeenAt, webhookLastOkAt}`.
+- Decision: "booleans only, never values" applied to secrets — keys, price ids and client ids are only set/not set. Non-secret facts
+  are values so the checklist is useful: `paddleEnv` 'sandbox'|'live', `model` name, budget/spent numbers, mail left, ISO timestamps.
+- Webhook: `webhookLastSeenAt` = last well-formed Paddle webhook that arrived; `webhookLastOkAt` (extra) = last one whose
+  subscription our key could read back from Paddle — the second proves the key/environment are right.
+- Supabase: same shape (`logic.readinessFor`); `lastBackupAt` comes from a `LAST_BACKUP_AT` setting only if the owner schedules an
+  extra export (Supabase keeps its own daily backups), otherwise null. Tests: `tests/readiness.test.ts` (incl. no secret in the payload, parity).
+
+### T67 — launch capacity (status: review)
+- (a) Shared daily chat cap: `CHAT_GLOBAL_DAILY_LIMIT` if set, else budget ÷ cost of a typical message (2000 in / 300 out tokens at
+  the model's price) ÷ 30, never below 1000 (at $5 and gpt-4.1-mini that's the floor; $100 → 2604). Pro users — and everyone while
+  `PRO_ENABLED` is off ("legacy") — are not stopped by it; the monthly budget is still checked on every call.
+- (b) `track` and the landing counters use `tryLock(0)` and answer `{ok, skipped: true}` when the lock is busy; user writes still
+  wait (`withLock`). Supabase needs no change (atomic SQL, no global lock).
+- (c) `LAUNCH_MODE` (Script property or admin `setSiteConfig {launchMode}`; sets `LAUNCH_SINCE`): accounts younger than 48 h can
+  post without verifying and get no verification mail (`sendVerifyCode` → `{ok, launchMode: true}`); 2FA and reset codes unchanged;
+  older accounts keep the usual rule. `adminSettings.launch = {on, since, graceHours}`.
+- Tests: `tests/launch-capacity.test.ts` (+ parity). The mock gained `tryLock` and `setLockBusy()`. Mirrored in Supabase (chat cap, launch mode, admin).
+
+### T66 — Pro analytics events + adminPro (status: review)
+- `track`: `pro:*` names are an allow-list — `pro:view`, `pro:prompt-dismiss`, `pro:trial-start`, `pro:checkout-start`, `pro:paid`,
+  `pro:cancel`, `pro:prompt:m1`…`m8`, and (added so the dismiss rate per moment is possible) `pro:prompt-dismiss:m1`…`m8`.
+  `onboarding:done/skip`, `invite:share` pass under the general name rule as before.
+- `adminPro {days: 7|30|90}` (admin, cached 10 min, counts only): activeUsers, proViewers/proViewRate, sawPromptOrPage,
+  trialStarts/trialStartRate (among people who saw a prompt or the Pro page), checkoutStarts/Users, trialsEnded/Converted/trialToPaid
+  (paid between trial start and 3 days after the 14-day end), paidNow/paidRate, mrr, foundingUsed/Seats, churn30d
+  {payingAtStart, lost, rate}, cancels, prompts {shown, dismissed, dismissRate, byMoment m1..m8 {shown, users, dismissed,
+  dismissRate, trials}, trialsWithoutPrompt}. Percentages are null under 5 in the denominator. Admin and test accounts excluded.
+- Decisions: trials, payments, cancels and churn come from the server-written Subscriptions log (client `pro:paid` /
+  `pro:trial-start` events are kept for the funnel but not trusted for money numbers); attribution = last moment shown on or
+  before the trial-start day, same-day ties → the higher moment number (documented in code, tested).
+- Tests: `tests/pro-analytics.test.ts` (+ parity with the Supabase port). Supabase: `billing.adminPro`, `logic.proKpisFor`, `trackAllowed`.
+
+### T63 — Pro features on the server (status: review)
+- `weeklyPlan {goal?, regenerate?}` (Pro): own prompt, `response_format: json_object`, 900 tokens; answer cleaned to
+  `{week, habit, days[7] {date, workout, meal, tip}}` (server dates, ≤140 chars, empty workout → "מנוחה").
+  Returns `{plan, cached, regenerationsLeft, reply}` (`reply` = text version, so the current client keeps working).
+  Cached per user per plan week (`Users.extra.weeklyPlan`; Supabase `profiles.weekly_plan`); re-opening never calls the AI;
+  `regenerate: true` up to 2 times a week. Decision: a plan asked for Mon–Sat is for the coming week, on Sunday for this week.
+- `monthlyReport {month?}` (Pro when on): days, full days + %, meals by type (v/x/pct) and overall %, workouts (marked days),
+  recorded workouts count/minutes/km (from the `wo:` docs, Israel dates), weight change + weigh-ins, best full-day streak,
+  top weekday (most workouts, else most full days; 0 = Sunday), previous month + change. Future months fall back to this month.
+- `advancedStats` (Pro when on): 12 weekly points oldest first `{weekStart, mealsPct, workouts, fullDays, weight, minutes, km}`.
+- Tests: `tests/pro-features.test.ts` (behaviour + parity with the Supabase port). Supabase: `_shared/pro.ts`, rules in logic.ts,
+  `openai()` takes JSON/token options, export copies `weeklyPlan`.
+
+### T62 — Supabase port complete (status: review)
+- Ported in 5 pushed chunks: support messages (+admin inbox), duels/group goals/challenge chat/settling, events (+admin),
+  Strava (+ new `strava-callback` function), all admin screens (userSummary + admin chat views, moderation, invites, roles,
+  history approval, audit, errors, analytics, site settings with a runtime AI budget), team posts (welcome, image series,
+  content calendar; claimed once via counters). `NOT_PORTED` now holds only `backupNow` and `serverUpdate`.
+- Parity tests: `tests/supabase-port.test.ts` (inbox, duels incl. coins/team goal/settling/validation, events, Strava mapping,
+  userSummary, admin chat prompt, errors, analytics, site settings, team posts).
+- Photos: new admin action `migratePhotos` in server.js copies Drive photos to Supabase Storage in resumable batches
+  (needs `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` Script properties during the move only). Export script: `--team-drip-n`,
+  and migrated projects are marked as already seeded.
+- Docs: runbook steps + owner go-live checklist in `backend/supabase/migrate-from-sheets.md`; status + short checklist in `docs/SCALING.md`.
+- Decisions: duels settle on read (as in Apps Script) and are safe to run twice; `deleteProperty` avoided (reset to '0').
+
+### siteConfig pricing (status: review)
+- `siteConfig` (public) now also returns `proEnabled` and `prices {monthly, yearly, founding (null when sold out), foundingLeft, currency}`;
+  same in Supabase (`publicPricesFor` in logic.ts). Tests in `tests/subscriptions.test.ts` and `tests/supabase-subscriptions.test.ts`.
+
+### T54 + T60 (status: review)
+- **T54** `deleteAccount` first cancels a live Paddle subscription with `effective_from: immediately` (a GET confirms an
+  already-canceled one); if Paddle can't confirm, nothing is deleted ("…ולכן החשבון לא נמחק"), so nobody is charged after deleting.
+  Rows, posts, photos, survey answers are removed as before; the Subscriptions log keeps only the opaque user id (accounting; in
+  Supabase `user_id` becomes null). A late Paddle webhook for a deleted user is ignored (`ok:false`); a second delete gets AUTH.
+  New `cancelSubscription` (renewal off, Pro until period end, `plan.cancelAt`; webhooks keep `cancelAt` from Paddle's
+  `scheduled_change`) and `exportData` (user + plan, plan history without refs, survey answers) for the export file.
+- **T60** `adminSettings.mail` = `{left, quota, used, usedPct, reserve, skippedToday, warning (≥80% used), exhausted}`
+  (`MAIL_DAILY_QUOTA`, `MAIL_RESERVE` properties override 100 / 20). Codes (verify, 2FA, reset) all go through `safeMail` as critical;
+  when the quota is gone they answer "לא הצלחנו לשלוח את הקוד כרגע (מכסת המיילים היומית נגמרה). נסו שוב בעוד שעה." and the stored
+  code is dropped so a retry isn't silently throttled. Ordinary mail stops at the reserve.
+- Tests: `tests/account-lifecycle.test.ts` (mocked Paddle + the mock's new `setMailQuota(n)`); parity in `tests/supabase-subscriptions.test.ts`.
+- Supabase: same behaviour (`billing.ts` cancelOnDelete/cancelSubscription/exportData, `ctx.mailStatus`, auth code messages),
+  plus a partial `adminSettings` port (config, AI spend, mail, verifyPosting, subscriptions; no Drive backups).
+
+### T41 — subscriptions on the server (status: review; SERVER_VERSION to be bumped by the chief on release)
+- Off unless Script property `PRO_ENABLED = '1'`: until then `user.plan.enabled = false`, everyone is treated as Pro and today's limits apply.
+- `Users.extra.plan = {tier, until, source, trialUsed, subscriptionId, status, priceId, priceKind, launchGranted, updatedAt}`.
+  `user.plan` (entitlements) comes back in login/register/me and from the `plan` action: `{enabled, tier, pro, until, source, status,
+  trialAvailable, limits: {chatDaily, trackers}, features: {weeklyPlan, gpsExport}, prices: {monthly, yearly, founding, foundingLeft, currency}}`.
+- Actions: `startTrial` (14 days, once), `checkoutUrl {plan: monthly|yearly|founding}` (Paddle draft transaction, `custom_data.userId`,
+  returns `checkout.url`), `weeklyPlan {goal?}` (Pro; one assistant message), `adminGrantPro {userId, days}` (0 = end),
+  `adminSubscriptions`; `adminSettings.subscriptions` has counts + MRR (ILS). `Subscriptions` sheet = audit log.
+- Webhook: Paddle posts to the web app URL; the server spots `event_type` + `data` (or `action: 'paddleWebhook'`), takes only the
+  `sub_`/`txn_` id, fetches the subscription from the Paddle API with `PADDLE_API_KEY` and trusts only that (owner from its
+  `custom_data.userId`, our prices only). Applying the same state twice changes and logs nothing. Hourly cap 600 calls.
+- Limits when on: chat 5 free / 60 Pro (+ level bonus + credits; `CHAT_FREE_LIMIT`/`CHAT_PRO_LIMIT` override), custom trackers 2 on free
+  (`putDocs` returns `refused` + reason; existing trackers keep syncing; deleting one frees a place), `weeklyPlan` Pro-only;
+  GPS export is done on the device, so the server only sends `features.gpsExport` — the client must hide/lock the export button.
+  Pro-only answers start with `PRO:`; `src/api.ts` turns them into `ProRequiredError` + a `need-pro` window event.
+- Decisions: existing users = created before `PRO_LAUNCH` (set automatically the first time the server runs with PRO_ENABLED=1) get
+  30 days once, lazily on their next request (also before a trial, so they keep the trial for later); past_due keeps Pro 3 days
+  after the period end; canceled ends at Paddle's `canceled_at`; founding seats = first 100 distinct users with a founding
+  activation in the log; admins always count as Pro; prices shown/MRR use ₪19.90 / ₪149 / ₪9.90 (the charge is Paddle's price).
+- Tests: `tests/subscriptions.test.ts` (13, mocked Paddle API via the mock's new `fetchHandler`), `tests/api-transport.test.ts` (PRO:).
+- Supabase mirror: `profiles.plan`, `subscriptions` log table (admin read, function writes), `_shared/billing.ts` with the same actions
+  and rules (`logic.ts`: entitlementsFor, launchGiftPatch, trialPatch, grantPatch, subscriptionPatch, subscriptionStatsFor,
+  trackerFilter, weeklyPlanPrompt), chat limit and putDocs tracker limit; the webhook there also checks `Paddle-Signature` when
+  `PADDLE_WEBHOOK_SECRET` is set. Parity: `tests/supabase-subscriptions.test.ts`. Export script copies plans + Subscriptions tab.
+- Owner setup (names only): Paddle account (sandbox first), three prices, Script properties `PADDLE_API_KEY`, `PADDLE_ENV`,
+  `PADDLE_PRICE_MONTHLY`, `PADDLE_PRICE_YEARLY`, `PADDLE_PRICE_FOUNDING`, a webhook destination = the web app URL with events
+  subscription.activated/updated/canceled/past_due and transaction.completed, a default payment link (checkout page) in Paddle,
+  then `PRO_ENABLED = '1'`. Caveat: Apps Script answers POSTs through a 302 redirect; if Paddle marks deliveries as failed it
+  retries, which is harmless (idempotent), but check the first sandbox deliveries.
+
 ### Chat 6.14.0 mirrored in the Supabase port (status: review)
 - `chat` and `publicChat` were not ported yet, so they are now (`_shared/chat.ts`): same system prompts (generated from server.js
   into `logic.ts`), 12-message history (1200 chars) / 6 for visitors (500), max_tokens 500, temperature 0.7, `gpt-4.1-mini`,
@@ -82,13 +192,15 @@
 - Full steps: `backend/supabase/migrate-from-sheets.md`.
 
 ## In progress / left
-- Port the rest: duels (+ nightly settle via pg_cron), events, support messages, moderation/admin, chat/publicChat, Strava, team drip posts.
-- Photo copy Drive → Storage script (step 10 in the .md).
 - Leaderboard is still computed for all users (cached 5 min) like today; for scale make it a table refreshed by a scheduled job.
-- Chat: the admin's statistical views (scope all / another user) wait for `userSummary`.
 - `getPhoto` still returns base64; switch to signed URLs with a small client change.
 
 ## Requests to other agents
+- frontend (T67): admin toggle for `launchMode` (in site settings) showing `adminSettings.launch`; when `sendVerifyCode` answers `launchMode: true`, hide the verify prompt.
+- frontend (T46/T47 events): send `pro:prompt:m<n>` when a prompt is shown and `pro:prompt-dismiss:m<n>` when it's dismissed (plain `pro:prompt-dismiss` still counts in the total).
+- frontend (T63): render `weeklyPlan.plan` as 7 day cards + habit with a "build again" button (`regenerate`, show `regenerationsLeft`); monthly report screen from `monthlyReport.report`; trend charts from `advancedStats.weeks`.
+- frontend (T54/T60): Settings export should add `call('exportData')`; a "cancel subscription" button (`cancelSubscription`, show `plan.cancelAt`); admin card for `adminSettings.mail` with the 80% warning.
+- frontend (T41): show `user.plan`, a paywall on `need-pro` / `ProRequiredError`, trial + checkout buttons (`checkoutUrl` → open url), lock GPS export when `!plan.features.gpsExport`, show `putDocs.refused`.
 - frontend (T27): include `surveyStatus().answers` in the JSON export (settings → ייצוא JSON) so users get their own answers.
 - frontend/T23/T28: admin cards can call `adminFunnel` and `adminFeedback` (shapes above); `setTestAccount` needs a toggle in the users list.
 - chief/frontend: `src/errorReport.ts` posts straight to `API_URL` (Apps Script). On a Supabase build it should go through

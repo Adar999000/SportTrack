@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isNonWorkoutLabel } from '../src/model';
 import {
   allMealsRatio, countWorkouts, lunchStreak, mealRatio, monthlyStats, quarterTrends, smokingRatio,
-  warnings, weightPoints, weightSegments, weightSummary, workoutsInWeek, workoutWeekStreak,
+  warnings, weightPoints, weightSegments, weightSummary, workoutsInWeek, workoutWeekStreak, weighDueThisWeek, weighEveryOf, weighDayOf,
 } from '../src/stats';
 import { week } from './helpers';
 
@@ -158,5 +158,35 @@ describe('warnings', () => {
   it('is silent when things are up to date', () => {
     const weeks = [week('2024-01-07', { weight: 95, l: 'VVV....', sport: ['ריצה', null, null, null, null, null, null] })];
     expect(warnings(weeks, '2024-01-09')).toEqual([]);
+  });
+});
+
+describe('weigh-in rhythm', () => {
+  const wk = (sundayDate: string, startWeight?: number) => ({ sundayDate, startWeight, days: [] }) as any;
+  it('is due every week by default, not after a weigh-in this week', () => {
+    expect(weighDueThisWeek([wk('2026-11-22', 80)], '2026-12-01')).toBe(true);
+    expect(weighDueThisWeek([wk('2026-11-29', 80)], '2026-12-01')).toBe(false);
+  });
+  it('every 2 weeks: not due one week after a weigh-in, due after two', () => {
+    expect(weighDueThisWeek([wk('2026-11-22', 80)], '2026-12-01', 2)).toBe(false);
+    expect(weighDueThisWeek([wk('2026-11-15', 80)], '2026-12-01', 2)).toBe(true);
+  });
+  it('connects weigh-ins that follow the rhythm in the chart', () => {
+    const pts = [{ date: '2026-11-01', weight: 80 }, { date: '2026-11-15', weight: 79 }];
+    expect(weightSegments(pts, 1)).toHaveLength(2);
+    expect(weightSegments(pts, 2)).toHaveLength(1);
+  });
+  it('clamps settings', () => {
+    expect(weighEveryOf({ weighEvery: 9 })).toBe(4);
+    expect(weighDayOf({})).toBe(0);
+  });
+});
+
+describe('weigh-in warnings follow the rhythm', () => {
+  const wk = (sundayDate: string, startWeight?: number) => ({ sundayDate, startWeight, days: Array.from({ length: 7 }, () => ({ sport: {} })) }) as any;
+  it('every week: warns after 2 weeks without a weigh-in; every 2 weeks: only after 3', () => {
+    const weeks = [wk('2026-11-15', 80), wk('2026-11-22'), wk('2026-11-29')];
+    expect(warnings(weeks, '2026-12-01', 1).some((w) => /3|2/.test(w) && w.length > 5)).toBe(true);
+    expect(warnings(weeks, '2026-12-01', 3).filter((w) => /שקילה|weigh/i.test(w))).toHaveLength(0);
   });
 });

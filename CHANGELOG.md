@@ -1,5 +1,140 @@
 # Changelog
 
+## 6.46.0 (2026-12-06)
+
+- Today: "full day" (all 4 tasks marked, any mark) vs "perfect day" (4 × V) named consistently, with a ? help sheet.
+- Phones: space under the weekly table so the floating assistant never covers the last rows.
+- Map attribution per the OpenStreetMap tile policy.
+- Tests: terms gate asks again on a new terms version; weigh-in warnings follow the chosen rhythm.
+
+## 6.45.0 (2026-12-03)
+
+- Store → Characters now lists the free characters (lion first, "the default · free") with a Use button, so after picking a paid character you can always switch back. (Settings already had them; the store did not.)
+
+## 6.44.0 (2026-12-01)
+
+QA report 2026-12-01 (team/qa):
+- #1 bottom sheets close on hashchange (Back/links).
+- #2 no welcome/tour over the consent gate; #3 floating lion/✕ hidden on the consent screen, a11y button moved up.
+- #4 landing header labels no longer wrap at laptop widths; #7 hero chip moved below the phone.
+- #5 "weigh-in" wording replaces "starting weight" (chart, quest, tour, onboarding, assistant).
+- #6 English footer shows Konjo only; old "Mishmaat Pro" English strings now say Konjo Pro (#9).
+- #8 food chevrons follow text direction; #10 focus ring on the date picker button.
+
+## Server 6.43.1 (2026-12-01)
+
+- Mails are sent from konjo.support@gmail.com (MAIL_FROM) via GmailApp when it is a verified "Send mail as" alias of the script's account and the manifest grants https://mail.google.com/; otherwise MailApp as before.
+
+## 6.43.0 (2026-12-01)
+
+- Support e-mail konjo.support@gmail.com: landing footer, story page, terms, privacy, copyright and accessibility pages (mailto), JSON-LD; the server sets it as reply-to on every mail (MAIL_REPLY_TO overrides) and as the default accessibility contact.
+
+## 6.42.0 (2026-12-01)
+
+- Chat: WhatsApp-style emoji reactions on the user's messages (local keyword rules in src/chatReact.ts, no AI cost).
+- Accessibility button: shown on every screen by default (Settings can turn it off in the app); ✕ hides it for the current visit only (sessionStorage), so it is never lost for good.
+
+## 6.41.0 (2026-12-01)
+
+- "Our story" page (#story): the founder's story without a name, what Konjo means, linked from the landing nav, the origin section and the footer.
+- Rotating inspiration quotes (pause on hover, static under reduced motion).
+- Language button is now a visible globe pill (EN / עב) on every screen size.
+- Landing: the language button was dark-on-dark (invisible) in the header; hero chips moved off the phone mockup.
+- When a new service worker takes control, the page reloads once (unless the user is typing), so visitors stop seeing an old cached version.
+
+## 6.40.0 (2026-12-01)
+
+- Rebrand to Konjo (app, landing, manifest, emails, share cards, OG image); Pro is "Konjo Pro".
+- Landing page fully localized: Hebrew/English eyebrow, screenshots (shots-en/) and demo video (demo-en.mp4); new "What's new" section from the changelog. Media come from scripts/team-cards/landing-media.cjs.
+- Level icons (tiered medallions) on the landing ladder, rewards, leaderboard and header chip; level texts now say points, not coins.
+- Team posts and the team name are translated in English.
+
+## 6.39.0 (2026-12-01)
+
+- New logo (the day's rings closing into a check) in the header, favicon, PWA icons and share card.
+- Weigh-in day and frequency (every 1-4 weeks) in Settings; reminders, the Today banner, warnings and the weight chart follow it.
+
+## 6.38.0 (2026-12-01)
+
+- Expanded terms of use (no medical advice, injuries, liability, indemnity, Israeli law) and a copyright page with a notice procedure and third-party credits.
+- Consent gate: users accept the current terms version once; every acceptance is logged in the Consents sheet (date, version, items, user agent).
+- Design polish for Today, workout summary and disabled buttons.
+
+## 6.37.0 (2026-12-01)
+- Expression sets (10 moods) generated for bear, dog, fox, hamster, koala, panda, polar bear, rabbit, tiger, wolf, penguin, and the missing moods of cat and monkey (eye detection + overlays, from the Fluent Emoji art, MIT). Side-view and full-body characters show a small expression bubble per mood.
+
+## 6.36.1 (2026-12-01)
+- Landing aligned with the app (hero lead, coins/levels/diamonds band, AI FAQ, calories FAQ); in-app level explanation and store tour no longer mention coin-based levels or freezes.
+
+## 6.36.0 (2026-12-01)
+- Beta mode (default until PRO_ENABLED=1; PRO_MODE=off opens everything): Pro features locked, no trial or checkout, 10 AI messages/day, 3 food analyses/day, #pro shows "coming soon", no proactive upsell. Admin mail at 30/50/100… registered users. Mirrored in Supabase. SERVER_VERSION 6.36.0.
+
+## 6.35.0 (2026-12-01)
+- New coin (gold, bolt) and diamond (faceted) icons as base64 SVG; header chip shows coins · diamonds · level.
+
+## 6.34.1 (2026-12-01)
+- Recap cards: removed the top-border bars above the numbers (they looked like empty fields) and kept the title and close button on one line.
+
+## 6.34.0 (2026-12-01)
+- Header avatar opens an account menu (name, email, profile, coins/diamonds, gym, calories, settings, admin, sign out) with an online dot; Esc/outside click closes. Business plan added (team/specs/business-plan.md).
+
+## 6.33.0 (2026-12-01)
+- Calories (`src/food.ts`, `src/ui/foodView.ts`, #food): AI photo/text estimates (server `foodAnalyze`, vision, JSON mode, 3/day free · 30 Pro or Pro off; not yet in Supabase), barcode (BarcodeDetector + manual) and search via Open Food Facts, Mifflin-St Jeor target with macros, meals by slot, optional V in the table, Today card, landing feature. SERVER_VERSION 6.33.0.
+
+## 6.32.0 (2026-12-01)
+- Level from activity points (XP: meal 1, full day 6, workout 10, weigh-in 4), not coins; diamonds: reaching level n gives n, spent on premium items (DIAMOND_ITEMS) via spend item 'diamond' (ledger ref dia:price:kind:id); streak freezes no longer sold. Mirrored in Supabase. Muscle body map (front/back SVG) per exercise and per session; assistant event notes (gym, GPS workout, level up). Earn guide card in the store; landing features updated. SERVER_VERSION 6.32.0.
+
+## 6.31.0 (2026-12-01)
+- Strength log (`src/strength.ts`, `src/ui/strengthView.ts`, #gym): 34-exercise library by muscle, sets kg×reps with previous values, rest timer, PRs (Epley e1RM), per-exercise progress chart, repeat workout, share to community, marks the day's sport V. Synced as `st:` docs.
+
+## 6.30.1 (2026-11-30)
+- #pro comparison table at 390px (fixed layout, 46% feature column); readiness webhook row warns when Pro is on and no webhook was seen.
+
+## 6.30.0 (2026-11-30)
+- Backend T69 adminSettings.readiness (secrets as booleans, webhook last seen/ok); frontend T68 launch-readiness card (11 checks with fixes). QA: launch e2e 5/5, Pro screenshot pack (team/screens/pro). SERVER_VERSION 6.30.0.
+
+## 6.29.0 (2026-11-30)
+- Frontend T46: admin Pro card (adminPro, 7/30/90), Pro events per moment (lowercase allow-list), proactive cards counted once per session; launch-mode admin toggle and verify-card grace.
+
+## 6.28.0 (2026-11-30)
+- Backend T67: budget-driven shared chat cap (floor 1000, Pro bypass), track/landing skip when the lock is busy, LAUNCH_MODE (48h verify-free posting for new accounts, shown in admin). QA T65: load test + quota risk table in docs/SCALING.md. SERVER_VERSION 6.28.0.
+
+## 6.27.0 (2026-11-30)
+- Frontend T64: weekly AI plan card, monthly report screen (#report, shareable), 12-week SVG trends; locked previews for free users only when Pro is on. QA: stats header buttons at 390px.
+
+## 6.26.0 (2026-11-30)
+- QA T59: timeline e2e on the mock clock (10 tests, 46 total), screenshot pack (`npm run screens`, team/screens), fixes for Pro reminder logging and RTL password field. Backend T63 Supabase mirror; T66 Pro analytics allow-list + adminPro. SERVER_VERSION 6.26.0.
+
+## 6.25.0 (2026-11-30)
+- Frontend T57 (Me tab in 4 sections, plan row) and T58 (store first-run, tabs + more, Pro badges). Backend T63 (Apps Script): structured weeklyPlan with cache and 2 regenerations, monthlyReport, advancedStats (Pro-only when on). SERVER_VERSION 6.25.0.
+
+## 6.24.0 (2026-11-30)
+- Frontend T56: free/pro hero claims via data-only, 390px layout without overlap. QA: Pro e2e (7 tests, 36 total). Backend T62: Supabase port complete (admin, events, Strava callback, team posts), migratePhotos admin action, runbook go-live checklist. SERVER_VERSION 6.24.0.
+
+## 6.23.0 (2026-11-30)
+- Frontend: 2-tap Pro cancel with cancelAt state. QA T43 bug bash fixes (a11y, i18n) and landing Lighthouse 97/100/100. Backend T62 chunks 2–3: Supabase duels, events, Strava (all user-facing actions ported).
+
+## 6.22.0 (2026-11-30)
+- Content T44: terms (subscription, no-card trial, 14-day distance cancel, refunds, Paddle) and privacy. Landing FAQ: Pro items show only when siteConfig.proEnabled; the free answer shows otherwise. QA fixes (i18n), PM audit re-check, backend T62 chunk 1 (Supabase support messages).
+
+## 6.21.0 (2026-11-30)
+- Frontend T52 accurate data-location text + "איפה הנתונים שלי" card; T55 time-aware greeting and next-up (`src/today.ts`).
+
+## 6.20.0 (2026-11-30)
+- siteConfig returns proEnabled + prices (backend version kept; design's duplicate resolved), landing pricing reads them; Supabase mirror of T54/T60; frontend gift/launch source + https-only manage link. SERVER_VERSION 6.20.0.
+
+## 6.19.0 (2026-11-30)
+- Frontend T42: Pro client on user.plan (moments M1–M8 with caps, #pro page, trial, checkout, badges); hidden while PRO_ENABLED is off. Backend T54/T60: deleteAccount cancels Paddle first, cancelSubscription, exportData with plan history; mail quota in adminSettings with 80% warning, codes say try again in an hour. SERVER_VERSION 6.19.0.
+
+## 6.18.0 (2026-11-30)
+- Design T45: landing pricing section (renders only when siteConfig.proEnabled), Pro tokens/components (.pro-badge, .pro-btn, .pro-card, .pro-locked, .unlock-sheet), refreshed install screenshots and og.jpg. PM launch audit + T51–T60.
+
+## 6.17.1 (2026-11-30)
+- Backend T41 step 3: launch gift before first trial for existing users; Supabase billing mirror (plans, subscriptions table, RLS, parity tests, optional Paddle-Signature check). SERVER_VERSION 6.17.1.
+
+## 6.17.0 (2026-11-30)
+- Backend T41: plans and entitlements, startTrial, checkoutUrl (Paddle), paddleWebhook verified by API fetch, adminGrantPro, Subscriptions sheet, MRR, tier limits; all inert until PRO_ENABLED='1'; 12 tests with a mocked Paddle API. QA: survey card + offline queue e2e. SERVER_VERSION 6.17.0.
+
 ## 6.16.0 (2026-11-29)
 - Design T35 landing motion (scroll-reveal, hero aurora, parallax, count-ups, CTA shimmer; off under reduced motion). Frontend retention notes (`src/retention.ts`) + "הודעות מהעוזר" switch. Backend: listUsers.testAccount, Supabase listUsers + chat/publicChat port. Specs: growth-100 (growth), pro.md (pm). SERVER_VERSION 6.16.0.
 

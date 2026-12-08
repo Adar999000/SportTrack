@@ -31,6 +31,15 @@ function serverStatus(userId: string): { paid: boolean; open: boolean; expiresAt
 }
 const done = (d: Day) => (['breakfast', 'lunch', 'dinner'] as const).filter((k) => d[k] || d.text?.[k]).length + (d.sport.status ? 1 : 0);
 
+/** The first-week quest is over for this user: claimed (server) or past its end date. */
+export function questClosed(): boolean {
+  const u = currentUser();
+  if (!u) return false;
+  const s = status?.userId === u.userId ? status : null;
+  if (s && (s.paid || !s.open)) return true;
+  return questDaysLeft(u.createdAt, s?.expiresAt) < 0;
+}
+
 /** Scroll to the control a quest step needs and focus it, with a short highlight. */
 function focusControl(selector: string): void {
   const el = document.querySelector<HTMLElement>(selector);
@@ -55,7 +64,7 @@ export function questCard(): HTMLElement | '' {
   // [done, icon, label, control to focus on Today]
   const steps: [boolean, string, string, string][] = [
     [days.some((d) => (['breakfast', 'lunch', 'dinner'] as const).some((k) => d[k] === 'V')), 'check', 'לסמן ארוחה ראשונה', '.today .today-btn'],
-    [weeks.some((w) => typeof w.startWeight === 'number'), 'stats', 'להזין משקל התחלתי', '#start-weight'],
+    [weeks.some((w) => typeof w.startWeight === 'number'), 'stats', 'להזין שקילה ראשונה', '#start-weight'],
     [days.some((d) => d.sport.status === 'V'), 'run', 'לסמן אימון ראשון', '.today .today-sport'],
     [days.some((d) => done(d) >= 4), 'star', 'לסגור יום מלא', '.today .today-btn.mark-empty, .today .today-sport'],
   ];

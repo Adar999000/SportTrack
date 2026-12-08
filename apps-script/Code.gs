@@ -1,5 +1,5 @@
 /**
- * משמעת אישית — server loader. Paste this file into Apps Script once; it never needs to change.
+ * Konjo (משמעת אישית) — server loader. Paste this file into Apps Script once; it never needs to change.
  *
  * The real server code is apps-script/server.js on GitHub. This loader fetches it, caches it for
  * 10 minutes, keeps the last working copy in Drive (used if GitHub is unreachable or a new file is

@@ -58,7 +58,7 @@ body{width:1080px;height:1350px;font-family:'Heebo',Arial,sans-serif;color:#f3f2
 <div class="kicker">${c.kicker}</div><div class="title">${c.title}</div>
 <div class="big"><div class="num">${c.num}</div><div class="unit">${c.unit}</div></div>
 <div class="list">${rows}</div>
-<div class="foot"><div class="brand"><span class="chk">✓</span><span>צוות משמעת אישית</span></div><div class="tag">#משמעת_אישית</div></div>
+<div class="foot"><div class="brand"><span class="chk">✓</span><span>צוות Konjo</span></div><div class="tag">#משמעת_אישית</div></div>
 </body></html>`;
 }
 

@@ -1,3 +1,7 @@
+import { HASH } from './router';
+import { reactionFor } from '../chatReact';
+import { aiLimitText, promptShown } from './upsell';
+import { isPro, proOn } from '../plan';
 import { call } from '../api';
 import { kvGet, kvSet } from '../db';
 import { applyActions, type AgentAction } from '../actions';
@@ -8,10 +12,10 @@ import { icon } from './icons';
 import { setMood } from './mascotMood';
 import { NOTE_EVENT_NAME } from '../nudges';
 import { track } from '../analytics';
-import { lang, t } from '../i18n';
+import { lang, t, tr } from '../i18n';
 import { formatShort } from '../dates';
 
-interface Msg { role: 'user' | 'assistant'; content: string; done?: string[]; undo?: () => void; undone?: boolean }
+interface Msg { role: 'user' | 'assistant'; content: string; done?: string[]; undo?: () => void; undone?: boolean; /** M2: the daily AI limit, with the Pro link */ pro?: boolean; /** the assistant's emoji reaction to a user message */ react?: string }
 export type Scope = 'me' | 'all' | 'user' | 'guest';
 
 const SUGGESTIONS: Record<Scope, string[]> = {
@@ -103,6 +107,8 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
     if (m.undo && !m.undone) {
       b.append(h('button', { class: 'link-btn undo-btn', type: 'button', onclick: () => { m.undo!(); m.undone = true; toast(t('הפעולה בוטלה')); draw(); } }, t('ביטול הפעולה')));
     } else if (m.undone) b.append(h('div', { class: 'muted small' }, t('בוטל')));
+    if (m.pro && proOn() && !isPro()) b.append(h('a', { class: 'link-btn pro-or-link', href: HASH.pro }, icon('crown', 14), ' ', t('לשדרוג ל-Pro')));
+    if (m.react) { b.classList.add('has-react'); b.append(h('span', { class: 'bubble-react', role: 'img', 'aria-label': tr`העוזר הגיב ${m.react}` }, m.react)); }
     return b;
   };
   const draw = () => {
@@ -149,8 +155,17 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
   async function ask(text: string) {
     text = text.trim();
     if (!text) return;
-    messages.push({ role: 'user', content: text });
+    const mine: Msg = { role: 'user', content: text };
+    messages.push(mine);
     track('chat:' + scope);
+    // like WhatsApp: a moment after "reading", the assistant reacts with an emoji (when one fits)
+    const react = scope === 'all' || scope === 'user' ? null : reactionFor(text);
+    if (react) setTimeout(() => {
+      mine.react = react;
+      const i = messages.indexOf(mine);
+      const el = log.children[i] as HTMLElement | undefined;
+      if (el && !el.querySelector('.bubble-react')) { el.classList.add('has-react'); el.append(h('span', { class: 'bubble-react pop', role: 'img', 'aria-label': tr`העוזר הגיב ${react}` }, react)); }
+    }, 700);
     input.value = '';
     send.classList.remove('fly'); void send.offsetWidth; send.classList.add('fly');
     draw();
@@ -178,7 +193,10 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
       messages.push(msg);
       kvSet(key, messages.slice(-40).map(({ undo: _u, ...rest }) => rest)).catch(() => {});
     } catch (e: any) {
-      messages.push({ role: 'assistant', content: `⚠ ${e.message}` });
+      // M2 (spec pro.md §4): at the daily limit, the three options inline instead of the error. No popup.
+      const limit = /מגבלת ההודעות היומית|daily limit/i.test(String(e.message)) ? aiLimitText() : null;
+      messages.push(limit ? { role: 'assistant', content: limit, pro: true } : { role: 'assistant', content: `⚠ ${e.message}` });
+      if (limit && proOn() && !isPro()) promptShown('M2');
     }
     send.disabled = false;
     typeNext = true;

@@ -1,8 +1,10 @@
 import { t } from './i18n';
+import { BRAND } from './brand';
 /**
  * Pure reminder decision logic, shared by the page and the service worker.
  */
 import { dayIndex, sundayOf } from './dates';
+import { weighDayOf, weighDueThisWeek, weighEveryOf } from './stats';
 import type { Settings, Week } from './types';
 
 export interface ReminderLog {
@@ -42,15 +44,16 @@ export function dueReminders(
   const week = weeks[sundayOf(today)];
 
   if (settings.dailyReminder && log.daily !== today && !todayFilled(week, dayIndex(today), settings)) {
-    out.push({ kind: 'daily', title: t('משמעת אישית'), body: t('עדכן את היום') });
+    out.push({ kind: 'daily', title: BRAND, body: t('עדכן את היום') });
   }
   if (
     settings.weeklyWeightReminder &&
-    dayIndex(today) === 0 &&
+    dayIndex(today) === weighDayOf(settings) &&
     log.weekly !== today &&
-    typeof week?.startWeight !== 'number'
+    typeof week?.startWeight !== 'number' &&
+    weighDueThisWeek(Object.values(weeks), today, weighEveryOf(settings))
   ) {
-    out.push({ kind: 'weekly', title: t('משמעת אישית'), body: t('שבוע חדש — הזן משקל התחלתי') });
+    out.push({ kind: 'weekly', title: BRAND, body: t('היום יום השקילה. הזן את המשקל שלך') });
   }
   return out;
 }

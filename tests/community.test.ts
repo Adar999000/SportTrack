@@ -211,7 +211,7 @@ describe('meetups, team posts and challenge chat', () => {
     expect(be.post({ action: 'createPost', token: u.token, text: 'x', data: { image: 'https://evil.example/x.png' } }).post.data).toEqual({});
     // only admins can post as the team
     expect(be.post({ action: 'createPost', token: u.token, text: 'x', asTeam: true }).post.author.team).toBe(false);
-    expect(be.post({ action: 'createPost', token: adm.token, text: 'עדכון מהצוות', asTeam: true }).post.author).toMatchObject({ team: true, name: 'צוות משמעת אישית' });
+    expect(be.post({ action: 'createPost', token: adm.token, text: 'עדכון מהצוות', asTeam: true }).post.author).toMatchObject({ team: true, name: 'צוות Konjo' });
     // meetups
     const soon = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 16);
     expect(be.post({ action: 'createPost', token: u.token, kind: 'meetup', data: { title: 'ריצה', when: '2020-01-01T07:00' } }).error).toMatch(/עתידי/);

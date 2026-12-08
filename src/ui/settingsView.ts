@@ -1,12 +1,16 @@
+import { deleteAccountSheet } from './profileView';
+import { proSettingsRow } from './upsell';
 import { ownAnswers } from '../survey';
 import { blockedListCard } from './safety';
-import { docsWithPrefix, getDoc, putDoc } from '../docs';
+import { dirtyDocCount, docsWithPrefix, getDoc, putDoc } from '../docs';
+import { dirtyCount } from '../store';
 import { currentUser } from '../session';
 import { owns } from '../rewards';
 import { hasBackend } from '../api';
 import { HASH, navigate } from './router';
 import { parseDocx } from '../docx';
-import { todayISO } from '../dates';
+import { DAY_NAMES, todayISO } from '../dates';
+import { weighDayOf, weighEveryOf } from '../stats';
 import { download, parseBackup, toBackup, toCSV } from '../io';
 import { checkReminders, notificationsSupported, registerBackgroundCheck, requestPermission } from '../reminders';
 import { allWeeks, getSettings, putWeeks, replaceAll, updateSettings } from '../store';
@@ -42,6 +46,26 @@ function toggle(label: string, checked: boolean, onchange: (v: boolean) => void,
   );
 }
 
+async function exportJson(stamp: string): Promise<void> {
+  download(`mishmaat-backup-${stamp}.json`, JSON.stringify(toBackup(allWeeks(), getSettings(), { docs: docsWithPrefix(''), profile: currentUser()?.profile, surveyAnswers: await ownAnswers() }), null, 1), 'application/json');
+}
+
+/** "Where is my data": what syncs to the account, what stays on this device, and export / delete (T52). */
+function dataCard(stamp: string): HTMLElement | '' {
+  if (!hasBackend() || !currentUser() || IS_DEMO) return '';
+  const pending = dirtyCount() + dirtyDocCount();
+  return h('section', { class: 'card stack data-card', 'aria-labelledby': 'data-card-h' },
+    h('h2', { class: 'card-title', id: 'data-card-h' }, t('איפה הנתונים שלי')),
+    h('ul', { class: 'data-list' },
+      h('li', null, h('strong', null, t('בחשבון שלך, בכל מכשיר:')), ' ', t('הטבלה, המשקל וההערות, המעקבים, תוכניות האימון, האימונים והפרופיל.')),
+      h('li', null, h('strong', null, t('בשרת של האפליקציה:')), ' ', t('גיליון Google של מנהל האפליקציה, ותמונות בגוגל דרייב שלו. המנהל רואה רק סיכומים, לא הערות או תמונות.')),
+      h('li', null, h('strong', null, t('רק במכשיר הזה:')), ' ', t('הגדרות התצוגה, השיחות עם העוזר ומה שעוד לא סונכרן.'))),
+    h('p', { class: 'muted small', role: 'status' }, pending ? tr`${pending} שינויים ממתינים לסנכרון` : t('הכל מסונכרן')),
+    h('div', { class: 'row-btns two' },
+      h('button', { class: 'btn', type: 'button', onclick: () => exportJson(stamp) }, icon('download', 18), ' ', t('ייצוא הנתונים')),
+      h('button', { class: 'btn btn-danger', type: 'button', onclick: () => deleteAccountSheet() }, t('מחיקת החשבון'))));
+}
+
 /** Bring back workouts, trackers and table setup from a backup (merge keeps what's already here). */
 function restoreDocs(docs: Record<string, unknown> | undefined, overwrite: boolean): number {
   if (!docs) return 0;
@@ -73,6 +97,16 @@ export function renderSettings(root: HTMLElement): void {
     updateSettings({ reminderTime: time.value || '21:00' });
     checkReminders();
   });
+
+  const weighDay = h('select', { class: 'input', id: 'weigh-day' },
+    DAY_NAMES.map((d, i) => h('option', { value: String(i), selected: weighDayOf(st) === i }, t(d))),
+  ) as HTMLSelectElement;
+  weighDay.addEventListener('change', () => updateSettings({ weighDay: Number(weighDay.value) }));
+  const weighEvery = h('select', { class: 'input', id: 'weigh-every' },
+    ([[1, t('כל שבוע')], [2, t('כל שבועיים')], [3, t('כל 3 שבועות')], [4, t('כל 4 שבועות')]] as [number, string][]).map(([v, label]) =>
+      h('option', { value: String(v), selected: weighEveryOf(st) === v }, label)),
+  ) as HTMLSelectElement;
+  weighEvery.addEventListener('change', () => updateSettings({ weighEvery: Number(weighEvery.value) }));
 
   const theme = h('select', { class: 'input', 'aria-label': t('ערכת צבעים') },
     ([['auto', t('לפי המכשיר')], ['light', t('בהיר')], ['dark', t('כהה')]] as [Theme, string][]).map(([v, label]) =>
@@ -122,7 +156,7 @@ export function renderSettings(root: HTMLElement): void {
       hasBackend() && h('div', { class: 'setting setting-col' },
         h('span', { id: 'bg-label' }, t('רקע')),
         h('div', { class: 'swatches', role: 'radiogroup', 'aria-labelledby': 'bg-label' },
-          [{ id: '', name: 'רגיל', swatch: 'var(--bg)' }, ...BG_THEMES].map((b) => {
+          [{ id: '', name: t('רגיל'), swatch: 'var(--bg)' }, ...BG_THEMES].map((b) => {
             const locked = !!b.id && !owns('bg:' + b.id);
             const label = locked ? tr`${t(b.name)} (נפתח במטבעות)` : t(b.name);
             return h('button', {
@@ -180,17 +214,22 @@ export function renderSettings(root: HTMLElement): void {
       h('h2', { class: 'card-title' }, t('תזכורות')),
       toggle(t('תזכורת יומית: "עדכן את היום"'), st.dailyReminder, (v) => enableReminder('dailyReminder', v), t('רק אם היום עדיין לא מולא')),
       h('div', { class: 'setting' }, h('label', null, t('שעה')), time),
-      toggle(t('תזכורת ביום ראשון להזין משקל'), st.weeklyWeightReminder, (v) => enableReminder('weeklyWeightReminder', v)),
+      toggle(t('תזכורת ביום השקילה'), st.weeklyWeightReminder, (v) => enableReminder('weeklyWeightReminder', v)),
+      h('div', { class: 'setting' }, h('label', { for: 'weigh-day' }, t('יום השקילה')), weighDay),
+      h('div', { class: 'setting' }, h('label', { for: 'weigh-every' }, t('כל כמה זמן לשקול')), weighEvery),
+      h('p', { class: 'hint' }, t('המשקל נשמר פעם אחת לשבוע. בשבוע שאין בו שקילה מתוכננת לא תקבל תזכורת, והגרף מחבר בין השקילות.')),
       h('p', { class: 'hint' },
         perm === 'unsupported' ? t('הדפדפן לא תומך בהתראות. התזכורת לשקילה תוצג בתוך האפליקציה.')
           : perm === 'denied' ? t('התראות חסומות בהגדרות הדפדפן.')
           : t('התראות מופעלות כשהאפליקציה פתוחה. כשהיא מותקנת (Android/Chrome) הדפדפן עשוי להעיר אותה גם ברקע — לא מובטח.')),
     ),
 
+    hasBackend() ? proSettingsRow() : '',
+    dataCard(stamp),
     h('section', { class: 'card' },
       h('h2', { class: 'card-title' }, t('גיבוי וייבוא')),
       h('div', { class: 'btn-grid' },
-        h('button', { class: 'btn', disabled: IS_DEMO, onclick: async () => download(`mishmaat-backup-${stamp}.json`, JSON.stringify(toBackup(allWeeks(), getSettings(), { docs: docsWithPrefix(''), profile: currentUser()?.profile, surveyAnswers: await ownAnswers() }), null, 1), 'application/json') }, t('ייצוא JSON (הכול)')),
+        h('button', { class: 'btn', disabled: IS_DEMO, onclick: () => exportJson(stamp) }, t('ייצוא JSON (הכול)')),
         h('button', { class: 'btn', disabled: IS_DEMO, onclick: () => download(`mishmaat-${stamp}.csv`, toCSV(allWeeks()), 'text/csv;charset=utf-8') }, t('ייצוא CSV')),
         h('button', {
           class: 'btn', onclick: () => pickFile('.json,application/json', async (f) => {
@@ -224,7 +263,7 @@ export function renderSettings(root: HTMLElement): void {
       ),
       h('p', { class: 'hint' }, IS_DEMO
         ? t('בתצוגה המקדימה אי אפשר להוריד קבצים, לכן הייצוא כבוי. באפליקציה המותקנת הוא עובד.')
-        : t('הנתונים נשמרים רק במכשיר הזה. מומלץ לייצא גיבוי מדי פעם.')),
+        : hasBackend() && currentUser() ? t('הנתונים מסתנכרנים לחשבון שלך. אפשר גם לייצא גיבוי לקובץ.') : t('הנתונים נשמרים רק במכשיר הזה. מומלץ לייצא גיבוי מדי פעם.')),
     ),
     h('section', { class: 'card' },
       h('div', { class: 'setting' },
@@ -235,7 +274,7 @@ export function renderSettings(root: HTMLElement): void {
         h('label', null, t('מדריכי היכרות')),
         h('button', { class: 'btn', type: 'button', onclick: () => { resetTours(); toast(t('המדריכים יוצגו שוב בכל מסך')); location.hash = '#week'; } }, t('הצג שוב')),
       ),
-      h('p', { class: 'credit' }, h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש'))),
+      h('p', { class: 'credit' }, h('a', { href: '#accessibility' }, t('הצהרת נגישות')), ' · ', h('a', { href: '#privacy' }, t('מדיניות פרטיות')), ' · ', h('a', { href: '#terms' }, t('תנאי שימוש')), ' · ', h('a', { href: '#copyright' }, t('זכויות יוצרים'))),
       h('p', { class: 'credit' }, t('פותח על ידי'), ' ', h('strong', null, 'AZ Creative')),
     ),
   );

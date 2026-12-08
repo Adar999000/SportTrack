@@ -82,14 +82,14 @@ export function weightPoints(weeks: Week[]): WeightPoint[] {
 }
 
 /**
- * Split weight points into line segments. Two points are connected only if they
- * are consecutive weeks; a week without a weigh-in leaves a gap (no interpolation).
+ * Split weight points into line segments. Two points are connected only if they are at most
+ * `every` weeks apart (the weigh-in rhythm); a missed weigh-in leaves a gap (no interpolation).
  */
-export function weightSegments(points: WeightPoint[]): WeightPoint[][] {
+export function weightSegments(points: WeightPoint[], every = 1): WeightPoint[][] {
   const segs: WeightPoint[][] = [];
   let cur: WeightPoint[] = [];
   for (const p of points) {
-    if (cur.length && daysBetween(cur[cur.length - 1].date, p.date) !== 7) {
+    if (cur.length && daysBetween(cur[cur.length - 1].date, p.date) > 7 * Math.max(1, every)) {
       segs.push(cur);
       cur = [];
     }
@@ -280,8 +280,24 @@ function dayHasData(d: Day): boolean {
   return !!(d.breakfast || d.lunch || d.dinner || d.sport.status || typeof d.smoked === 'boolean');
 }
 
+/** The weigh-in rhythm from the settings: day of the week (0 = Sunday) and every how many weeks. */
+export const weighDayOf = (s: { weighDay?: number }) => Math.min(6, Math.max(0, Math.round(s.weighDay ?? 0)));
+export const weighEveryOf = (s: { weighEvery?: number }) => Math.min(4, Math.max(1, Math.round(s.weighEvery ?? 1)));
+
+/**
+ * Is a weigh-in due this week? No weight in this week yet, and the last weigh-in was at least
+ * `every` weeks before it (or there is none).
+ */
+export function weighDueThisWeek(weeks: Week[], today: string, every = 1): boolean {
+  const sunday = sundayOf(today);
+  const pts = weightPoints(weeks);
+  if (pts.some((p) => p.date === sunday)) return false;
+  const last = pts.filter((p) => p.date < sunday).pop();
+  return !last || daysBetween(last.date, sunday) >= 7 * every;
+}
+
 /** Plain factual warnings, no judgement. */
-export function warnings(weeks: Week[], today: string): string[] {
+export function warnings(weeks: Week[], today: string, every = 1): string[] {
   const out: string[] = [];
   if (!weeks.length) return out;
   const thisSunday = sundayOf(today);
@@ -291,7 +307,7 @@ export function warnings(weeks: Week[], today: string): string[] {
     out.push(t('עדיין לא הוזן משקל'));
   } else {
     const n = Math.floor(daysBetween(pts[pts.length - 1].date, thisSunday) / 7);
-    if (n >= 2) out.push(t('אין שקילה כבר {n} שבועות', { n }));
+    if (n >= every + 1) out.push(t('אין שקילה כבר {n} שבועות', { n }));
   }
 
   const from = addDays(today, -13);
