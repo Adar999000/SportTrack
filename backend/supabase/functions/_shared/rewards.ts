@@ -3,10 +3,10 @@
  * The rules themselves live in logic.ts (pure, tested against the Apps Script server);
  * this file only loads the data and writes ledger rows.
  */
-import { admin, fail, getSetting, type Me, must, type Profile, type Req, rewardsStart, setSetting } from './ctx.ts';
+import { admin, audit, fail, getSetting, type Me, must, type Profile, type Req, rewardsStart, setSetting } from './ctx.ts';
 import {
-  type Invitee, INVITES_PER_USER, type LeaderRow, type LedgerEntry, leagueFor, QUEST_PRIZE, questSteps, type RewardsInput, rewardsFor, type RewardWeek,
-  sortLeaders, spendPlan,
+  type Invitee, INVITE_PRIZE, INVITES_PER_USER, isFullDay, type LeaderRow, type LedgerEntry, leagueFor, QUEST_PRIZE, questSteps, type RewardsInput, rewardsFor, type RewardWeek,
+  SHARE_PRIZE, sortLeaders, spendPlan, todayStr,
 } from './logic.ts';
 
 type Db = ReturnType<typeof admin>;
@@ -43,7 +43,7 @@ export async function rewardsInput(p: Profile): Promise<RewardsInput> {
   const weeks = await weeksOf(db, [p.id, ...invited.map((i) => i.id)]);
   const ledger = await ledgerOf(db, [p.id]);
   const invitees: Invitee[] = invited.map((i) => ({ id: i.id, name: i.name, createdAt: i.created_at, weeks: weeks[i.id] }));
-  return { user: rewardUser(p), weeks: weeks[p.id], ledger: ledger[p.id], invitees, rewardsStart: await rewardsStart() };
+  return { user: rewardUser(p), weeks: weeks[p.id], ledger: ledger[p.id], invitees, rewardsStart: await rewardsStart(), referralSince: await referralSince() };
 }
 
 export const rewardsOf = async (p: Profile) => rewardsFor(await rewardsInput(p));
@@ -89,12 +89,12 @@ export async function leaderList(): Promise<LeaderRow[]> {
   const ids = users.map((u) => u.id);
   const weeks = await weeksOf(db, ids);
   const ledger = await ledgerOf(db, ids);
-  const start = await rewardsStart();
+  const start = await rewardsStart(), refSince = await referralSince();
   const byInviter: Record<string, Profile[]> = {};
   users.forEach((u) => { if (u.invited_by) (byInviter[u.invited_by] ||= []).push(u); });
   const list = users.map((u) => {
     const invitees = (byInviter[u.id] || []).map((i) => ({ id: i.id, name: i.name, createdAt: i.created_at, weeks: weeks[i.id] }));
-    const rw = rewardsFor({ user: rewardUser(u), weeks: weeks[u.id], ledger: ledger[u.id], invitees, rewardsStart: start });
+    const rw = rewardsFor({ user: rewardUser(u), weeks: weeks[u.id], ledger: ledger[u.id], invitees, rewardsStart: start, referralSince: refSince });
     return { userId: u.id, name: u.name, photoId: u.photo_path || null, frame: u.frame || '', level: rw.level.n, levelName: rw.level.name, week: rw.week, month: rw.month, lifetime: rw.lifetime };
   });
   await setSetting(LB_KEY, { at: Date.now(), list });
@@ -130,6 +130,39 @@ export async function claimQuest(me: Me) {
 }
 
 // ------------------------------------------------------------------ invites
+
+const referralSince = () => getSetting<string>('REFERRAL_SINCE', '');
+
+/**
+ * A real invite (server.js payInvite): once the friend has verified their email AND has a full day, the sender gets
+ * INVITE_PRIZE as a ledger row "invite:<friendId>" (unique per user+ref, so once). First INVITES_PER_USER friends only;
+ * friends who joined before REFERRAL_SINCE keep the older sign-up coins computed in rewardsFor.
+ */
+export async function payInvite(p: Profile) {
+  const since = await referralSince();
+  if (!p.invited_by || !since || String(p.created_at) < since || !p.email_verified) return false;
+  const db = admin();
+  const ref = 'invite:' + p.id;
+  if ((must(await db.from('ledger').select('id').eq('user_id', p.invited_by).eq('ref', ref).limit(1), 'ledger') as unknown[]).length) return false;
+  const weeks = must(await db.from('weeks').select('data').eq('user_id', p.id), 'weeks') as { data: any }[];
+  if (!weeks.some((w) => ((w.data || {}).days || []).some(isFullDay))) return false;
+  const first = must(await db.from('profiles').select('id').eq('invited_by', p.invited_by).order('created_at').limit(INVITES_PER_USER), 'invitees') as { id: string }[];
+  if (!first.some((f) => f.id === p.id)) return false;
+  const ins = await db.from('ledger').insert({ user_id: p.invited_by, amount: INVITE_PRIZE, ref, label: 'חבר הצטרף: ' + p.name });
+  if (ins.error) return false; // duplicate: a parallel call paid it, or the sender is gone
+  await dropLeaderboardCache();
+  await audit(p.invited_by, 'invite_reward', '');
+  return true;
+}
+
+/** +SHARE_PRIZE coins for sharing the app, at most once a day (shareReward). */
+export async function shareReward(me: Me) {
+  const date = todayStr(), ref = 'share:' + date;
+  const ins = await admin().from('ledger').insert({ user_id: me.id, amount: SHARE_PRIZE, ref, label: 'שיתוף האפליקציה' });
+  if (ins.error && !/duplicate/i.test(ins.error.message)) fail('שגיאת שרת. נסו שוב.');
+  if (!ins.error) await dropLeaderboardCache();
+  return { ok: true, awarded: ins.error ? 0 : SHARE_PRIZE, already: !!ins.error, date };
+}
 
 /** The user's permanent personal invite code (myInvite). */
 export async function myInvite(me: Me) {
