@@ -158,7 +158,7 @@ function dayGrid(date: string): HTMLElement {
 const isLocked = (sunday: string, i: number) => { const w = getWeek(sunday); return !!w.locked || !!w.lockedDays?.includes(i); };
 
 /** Tap a day in the table: fill it in with the big buttons, or lock it. */
-export function openDaySheet(date: string): void {
+function openDaySheet(date: string): void {
   const sunday = sundayOf(date), i = dayIndex(date);
   const body = h('div', { class: 'stack day-sheet' });
   const draw = () => {

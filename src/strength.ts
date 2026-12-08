@@ -124,3 +124,55 @@ export const MUSCLE_MAP: Record<string, [M[], M[]]> = {
   plank: [['abs'], ['obliques', 'shoulders']], crunch: [['abs'], []], legraise: [['abs'], ['obliques']],
   kb: [['glutes', 'hamstrings'], ['lowerback', 'shoulders']], burpee: [['quads', 'chest'], ['shoulders', 'abs']], clean: [['glutes', 'quads', 'traps'], ['shoulders', 'hamstrings']],
 };
+
+// ---------------------------------------------------------------- ready-made templates
+
+export interface TemplateExercise { id: string; sets: number; reps: number }
+export interface Template { id: string; name: string; hint: string; ex: TemplateExercise[] }
+const tx = (id: string, sets: number, reps: number): TemplateExercise => ({ id, sets, reps });
+/** Six classic splits. Names and hints are Hebrew keys, translated where shown. */
+export const TEMPLATES: Template[] = [
+  { id: 'fullbody', name: 'גוף מלא למתחילים', hint: 'פעמיים-שלוש בשבוע, תרגילים בסיסיים ובטוחים',
+    ex: [tx('legpress', 3, 12), tx('dbbench', 3, 10), tx('pulldown', 3, 10), tx('dbohp', 3, 10), tx('legcurl', 3, 12), tx('plank', 3, 30)] },
+  { id: 'push', name: 'דחיפה', hint: 'חזה, כתפיים ויד אחורית',
+    ex: [tx('bench', 4, 8), tx('incline', 3, 10), tx('ohp', 3, 8), tx('lateral', 3, 12), tx('triceps', 3, 12), tx('dips', 3, 10)] },
+  { id: 'pull', name: 'משיכה', hint: 'גב, יד קדמית ואמות',
+    ex: [tx('deadlift', 3, 5), tx('pullup', 3, 8), tx('row', 4, 8), tx('cablerow', 3, 10), tx('facepull', 3, 15), tx('curl', 3, 12), tx('hammer', 3, 12)] },
+  { id: 'legs', name: 'רגליים', hint: 'ארבע ראשי, המסטרינג, ישבן ושוקיים',
+    ex: [tx('squat', 4, 8), tx('rdl', 3, 10), tx('legpress', 3, 12), tx('lunge', 3, 10), tx('legcurl', 3, 12), tx('calf', 4, 15)] },
+  { id: 'upper', name: 'פלג גוף עליון', hint: 'חזה, גב, כתפיים וידיים באימון אחד',
+    ex: [tx('bench', 4, 8), tx('row', 4, 8), tx('ohp', 3, 10), tx('pulldown', 3, 10), tx('curl', 3, 12), tx('triceps', 3, 12)] },
+  { id: 'lower', name: 'פלג גוף תחתון', hint: 'רגליים, ישבן ובטן',
+    ex: [tx('squat', 4, 8), tx('rdl', 3, 10), tx('hipthrust', 3, 10), tx('legext', 3, 12), tx('legcurl', 3, 12), tx('calf', 3, 15), tx('legraise', 3, 12)] },
+];
+export const templateById = (id: string) => TEMPLATES.find((x) => x.id === id);
+
+/** The main muscles a template works (primary muscles of its exercises, in order, no repeats). */
+export function templateMuscles(tpl: Template): M[] {
+  const out: M[] = [];
+  tpl.ex.forEach((e) => (MUSCLE_MAP[e.id]?.[0] ?? []).forEach((m) => { if (!out.includes(m)) out.push(m); }));
+  return out;
+}
+
+/**
+ * A new session that opens with the template's exercises: the planned sets and reps,
+ * and the weight from the last time each exercise was done (empty if never).
+ */
+export function sessionFromTemplate(tpl: Template, all: StrengthSession[], name: string, now = Date.now(), id = Math.random().toString(36).slice(2, 10)): StrengthSession {
+  return {
+    id, name, start: now,
+    exercises: tpl.ex.map((e) => {
+      const prev = lastSets(e.id, all);
+      return { id: e.id, sets: Array.from({ length: e.sets }, (_, i) => ({ kg: prev[i]?.kg ?? prev[prev.length - 1]?.kg ?? 0, reps: e.reps, done: false })) };
+    }),
+  };
+}
+
+/** What a strength story shows: name, number of exercises, volume, PRs and the worked muscles. */
+export interface GymStory { name: string; exercises: number; sets: number; volume: number; prs: number; primary: M[]; secondary: M[] }
+export function gymStoryOf(s: StrengthSession, all: StrengthSession[]): GymStory {
+  const p = new Set<M>(), sec = new Set<M>();
+  s.exercises.forEach((e) => { const mm = MUSCLE_MAP[e.id]; if (mm) { mm[0].forEach((m) => p.add(m)); mm[1].forEach((m) => sec.add(m)); } });
+  p.forEach((m) => sec.delete(m));
+  return { name: s.name, exercises: s.exercises.length, sets: doneSets(s).length, volume: Math.round(volume(s)), prs: prsIn(s, all).length, primary: [...p], secondary: [...sec] };
+}

@@ -145,4 +145,3 @@ function schedule(first = false) {
 
 export function initPeeks(): void { schedule(true); }
 /** For testing / a "show me" button. */
-export const peekNow = () => peek();

@@ -29,7 +29,7 @@ function barTd(text: string, pct: number | null, kind = ''): HTMLElement {
   return td;
 }
 
-export function statsSections(weeks: Week[] = allWeeks(), frozen: { days?: string[]; weeks?: string[]; goal?: number } = {}): (Node | string)[] {
+function statsSections(weeks: Week[] = allWeeks(), frozen: { days?: string[]; weeks?: string[]; goal?: number } = {}): (Node | string)[] {
   const today = todayISO();
   if (!weeks.length) return [h('section', { class: 'card empty-state' },
     h('p', { class: 'empty-icon', 'aria-hidden': 'true' }, '📈'),

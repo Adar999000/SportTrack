@@ -26,7 +26,7 @@ export function proBadge(extra = '', gift = false): HTMLElement {
 
 /** Analytics for the moments, in the names the server accepts: pro:prompt:m1..m8 and pro:prompt-dismiss:m1..m8. */
 export const promptShown = (m: Moment) => track('pro:prompt:' + m.toLowerCase());
-export const promptDismissed = (m: Moment) => track('pro:prompt-dismiss:' + m.toLowerCase());
+const promptDismissed = (m: Moment) => track('pro:prompt-dismiss:' + m.toLowerCase());
 
 /** M2: the daily AI limit, with the three options (wait, coins, Pro). */
 export function aiLimitText(): string {

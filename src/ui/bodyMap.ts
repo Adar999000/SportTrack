@@ -34,6 +34,9 @@ const BACK: Partial<Record<M, Shape[]>> = {
 };
 const SIL = 'M50 8 a9 10 0 1 1 0.1 0 Z M36 30 h28 l12 12 l-4 50 l-6 0 l-2 -40 l-4 0 l2 46 l-4 0 l-1 72 l-8 0 l-3 -66 l-3 66 l-8 0 l-1 -72 l-4 0 l2 -46 l-4 0 l-2 40 l-6 0 l-4 -50 Z';
 
+/** The raw figure shapes, for drawing the map on a canvas (the strength story image). */
+export const BODY_SHAPES = { FRONT, BACK, SIL };
+
 function figure(map: Partial<Record<M, Shape[]>>, primary: M[], secondary: M[], label: string) {
   const g = s('svg', { viewBox: '0 0 100 200', class: 'bm-fig', role: 'img', 'aria-label': label },
     s('path', { d: SIL, class: 'bm-sil' }));
@@ -57,7 +60,7 @@ export function bodyMapForAll(ids: string[]): HTMLElement | null {
   return p.size ? bodyMapOf([...p], [...sec]) : null;
 }
 
-export function bodyMapOf(p: M[], sec: M[]): HTMLElement {
+function bodyMapOf(p: M[], sec: M[]): HTMLElement {
   const el = document.createElement('div');
   el.className = 'bm';
   const figs = document.createElement('div');

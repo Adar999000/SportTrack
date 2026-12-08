@@ -27,8 +27,6 @@ export async function postOrQueue(payload: Record<string, unknown>): Promise<'se
   }
 }
 
-export async function pendingCount(): Promise<number> { return (await load()).length; }
-
 export async function flushOutbox(): Promise<void> {
   if (flushing || !navigator.onLine) return;
   flushing = true;

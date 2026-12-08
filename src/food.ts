@@ -87,3 +87,42 @@ export async function photoToDataUrl(file: File, max = 768): Promise<string> {
 export function slotNow(h = new Date().getHours()): MealSlot {
   return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 22 ? 'dinner' : 'snack';
 }
+
+// ---------------------------------------------------------------- quick add: recents and favourites (synced doc)
+
+export interface QuickFood { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; source: FoodItem['source'] }
+export interface QuickDoc { recent: QuickFood[]; fav: QuickFood[] }
+export const RECENT_MAX = 10;
+export const FAV_MAX = 30;
+const QUICK = 'nutri:quick';
+const sameFood = (a: { name: string }, b: { name: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+const quickOf = (x: FoodItem | QuickFood): QuickFood => ({ name: x.name, grams: x.grams, kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat, source: x.source });
+export const getQuick = (): QuickDoc => { const d = getDoc<Partial<QuickDoc>>(QUICK); return { recent: d?.recent ?? [], fav: d?.fav ?? [] }; };
+export const saveQuick = (d: QuickDoc) => putDoc(QUICK, d.recent.length || d.fav.length ? d : null);
+
+/** Newest first, one entry per food name, at most RECENT_MAX. */
+export function pushRecent(d: QuickDoc, items: (FoodItem | QuickFood)[]): QuickDoc {
+  let recent = d.recent;
+  for (const x of items) recent = [quickOf(x), ...recent.filter((r) => !sameFood(r, x))];
+  return { ...d, recent: recent.slice(0, RECENT_MAX) };
+}
+export const isFav = (d: QuickDoc, name: string) => d.fav.some((f) => sameFood(f, { name }));
+/** Star or unstar a food (by name); new favourites go first, at most FAV_MAX. */
+export function toggleFav(d: QuickDoc, x: FoodItem | QuickFood): QuickDoc {
+  return isFav(d, x.name) ? { ...d, fav: d.fav.filter((f) => !sameFood(f, x)) } : { ...d, fav: [quickOf(x), ...d.fav].slice(0, FAV_MAX) };
+}
+/** A quick food as a new item in a meal. */
+export const fromQuick = (q: QuickFood, slot: MealSlot): FoodItem => ({ ...quickOf(q), id: newId(), slot });
+
+// ---------------------------------------------------------------- water (glasses per day, synced docs)
+
+export const WATER_GOAL_DEFAULT = 8;
+export const WATER_MAX = 30;
+export const clampGlasses = (n: number) => Math.max(0, Math.min(WATER_MAX, Math.round(Number(n) || 0)));
+export const clampWaterGoal = (n: number) => (Number.isFinite(Number(n)) ? Math.max(1, Math.min(20, Math.round(Number(n)))) : WATER_GOAL_DEFAULT);
+export const getWater = (date: string): number => clampGlasses(getDoc<{ glasses: number }>('water:' + date)?.glasses ?? 0);
+export const setWater = (date: string, n: number) => { const g = clampGlasses(n); putDoc('water:' + date, g ? { glasses: g } : null); return g; };
+export const waterGoal = (): number => clampWaterGoal(getDoc<{ goal: number }>('nutri:water')?.goal ?? WATER_GOAL_DEFAULT);
+export const setWaterGoal = (n: number) => { const g = clampWaterGoal(n); putDoc('nutri:water', { goal: g }); return g; };
+/** 0–100, for the progress bar. */
+export const waterPct = (glasses: number, goal: number) => Math.min(100, Math.round((glasses / Math.max(1, goal)) * 100));

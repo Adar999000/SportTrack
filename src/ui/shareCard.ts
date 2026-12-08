@@ -47,7 +47,7 @@ const TONES: Record<string, [string, string]> = {
 };
 
 /** A 1080×1350 image (Instagram portrait) of the achievement. */
-export async function cardImage(a: Achievement): Promise<Blob> {
+async function cardImage(a: Achievement): Promise<Blob> {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;

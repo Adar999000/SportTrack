@@ -11,4 +11,3 @@ export const GOALS: { id: string; emoji: string; label: string }[] = [
   { id: 'stress', emoji: '🧘', label: 'פחות סטרס' },
   { id: 'friends', emoji: '👯', label: 'להתאמן עם חברים' },
 ];
-export const GOAL_IDS = GOALS.map((g) => g.id);

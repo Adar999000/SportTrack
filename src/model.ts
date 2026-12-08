@@ -15,7 +15,7 @@ export function isNonWorkoutLabel(label: string | undefined): boolean {
   return NON_WORKOUT_PATTERNS.some((re) => re.test(label));
 }
 
-export function emptySport(): SportCell {
+function emptySport(): SportCell {
   return { status: null, countsAsWorkout: false };
 }
 

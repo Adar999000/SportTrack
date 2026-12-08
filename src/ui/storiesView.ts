@@ -45,7 +45,7 @@ function markSeen(id: string) {
 }
 
 /** Route → small polyline in a 0–100 box (keeps the shape, drops the location). */
-export function normalizeRoute(points: [number, number, number][] | [number, number][], max = 60): [number, number][] {
+function normalizeRoute(points: [number, number, number][] | [number, number][], max = 60): [number, number][] {
   if (points.length < 2) return [];
   const step = Math.max(1, Math.ceil(points.length / max));
   const pts = points.filter((_, i) => i % step === 0 || i === points.length - 1);
@@ -83,7 +83,7 @@ function ringsSvg(meals: number, sport: number, week: number): SVGSVGElement {
 }
 
 /** The card itself: used by the viewer and as the live preview in the composer. */
-export function storyCard(d: StoryData, text: string, photo: string | null, who: { name: string; at?: string }): HTMLElement {
+function storyCard(d: StoryData, text: string, photo: string | null, who: { name: string; at?: string }): HTMLElement {
   const big = (v: string, label: string) => h('div', { class: 'st-stat' }, h('b', null, v), h('span', null, label));
   let body: HTMLElement;
   if (d.tpl === 'rings') {
