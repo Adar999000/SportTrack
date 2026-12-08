@@ -1,8 +1,8 @@
 import { getSettings } from '../store';
 import { call, hasBackend } from '../api';
 import { currentUser, isAdmin } from '../session';
-import { chatPanel, supportPanel } from './chatPanel';
-import { contactForm } from './legalPages';
+import type * as ChatPanel from './chatPanel';
+import { contactForm } from './contact';
 import { h } from './dom';
 import { aiMark, icon } from './icons';
 import { mascot } from './mascot';
@@ -31,6 +31,7 @@ export function mountFloatingChat(): { refresh: () => void } {
   const setUnread = (n: number) => { unread = n; drawBadge(); };
   onNudgeUnread(() => { drawBadge(); refresh(); });
 
+  let cp: typeof ChatPanel | null = null;
   function draw() {
     const guest = !currentUser();
     if (tab === 'ai' && !guest && !panel.hidden) markNudgesRead();
@@ -40,6 +41,9 @@ export function mountFloatingChat(): { refresh: () => void } {
         icon('info', 14), ' ', t('פנייה למנהל'), unread ? h('span', { class: 'fab-badge inline' }, String(unread)) : ''),
     );
     // Keep the conversation alive between open/close (so "undo" still works); reload support each time.
+    // the chat panels load on first open, not with the app
+    if (!cp) { void import('./chatPanel').then((m) => { cp = m; if (!panel.hidden) draw(); }); panel.replaceChildren(h('p', { class: 'muted', role: 'status' }, t('טוען…'))); return; }
+    const { chatPanel, supportPanel } = cp;
     const user = currentUser()?.userId ?? '';
     if (!aiEl || aiOwner !== user) { aiEl = chatPanel(guest ? 'guest' : 'me'); aiOwner = user; }
     panel.replaceChildren(

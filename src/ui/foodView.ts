@@ -236,13 +236,3 @@ function barcodeFlow(add: (i: FoodItem[], m: boolean) => void) {
     loop();
   }).catch(() => { video.hidden = true; status.textContent = t('אין גישה למצלמה. אפשר להקליד את המספר.'); });
 }
-
-/** Today card: calories so far and a shortcut. */
-export function foodTodayCard(): HTMLElement {
-  const sum = totals(getFoodDay(todayISO()).items);
-  const tg = target(getNutri(), latestWeight());
-  return h('a', { class: 'card food-today', href: HASH.food() },
-    icon('camera', 22),
-    h('div', null, h('strong', null, t('קלוריות היום')), h('span', { class: 'muted small' }, tg ? tr`${sum.kcal} מתוך ${tg.kcal} קק"ל` : sum.kcal ? tr`${sum.kcal} קק"ל` : t('צילום צלחת, ברקוד או חיפוש'))),
-    h('span', { class: 'food-today-go', 'aria-hidden': 'true' }, isRTL ? '‹' : '›'));
-}

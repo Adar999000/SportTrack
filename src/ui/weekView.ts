@@ -1,4 +1,4 @@
-import { foodTodayCard } from './foodView';
+import { foodTodayCard } from './foodToday';
 import { hasBackend as hasBackendFood } from '../api';
 import { weeklyPlanCard } from './proFeatures';
 import { greetingFor, nextTaskFor } from '../today';

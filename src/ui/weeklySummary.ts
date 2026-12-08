@@ -13,7 +13,8 @@ import { currentUser } from '../session';
 import { hasBackend } from '../api';
 import { h } from './dom';
 import { icon } from './icons';
-import { openStoryComposer } from './storiesView';
+/** The story composer is heavy, so it loads on tap. */
+const openStoryComposer = (d: any) => void import('./storiesView').then((m) => m.openStoryComposer(d));
 
 const done = (d: Day) => (['breakfast', 'lunch', 'dinner'] as const).filter((k) => d[k] || d.text?.[k]).length + (d.sport.status ? 1 : 0);
 const MEAL_NAME: Record<MealKey, string> = { breakfast: 'ארוחת בוקר', lunch: 'צהריים', dinner: 'ערב' };

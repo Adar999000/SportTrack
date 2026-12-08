@@ -13,7 +13,6 @@ import { currentUser, endSession, isAdmin, loadSession, onSession, refreshUser }
 import { allWeeks, dirtyCount, flush, getSettings, loadStore, setDayCompleteHandler, setLockedHandler, setOwner, subscribe, weeksOwner } from './store';
 import { getSyncState, onSync, resetPullCursor, scheduleSync, syncNow } from './sync';
 import { renderAuth } from './ui/authView';
-import { renderChat } from './ui/chatView';
 import { h, openSheet, toast } from './ui/dom';
 import { icon, logo } from './ui/icons';
 import { applyDocumentLang, isRTL, t, tr, setGender } from './i18n';
@@ -26,11 +25,7 @@ import { renderStats } from './ui/statsView';
 import { renderWeek } from './ui/weekView';
 import { avatar } from './ui/avatar';
 import { renderTracker } from './ui/trackerView';
-import { renderWorkout, workoutsCard } from './ui/workoutView';
-import { renderStrength, strengthCard } from './ui/strengthView';
-import { renderFood } from './ui/foodView';
 import { progressBento } from './ui/bento';
-import { renderFeed } from './ui/feedView';
 import { dirtyDocCount, loadDocs, setDocsOwner } from './docs';
 import { initAnalytics, track } from './analytics';
 import { markNudgesRead } from './nudges';
@@ -39,7 +34,6 @@ import { renderLanding } from './ui/landingView';
 import { initInstall } from './install';
 import { applyA11y } from './a11y';
 import { mountA11yWidget } from './ui/a11yWidget';
-import { renderAccessibility, renderCopyright, renderPrivacy, renderTerms } from './ui/legalPages';
 import { levelBadge } from './ui/levelBadge';
 import { needsConsent, renderConsentGate } from './ui/consentGate';
 import { mountFloatingChat } from './ui/floatingChat';
@@ -47,7 +41,6 @@ import { maybeStartTour } from './ui/tour';
 import { BADGES, getRewards, levelLabel, loadCachedRewards, onRewards, owns, refreshRewards } from './rewards';
 import { celebrate } from './ui/celebrate';
 import { refreshMascots } from './ui/mascot';
-import { renderMusic } from './ui/musicView';
 import { renderGoals } from './ui/goalsView';
 import { handleSpotifyRedirect } from './music';
 import { initOutbox } from './outbox';
@@ -188,7 +181,7 @@ function render() {
   if (route.name === 'accessibility' || route.name === 'privacy' || route.name === 'terms' || route.name === 'copyright') {
     nav.hidden = !currentUser();
     document.body.classList.remove('is-landing');
-    if (key !== lastRoute) { route.name === 'accessibility' ? renderAccessibility(main) : route.name === 'terms' ? renderTerms(main) : route.name === 'copyright' ? renderCopyright(main) : renderPrivacy(main); window.scrollTo(0, 0); lastRoute = key; }
+    if (key !== lastRoute) { legal(route.name, main); window.scrollTo(0, 0); lastRoute = key; }
     return;
   }
   if (route.name === 'story') {
@@ -252,7 +245,11 @@ function render() {
     case 'stats': {
       const a = h('div', { class: 'stack' }), b = h('div', { class: 'stack' });
       renderStats(a); renderHistory(b);
-      main.replaceChildren(monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), strengthCard(), workoutsCard(), a, b);
+      const gym = h('div', { hidden: true }), runs = h('div', { hidden: true });
+      main.replaceChildren(monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), gym, runs, a, b);
+      // the gym and run cards come with their (lazy) screens
+      void import('./ui/strengthView').then((m) => gym.replaceWith(m.strengthCard()));
+      void import('./ui/workoutView').then((m) => runs.replaceWith(m.workoutsCard()));
       break;
     }
     case 'settings': renderSettings(main); break;
@@ -296,14 +293,27 @@ function render() {
 let lastTab = -1;
 
 /** Screens that most visits never open load on demand, so the app starts faster. */
-const renderAdmin = (m: HTMLElement) => void import('./ui/adminView').then((x) => x.renderAdmin(m));
-const renderAdminUser = (m: HTMLElement, id: string) => void import('./ui/adminView').then((x) => x.renderAdminUser(m, id));
-const renderSettings = (m: HTMLElement) => void import('./ui/settingsView').then((x) => x.renderSettings(m));
-const renderRewards = (m: HTMLElement) => void import('./ui/rewardsView').then((x) => x.renderRewards(m));
-const renderShare = (m: HTMLElement) => void import('./ui/shareView').then((x) => x.renderShare(m));
-const renderPlans = (m: HTMLElement) => void import('./ui/plansView').then((x) => x.renderPlans(m));
-const renderPro = (m: HTMLElement) => void import('./ui/proView').then((x) => x.renderPro(m));
-const renderReport = (m: HTMLElement, month?: string) => void import('./ui/reportView').then((x) => x.renderReport(m, month));
+/** Renders a lazily loaded screen, unless the user has moved on by the time it arrives. */
+function lazy<M>(mod: Promise<M>, run: (x: M) => void): void {
+  const at = location.hash;
+  void mod.then((x) => { if (location.hash === at) run(x); });
+}
+const renderChat = (m: HTMLElement, scope: any, id?: string) => lazy(import('./ui/chatView'), (x) => x.renderChat(m, scope, id));
+const renderWorkout = (m: HTMLElement, id?: string) => lazy(import('./ui/workoutView'), (x) => x.renderWorkout(m, id));
+const renderStrength = (m: HTMLElement, id?: string) => lazy(import('./ui/strengthView'), (x) => x.renderStrength(m, id));
+const renderFood = (m: HTMLElement, date?: string) => lazy(import('./ui/foodView'), (x) => x.renderFood(m, date));
+const renderFeed = (m: HTMLElement, tab: any) => lazy(import('./ui/feedView'), (x) => x.renderFeed(m, tab));
+const renderMusic = (m: HTMLElement) => lazy(import('./ui/musicView'), (x) => x.renderMusic(m));
+const legal = (name: string, m: HTMLElement) => lazy(import('./ui/legalPages'), (x) =>
+  (name === 'accessibility' ? x.renderAccessibility : name === 'terms' ? x.renderTerms : name === 'copyright' ? x.renderCopyright : x.renderPrivacy)(m));
+const renderAdmin = (m: HTMLElement) => lazy(import('./ui/adminView'), (x) => x.renderAdmin(m));
+const renderAdminUser = (m: HTMLElement, id: string) => lazy(import('./ui/adminView'), (x) => x.renderAdminUser(m, id));
+const renderSettings = (m: HTMLElement) => lazy(import('./ui/settingsView'), (x) => x.renderSettings(m));
+const renderRewards = (m: HTMLElement) => lazy(import('./ui/rewardsView'), (x) => x.renderRewards(m));
+const renderShare = (m: HTMLElement) => lazy(import('./ui/shareView'), (x) => x.renderShare(m));
+const renderPlans = (m: HTMLElement) => lazy(import('./ui/plansView'), (x) => x.renderPlans(m));
+const renderPro = (m: HTMLElement) => lazy(import('./ui/proView'), (x) => x.renderPro(m));
+const renderReport = (m: HTMLElement, month?: string) => lazy(import('./ui/reportView'), (x) => x.renderReport(m, month));
 
 /** Level up or a new badge since the last time we looked: celebrate it once. */
 function checkMilestones() {

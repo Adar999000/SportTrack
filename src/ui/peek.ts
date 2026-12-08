@@ -11,7 +11,7 @@ import { allMealsRatio, datedDays, lunchStreak, weightPoints, workoutsInWeek } f
 import { listWorkouts } from '../workouts';
 import { mascot } from './mascot';
 import { moodFor, setMood } from './mascotMood';
-import { myMeetups } from './feedView';
+import { myMeetups } from '../meetups';
 import { openAssistant } from './floatingChat';
 import { NOTE_EVENT_NAME } from '../nudges';
 

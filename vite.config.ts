@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => ({
       injectRegister: false,
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest}'],
+        // optional pictures load on first use and are kept by a runtime cache in src/sw.ts
+        globIgnores: ['mascots/faces/**', 'mascots/acc/**', 'team/**', 'install/**', 'shots/**', 'shots-en/**', 'demo*-poster.webp'],
       },
       manifest: {
         name: 'Konjo · משמעת אישית',
@@ -54,11 +56,11 @@ export default defineConfig(({ mode }) => ({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         screenshots: [
-          { src: 'install/today.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'המסך היום' },
-          { src: 'install/progress.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'התקדמות' },
-          { src: 'install/workout.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'אימון חדש' },
-          { src: 'install/store.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'מטבעות ואתגרים' },
-          { src: 'install/chat.webp', sizes: '1080x1920', type: 'image/webp', form_factor: 'narrow', label: 'העוזר החכם' },
+          { src: 'install/today.webp', sizes: '720x1280', type: 'image/webp', form_factor: 'narrow', label: 'המסך היום' },
+          { src: 'install/progress.webp', sizes: '720x1280', type: 'image/webp', form_factor: 'narrow', label: 'התקדמות' },
+          { src: 'install/workout.webp', sizes: '720x1280', type: 'image/webp', form_factor: 'narrow', label: 'אימון חדש' },
+          { src: 'install/store.webp', sizes: '720x1280', type: 'image/webp', form_factor: 'narrow', label: 'מטבעות ואתגרים' },
+          { src: 'install/chat.webp', sizes: '720x1280', type: 'image/webp', form_factor: 'narrow', label: 'העוזר החכם' },
         ],
       },
       devOptions: { enabled: false, type: 'module' },
