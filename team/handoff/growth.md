@@ -50,6 +50,7 @@ Each new Hebrew string needs an English entry in `src/i18n-en.ts`, or `node scri
 - backend or chief (optional): a cohort view or weekly retention in the admin analytics would make the first-20 plan measurable. Not required for the launch.
 
 ## Notes for the chief
+- Owner confirmed: everything is free for users, except that coins and diamonds exist. Code check: coins and diamonds are only earned (actions, levels) and spent in the app. No path buys them with money. The landing FAQ "אין תשלום בכסף" is therefore true today. If coins or diamonds are ever sold for money, that line, `legalPages.ts` (beta section) and `pro-landing-copy.md` §3 row 1 must change first. Please record the decision in `team/decisions.md`.
 - SPORTS-FEED: UI implementation is frontend's area (`src/ui/*`, `styles.css`) and the assistant tools are backend's (`apps-script`). Growth wrote the specs only. Please assign.
 - SPORTS-FEED: Football-Data.org token must be an environment variable on the server, not in the repo. The terms also require the exact attribution phrase on the page.
 - SPORTS-FEED: TheSportsDB and API-Sports terms are not verified. Do not add those sources before reading the official terms.
