@@ -9,7 +9,7 @@
  *  - 2FA holds the new session server-side (auth_codes.payload) and releases it only after the emailed code.
  */
 import {
-  admin, adminEmails, anon, audit, bump, checkCode, clearCounter, dailyCount, dropCode, fail, getCode, getSetting, loadProfile, type Me, must, peekCounter,
+  admin, adminEmails, anon, audit, bump, checkCode, clearCounter, dailyCount, dropCode, fail, getCode, getSetting, loadProfile, setSetting, type Me, must, peekCounter,
   type Profile, putCode, type Req, savePhoto, sendMail, twoFactorOn,
 } from './ctx.ts';
 import {
@@ -17,6 +17,7 @@ import {
   RESET_MINUTES, sixDigits, validEmail,
 } from './logic.ts';
 import { cancelOnDelete, userWithPlan } from './billing.ts';
+import { payInvite } from './rewards.ts';
 import { launchModeOn } from './ctx.ts';
 
 interface Session { access_token: string; refresh_token: string }
@@ -76,6 +77,7 @@ export async function register(req: Req) {
     invitedBy = inv!.created_by;
     if (!inv!.multi) oneTime = inv!.code;
   }
+  if (invitedBy && !(await getSetting<string>('REFERRAL_SINCE', ''))) await setSetting('REFERRAL_SINCE', new Date().toISOString()); // see rewards.payInvite
   const { data, error } = await admin().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
   if (error || !data.user) {
     if (/already/i.test(error?.message || '')) fail('כבר קיים משתמש עם האימייל הזה');
@@ -101,7 +103,7 @@ export async function login(req: Req) {
   const email = normEmail(req.email);
   const failKey = 'fail-' + email;
   if ((await peekCounter(failKey)) >= LOGIN_MAX_FAILS) {
-    await audit(null, 'login_locked', email);
+    await audit(null, 'login_locked', maskEmail(email));
     fail('יותר מדי ניסיונות כניסה. נסו שוב בעוד ' + LOCK_MINUTES + ' דקות, או אפסו סיסמה.');
   }
   const s = await passwordSession(email, String(req.password || ''));
@@ -158,6 +160,10 @@ export async function requestReset(req: Req) {
   if (!p) return { ok: true };
   const prev = await getCode('reset:' + email);
   if (prev && Date.now() - Date.parse(prev.sent_at) < 60_000) return { ok: true };
+  // Reset codes are critical mail, so cap them: 5 a day per address, 200 an hour overall. Still ok (no account probing).
+  const iso = new Date().toISOString(), perKey = 'resetn-' + iso.slice(0, 10) + '-' + email, allKey = 'resetn-' + iso.slice(0, 13);
+  if ((await peekCounter(perKey)) >= 5 || (await peekCounter(allKey)) >= 200) { await audit(p.id, 'reset_capped', ''); return { ok: true }; }
+  await bump(perKey, 1e9, 6 * 3600, ''); await bump(allKey, 1e9, 3700, '');
   const code = sixDigits();
   await putCode('reset:' + email, code, RESET_MINUTES, p.id);
   await audit(p.id, 'reset_request', '');
@@ -239,6 +245,7 @@ export async function verifyEmail(me: Me, req: Req) {
   if (!(await checkCode(rec!, String(req.code || ''), 6))) fail('הקוד לא נכון');
   must(await admin().from('profiles').update({ email_verified: true }).eq('id', me.id), 'profile');
   await audit(me.id, 'email_verified', '');
+  if (me.p.invited_by) await payInvite({ ...me.p, email_verified: true });
   return { user: await userWithPlan({ ...me.p, email_verified: true }) };
 }
 

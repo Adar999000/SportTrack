@@ -1,6 +1,36 @@
 # Handoff: backend
 
 ## Done
+### Improvement round 2026-12 (status: review)
+- **Security:** full write-up in `team/specs/security-review-2026-12.md`. Fixes, mirrored in Supabase:
+  - `status` no longer returns the raw alias error.
+  - Reset mail capped at 5 per day per address and 200 per hour overall, still answering `{ok}`.
+  - Passwords limited to 200 characters (no hashing of huge input).
+  - New `redact()` in `audit()`, client errors and server errors.
+  - `login_locked` stores a masked address.
+- **Error digest:** `autoUpdate` (the existing hourly trigger) calls `errorDigest()`.
+  - At most one mail a day (property `ERROR_DIGEST_DAY`, marked before sending, so one try a day), and only if errors were logged in the last 24 hours.
+  - Content: count (server vs app), top 5 messages, link to `APP_URL#admin`.
+  - Sent with `safeMail(..., critical=false)`, so it never uses the reserve.
+  - New: unexpected (non-Hebrew) exceptions in `doPost` are written to the Errors sheet as `server:<action>`, capped at 200 per hour, redacted, with no request data.
+  - Supabase: `admin.errorDigest()` and the pure `logic.errorDigestFor` (parity-tested). The hourly job is a TODO in `schema.sql`.
+- **Invite coins:** the sender gets +50 as a Ledger row `invite:<friendId>` once the friend has verified their email AND has a full day.
+  - Checked after `verifyEmail` and after `putWeeks`, in either order.
+  - Paid once per friend, and only for the first 5 friends (same cap as before).
+  - The label stays "חבר הצטרף: <name>", so the `retention.ts` celebration still fires.
+  - Decision: this *replaces* the old computed "+50 when a friend signs up", which fake accounts could farm.
+  - Friends who joined before `REFERRAL_SINCE` keep the old computed coins, so no existing balance drops and nobody is paid twice. `REFERRAL_SINCE` is set on the first invited sign-up after deploy.
+  - The "+50 after the friend's first full week" and the friend's own +50 for joining are unchanged.
+- **`shareReward`** (private): returns `{ ok: true, awarded: 5|0, already: boolean, date: 'YYYY-MM-DD' }`.
+  - Pays +5 once per Israel day, as Ledger row `share:<date>`, labelled "שיתוף האפליקציה".
+  - In the coins list it shows as kind `bonus`; `invite:` rows show as `referral`.
+- **Chat:**
+  - The persona/rules part of the system prompt is about 24% shorter (1550 → about 1180 characters). All rules are kept, and the anti-injection sentence is word for word the same.
+  - Default `CHAT_MAX_REPLY_TOKENS` lowered to 350 in both ports.
+  - The visitor FAQ now explains the new invite rule.
+- **Funnel:** no change needed. `adminFunnel` and `funnelCard` already show landing visits → signed up → first full day → returned on day 7 (7–9, only for people who signed up at least 8 days ago).
+- Tests: `tests/improvements-2026-12.test.ts`.
+
 ### T69 — launch readiness payload (status: review)
 - `adminSettings.readiness` = `{proEnabled, paddleApiKey, paddleEnv, priceMonthly, priceYearly, priceFounding, openaiKey, model,
   aiBudget, aiSpent, mailLeftToday, launchMode, stravaConfigured, spotifyConfigured, lastBackupAt, webhookLastSeenAt, webhookLastOkAt}`.

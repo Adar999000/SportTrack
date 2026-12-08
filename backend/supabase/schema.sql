@@ -729,5 +729,6 @@ on conflict (id) do nothing;
 -- scheduled jobs (enable pg_cron in Database -> Extensions first). Replace Apps Script triggers.
 -- =====================================================================
 -- select cron.schedule('settle-duels', '5 0 * * *', $$ select net.http_post(url := '<project-url>/functions/v1/api', ... ) $$);
--- TODO: settle duels nightly, purge counters/auth_codes past expires_at, trim errors to 3000 rows.
+-- TODO: settle duels nightly, purge counters/auth_codes past expires_at, trim errors to 3000 rows,
+--       and run admin.ts errorDigest() hourly (it sends at most one mail a day, only after errors).
 -- Backups: Supabase takes daily backups on paid plans; on free, schedule `pg_dump` from CI.

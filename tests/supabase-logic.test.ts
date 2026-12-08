@@ -40,6 +40,7 @@ function inputFromSheets(be: any, uid: string): RewardsInput {
     ledger,
     invitees: users.filter((r) => extra(r).invitedBy === uid).map((r) => ({ id: r[0], name: r[2], createdAt: String(r[6]), weeks: weeksOf(r[0]) })),
     rewardsStart: be.properties.get('REWARDS_START'),
+    referralSince: be.properties.get('REFERRAL_SINCE') || '',
     today: TODAY,
   };
 }

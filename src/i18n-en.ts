@@ -2992,4 +2992,5 @@ export const EN: Record<string, string> = {
   "סימנת את כל 4 המשימות של היום: בוקר, צהריים, ערב וספורט. כל סימון נחשב: V, X, מנוחה או טקסט חופשי. העיקר שלא נשאר תא ריק.": "You marked all 4 of today's tasks: breakfast, lunch, dinner and sport. Any mark counts: V, X, rest or free text. What matters is that no cell is left empty.",
   "על יום מלא מקבלים 5 מטבעות ו-6 נקודות לרמה, והוא נספר בסטטיסטיקה של הימים המלאים.": "A full day earns 5 coins and 6 level points, and counts in your full-days stats.",
   "הסבר ברור מה זה יום מלא ומה זה יום מושלם (כפתור ? במסך היום), ומקום מתחת לטבלה כדי שהעוזר הצף לא יסתיר שורות": "A clear explanation of a full day and a perfect day (the ? button on Today), and room under the table so the floating assistant never hides rows",
+  "הסיסמה ארוכה מדי (עד 200 תווים)": "The password is too long (up to 200 characters)",
 };
