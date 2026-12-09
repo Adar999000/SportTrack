@@ -16,3 +16,14 @@
 ## 2026-12-08 · Deferred until the CEO provides inputs
 - Sports competitions feed: needs a Football-Data.org token (server secret). Only real, labelled external data; no filler.
 - Social posting agent / Meta ads: needs the brand accounts, an approver and a token/ad budget. Human approval per post; no auto comments/DMs; lawyer review before any Meta pixel.
+
+## 2026-12-09 · Diamonds from challenges (VP, on the CEO's "decide yourself")
+- A completed monthly challenge gives +1 diamond (at most once a month); a completed yearly challenge gives +3 diamonds. Coins for challenges stay as they are.
+- Not retroactive. Separate ledger refs (e.g. dia:challenge:<period>). Diamonds still cannot be bought with money; no purchase path is built (the unused diamondsBought field stays unused).
+- Build with the kudos task (backend).
+
+## 2026-12-09 · Founding price (VP)
+- The founding price is for the first 100 subscribers and stays locked as long as their subscription stays active (if they cancel and come back, the regular price applies). Pro remains off in the beta.
+
+## 2026-12-09 · Note on kudos
+- The CEO decision above ("Kudos are real coins", 100/month allowance to give) is binding. growth-decisions.md defaults for kudos are superseded.
