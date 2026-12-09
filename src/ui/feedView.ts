@@ -16,6 +16,7 @@ import { REMIND_KEY, myMeetups } from '../meetups';
 import { openStoryComposer, storiesBar, workoutStory } from './storiesView';
 import { listWorkouts } from '../workouts';
 import { blockButton, reportButton } from './safety';
+import { kudosButton } from './kudosSheet';
 import { leagueCard } from './leagueView';
 import { track } from '../analytics';
 import { cardPreview, openShareAchievement, shareOutside, visibilitySelect, type Achievement } from './shareCard';
@@ -112,6 +113,7 @@ function postCard(p: Post, reload: () => void): HTMLElement {
         h('strong', null, p.author.team ? t(p.author.name) : p.author.name, p.author.team ? h('span', { class: 'team-badge' }, icon('check', 12), ' ', t('רשמי')) : p.author.pro ? proBadge('inline') : ''),
         h('span', { class: 'muted small' }, p.author.team ? '' : tr`רמה ${p.author.level} · ${levelLabel(p.author.levelName)} · `, ago(p.at), ' · ', icon(p.visibility === 'friends' ? 'feed' : 'globe', 14)),
       ),
+      !p.mine && !p.author.team ? kudosButton({ userId: p.author.userId, name: p.author.name, photoId: p.author.photoId }, 'btn btn-sm kudos-btn post-kudos') : '',
       h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': t('אפשרויות'), onclick: more }, '⋯'),
     ),
     p.status !== 'ok' && h('p', { class: 'hint' }, t('הפוסט מוסתר עד שהמנהל יבדוק אותו.')),

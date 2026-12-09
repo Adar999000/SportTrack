@@ -1,6 +1,32 @@
 # Handoff: backend
 
 ## Done
+### Kudos ("פירגון") + challenge diamonds (status: review)
+- Binding rules: `team/decisions.md` "Kudos" (100-coin monthly allowance to give; the receiver gets real coins; the sender's balance is untouched).
+- **Server (both ports):**
+  - `giveKudos {to, amount}` returns `{ok, to, amount, left, allowance}`.
+  - `kudosState {markSeen?}` returns `{allowance, month, given, left, canGive, reason, receivedTotal, recentGiven[], recentReceived[], newReceived[]}`. Each list has up to 20 entries of `{userId, name, amount, at}`.
+  - `adminKudos` returns counts only: total, this month (with average per giver), and the last 6 months.
+  - Each gift is a Ledger row on the receiver: `kudos:<from>:<to>:<id>`, kind `kudos`, label "פירגון מ<name>".
+  - Allowed only between friends (invite relationship) who haven't blocked each other. The sender needs a verified email and an account at least 3 days old (admins exempt). Amounts are whole numbers from 1 to what is left.
+  - The month is the Israel calendar month, so the allowance renews on the 1st and never accumulates.
+  - Decision: kudos coins are in `balance`, but not in `lifetime`, `week` or `month` (league/leaderboard can't be pumped by friends). They are also not in XP or level, which already came only from activity. New field `rewards.kudosReceived`.
+  - "Last seen" marker: `extra.kudosSeenAt` in GAS; Supabase has a new column `profiles.kudos_seen_at` and an index on kudos ledger refs.
+  - Known gap in Supabase (TODO in `kudos.ts`): two parallel gifts can both pass the allowance check.
+- **Client:**
+  - "החברים שלי" card on the invite screen (`src/ui/kudosSheet.ts`). A "פרגן" button sits on each friend; tapping a name opens a mini profile with the button. There was no friends list or friend profile screen before.
+  - The "פרגן" button also appears on friends' posts in the feed (the friends list is cached for 5 minutes on the client; no feed change on the server).
+  - Gift sheet: 10 / 20 / 50 or a custom amount, plus "נשארו לך X מתוך 100 החודש".
+  - Receiving: once a minute, from the floating-chat refresh, `kudosState({markSeen})` shows a toast "X פירגן/ה לך Y מטבעות". At most every 2 minutes, at most 3 toasts.
+  - Share buttons call `shareReward` and show "+5" once a day: the invite screen (copy, apps, share sheet), achievement share-outside and the duel invite.
+  - The earn guide is updated for invite, share, kudos and diamonds. New admin card: `src/ui/kudosAdminCard.ts`.
+- **Challenge diamonds** (`team/decisions.md`, 2026-12-09):
+  - +1 diamond for a month in which a monthly challenge was reached (at most 1 a month, even with both challenges). +3 for the yearly challenge.
+  - Ledger row `dia:challenge:<YYYY-MM | YYYY>` with amount 0 (not a coin item). Written by the `rewards` action (`payChallengeDiamonds`; Supabase `rewards()`).
+  - Not retroactive: `DIA_CHALLENGE_SINCE` is set on the first rewards look after deploy. A month counts from the day its 12th workout happened, or from the month end (or today) for 80% meals. The year counts from the day of the 150th workout.
+  - `diamonds` gains `fromLevels`, `fromChallenges` and `due`. No way to buy diamonds was added.
+- Tests: `tests/kudos.test.ts` (allowance, monthly reset, friends only, blocks, verification and age, not counted in level or league, state, admin, parity, diamonds).
+
 ### Improvement round 2026-12 (status: review)
 - **Security:** full write-up in `team/specs/security-review-2026-12.md`. Fixes, mirrored in Supabase:
   - `status` no longer returns the raw alias error.

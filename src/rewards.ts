@@ -35,7 +35,10 @@ export interface Rewards {
   levels?: { n: number; name: string; from: number; perks: string[] }[];
   catalog?: { kind: 'color' | 'bg' | 'frame' | 'effect' | 'mascot' | 'acc' | 'skin'; id: string; base: number; price: number; owned: boolean; minLevel?: number; locked?: boolean; diamonds?: number }[];
   /** Diamonds: reaching level n gives n; also bought; spent only on premium items. */
-  diamonds?: { balance: number; earned: number; bought: number; spent: number; nextLevelGives: number };
+  /** Diamonds: reaching level n gives n, completed challenges +1 a month / +3 a year; spent only on premium items. */
+  diamonds?: { balance: number; earned: number; bought: number; spent: number; nextLevelGives: number; fromLevels?: number; fromChallenges?: number };
+  /** Coins received as kudos from friends (in the balance, not in lifetime/week/month). */
+  kudosReceived?: number;
   unlocked?: string[];
   frame?: string;
 }

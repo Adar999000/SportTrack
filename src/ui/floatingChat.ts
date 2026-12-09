@@ -4,6 +4,7 @@ import { currentUser, isAdmin } from '../session';
 import type * as ChatPanel from './chatPanel';
 import { contactForm } from './contact';
 import { h } from './dom';
+import { showNewKudos } from './kudosSheet';
 import { aiMark, icon } from './icons';
 import { mascot } from './mascot';
 import { setMood, startMascotLife } from './mascotMood';
@@ -168,6 +169,7 @@ export function mountFloatingChat(): { refresh: () => void } {
       lastCheck = Date.now();
       call<{ unread: number }>('unreadCount').then((r) => setUnread(r.unread)).catch(() => {});
     }
+    if (signedIn && currentUser()?.profile?.completed) void showNewKudos();
   };
   return { refresh };
 }

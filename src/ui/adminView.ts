@@ -2,6 +2,7 @@ import { readinessCard } from './readinessCard';
 import { proAdminCard } from './proAdminCard';
 import { feedbackCard } from './feedbackCard';
 import { funnelCard } from './funnelCard';
+import { kudosAdminCard } from './kudosAdminCard';
 import { photoUrl } from '../session';
 import { APP_VERSION } from '../version';
 import { isRTL, t, tr } from '../i18n';
@@ -402,6 +403,7 @@ export function renderAdmin(root: HTMLElement): void {
       list,
     ),
     funnelCard(),
+    kudosAdminCard(),
     proAdminCard(),
     feedbackCard((id, name) => void openThreadFor(id, name)),
     analyticsCard(),

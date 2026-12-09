@@ -233,12 +233,13 @@ export interface RewardsInput {
   ledger: LedgerEntry[];        // the user's ledger rows
   invitees: Invitee[];          // people who joined with the user's code (any order)
   rewardsStart: string;         // global launch date (settings.REWARDS_START)
+  diaChallengeSince?: string;   // settings.DIA_CHALLENGE_SINCE: challenges from then on pay diamonds
   referralSince?: string;       // settings.REFERRAL_SINCE: friends from then on pay via the ledger (payInvite)
   today?: string;
 }
 
 /** How a ledger row shows in the coins list: earned invite/share rows keep their own kind (server.js ledgerKind). */
-export const ledgerKind = (ref: string) => ref.indexOf('invite:') === 0 ? 'referral' : ref.indexOf('share:') === 0 ? 'bonus' : 'spend';
+export const ledgerKind = (ref: string) => ref.indexOf('invite:') === 0 ? 'referral' : ref.indexOf('share:') === 0 ? 'bonus' : ref.indexOf('kudos:') === 0 ? 'kudos' : 'spend';
 
 /** Everything about one user's coins, computed from their data (so the client can't fake it). */
 export function rewardsFor(inp: RewardsInput) {
@@ -250,12 +251,14 @@ export function rewardsFor(inp: RewardsInput) {
   const start = fullHistory ? '2000-01-01' : (created > startGlobal ? created : startGlobal);
 
   const frozenDays: Record<string, boolean> = {}, frozenWeeks: Record<string, boolean> = {}, owned: Record<string, boolean> = {};
-  let diaSpent = 0;
+  const diaPaid: Record<string, boolean> = {};
+  let diaSpent = 0, diaChallenge = 0;
   inp.ledger.forEach((r) => {
     const ref = String(r.ref);
     if (ref.indexOf('freezeDay:') === 0) frozenDays[ref.slice(10)] = true;
     if (ref.indexOf('freezeWeek:') === 0) frozenWeeks[ref.slice(11)] = true;
     if (ref.indexOf('item:') === 0) owned[ref.slice(5)] = true;
+    if (ref.indexOf('dia:challenge:') === 0) { diaChallenge += ref.length === 18 ? 3 : 1; diaPaid[ref.slice(14)] = true; return; } // dia:challenge:YYYY(-MM)
     if (ref.indexOf('dia:') === 0) { const p = ref.split(':'); diaSpent += Number(p[1]) || 0; owned[p[2] + ':' + p[3]] = true; } // dia:price:kind:id
     if (ref.indexOf('color:') === 0) owned['color:' + ref.slice(6)] = true;
   });
@@ -333,6 +336,23 @@ export function rewardsFor(inp: RewardsInput) {
     if (m.wo >= 12) { add(when, 100, 'challenge', 'אתגר חודשי: 12 אימונים'); badges.month12 = (badges.month12 || 0) + 1; }
     if (m.v + m.x >= 40 && m.v / (m.v + m.x) >= 0.8) { add(when, 100, 'challenge', 'אתגר חודשי: 80% ארוחות בריאות'); badges.month80 = (badges.month80 || 0) + 1; }
   });
+  // Diamonds for challenges (server.js): +1 a month with a completed monthly challenge, +3 for the yearly one; only
+  // challenges reached on or after diaChallengeSince (not retroactive). Paid as ledger rows by rewards() (payChallengeDiamonds).
+  const diaSince = inp.diaChallengeSince || '';
+  const diaDue: string[] = [];
+  if (diaSince) {
+    const woDates = Object.keys(dayMap).filter((d) => d >= start && d <= today && isWorkout(dayMap[d])).sort();
+    Object.keys(byMonth).sort().forEach((mk) => {
+      const m = byMonth[mk], mWo = woDates.filter((d) => d.slice(0, 7) === mk);
+      const end = addDaysStr(addDaysStr(mk + '-01', 40).slice(0, 7) + '-01', -1);
+      const at = [mWo.length >= 12 ? mWo[11] : '', m.v + m.x >= 40 && m.v / (m.v + m.x) >= 0.8 ? (end < today ? end : today) : ''].filter(Boolean).sort()[0];
+      if (at && at >= diaSince && !diaPaid[mk]) diaDue.push(mk);
+    });
+    Object.keys(byYear).sort().forEach((yk) => {
+      const yWo = woDates.filter((d) => d.slice(0, 4) === yk);
+      if (yWo.length >= 150 && yWo[149] >= diaSince && !diaPaid[yk]) diaDue.push(yk);
+    });
+  }
   Object.keys(byYear).sort().forEach((yk) => {
     if (byYear[yk].wo >= 150) {
       add(yk + '-12-31' < today ? yk + '-12-31' : today, 500, 'challenge', 'אתגר שנתי: 150 אימונים');
@@ -383,13 +403,15 @@ export function rewardsFor(inp: RewardsInput) {
   hist = Math.min(WELCOME_CAP, Math.round(hist));
   if (hist > 0) add(start, hist, 'bonus', 'בונוס פתיחה על ההיסטוריה');
 
-  inp.ledger.forEach((r) => add(String(r.at).slice(0, 10), Number(r.amount) || 0, ledgerKind(String(r.ref)), String(r.label || r.ref)));
+  inp.ledger.filter((r) => String(r.ref).indexOf('dia:challenge:') !== 0).forEach((r) => add(String(r.at).slice(0, 10), Number(r.amount) || 0, ledgerKind(String(r.ref)), String(r.label || r.ref)));
 
   items.sort((a, b) => a.date.localeCompare(b.date));
   const balance = items.reduce((s, x) => s + x.amount, 0);
-  const lifetime = items.filter((x) => x.amount > 0).reduce((s, x) => s + x.amount, 0);
+  // kudos from friends are spendable but not "earned": they stay out of lifetime, week and month (league, leaderboard)
+  const lifetime = items.filter((x) => x.amount > 0 && x.kind !== 'kudos').reduce((s, x) => s + x.amount, 0);
+  const kudosReceived = items.filter((x) => x.kind === 'kudos').reduce((s, x) => s + x.amount, 0);
   const weekStart = sundayStr(today), monthStart = today.slice(0, 8) + '01';
-  const earnedSince = (d0: string) => items.filter((x) => x.amount > 0 && x.date >= d0).reduce((s, x) => s + x.amount, 0);
+  const earnedSince = (d0: string) => items.filter((x) => x.amount > 0 && x.kind !== 'kudos' && x.date >= d0).reduce((s, x) => s + x.amount, 0);
 
   const td = dayMap[today] || {};
   const mealsToday = ['breakfast', 'lunch', 'dinner'].filter((k) => td[k] === 'V').length;
@@ -411,7 +433,8 @@ export function rewardsFor(inp: RewardsInput) {
   weeks.forEach((w) => { if (w.sunday >= sundayStr(start) && w.sunday <= today && typeof w.data.startWeight === 'number') xp += XP.weigh; });
   const level = levelFor(xp);
   const diaEarned = diamondsForLevel(level.n), diaBought = Number((u as any).diamondsBought) || 0;
-  const diamonds = { balance: diaEarned + diaBought - diaSpent, earned: diaEarned, bought: diaBought, spent: diaSpent, nextLevelGives: level.n + 1 };
+  const diamonds = { balance: diaEarned + diaChallenge + diaBought - diaSpent, earned: diaEarned + diaChallenge, fromLevels: diaEarned, fromChallenges: diaChallenge,
+    bought: diaBought, spent: diaSpent, nextLevelGives: level.n + 1, due: diaDue };
   const perks = perksFor(level.n);
   const unlocked = Object.keys(owned);
   Object.keys(CATALOG).forEach((kind) => Object.keys(CATALOG[kind]).forEach((id) => {
@@ -428,6 +451,7 @@ export function rewardsFor(inp: RewardsInput) {
     fullHistory,
     balance,
     lifetime,
+    kudosReceived,
     xp,
     diamonds,
     week: earnedSince(weekStart),
@@ -1693,5 +1717,73 @@ export function readinessFor(inp: {
     lastBackupAt: inp.lastBackupAt,
     webhookLastSeenAt: inp.webhookLastSeenAt,
     webhookLastOkAt: inp.webhookLastOkAt,
+  };
+}
+
+// ------------------------------------------------------------------ kudos ("פירגון", server.js giveKudos/kudosState/adminKudos)
+
+export const KUDOS_MONTHLY = 100;
+export const KUDOS_MIN_AGE_DAYS = 3;
+export interface KudosGift { from: string; to: string; amount: number; at: string }
+
+/** "kudos:<from>:<to>:<id>" → the gift's parties, or null for any other ledger ref. */
+export function kudosOf(ref: string): { from: string; to: string; id: string } | null {
+  const p = String(ref).split(':');
+  return p[0] === 'kudos' && p.length >= 4 ? { from: p[1], to: p[2], id: p[3] } : null;
+}
+
+/** Coins `uid` gave in `month` (YYYY-MM, Israel time). */
+export const kudosGiven = (all: KudosGift[], uid: string, month: string) =>
+  all.filter((k) => k.from === uid && ilDay(k.at).slice(0, 7) === month).reduce((s, k) => s + k.amount, 0);
+
+/** Why this sender can't give at all right now ('' = can give). */
+export function kudosBlocker(p: { role: string; verified: boolean; createdAt: string }, now = Date.now()): string {
+  if (p.role === 'admin') return '';
+  if (!p.verified) return 'כדי לפרגן צריך לאמת את כתובת המייל';
+  if (now - (Date.parse(String(p.createdAt)) || 0) < KUDOS_MIN_AGE_DAYS * 864e5) return 'אפשר לפרגן אחרי 3 ימים באפליקציה';
+  return '';
+}
+
+/** The refusal for one gift, in server.js order ('' = allowed). `left` is the sender's allowance left this month. */
+export function kudosProblem(o: { blocker: string; amount: unknown; to: string; uid: string; friend: boolean; hidden: boolean; left: number }): string {
+  if (o.blocker) return o.blocker;
+  const a = Number(o.amount);
+  if (!Number.isInteger(a) || a < 1 || a > KUDOS_MONTHLY) return 'סכום לא תקין';
+  if (!o.to || o.to === o.uid || !o.friend || o.hidden) return 'אפשר לפרגן רק לחברים';
+  if (a > o.left) return o.left > 0 ? 'נשארו לך רק ' + o.left + ' מטבעות פירגון החודש' : 'מכסת הפירגון של החודש נגמרה. היא מתחדשת ב-1 לחודש';
+  return '';
+}
+
+/** kudosState: allowance left, recent gifts both ways, and the gifts received after `seenAt`. */
+export function kudosStateFor(all: KudosGift[], uid: string, names: Record<string, string>, seenAt: string, blocker: string, today = todayStr()) {
+  const month = today.slice(0, 7);
+  const given = kudosGiven(all, uid, month);
+  const out = (k: KudosGift, who: string) => ({ userId: who, name: names[who] || '—', amount: k.amount, at: k.at });
+  const gave = all.filter((k) => k.from === uid).sort((a, b) => b.at.localeCompare(a.at));
+  const got = all.filter((k) => k.to === uid).sort((a, b) => b.at.localeCompare(a.at));
+  return {
+    allowance: KUDOS_MONTHLY, month, given, left: Math.max(0, KUDOS_MONTHLY - given),
+    canGive: !blocker, reason: blocker,
+    receivedTotal: got.reduce((s, k) => s + k.amount, 0),
+    recentGiven: gave.slice(0, 20).map((k) => out(k, k.to)),
+    recentReceived: got.slice(0, 20).map((k) => out(k, k.from)),
+    newReceived: got.filter((k) => k.at > (seenAt || '')).slice(0, 20).map((k) => out(k, k.from)),
+  };
+}
+
+/** adminKudos: totals, this month and the last 6 months (counts only, no names). */
+export function kudosAdminFor(all: KudosGift[], today = todayStr()) {
+  const month = today.slice(0, 7);
+  const sum = (xs: KudosGift[]) => xs.reduce((s, k) => s + k.amount, 0);
+  const uniq = (xs: KudosGift[], f: (k: KudosGift) => string) => new Set(xs.map(f)).size;
+  const thisMonth = all.filter((k) => ilDay(k.at).slice(0, 7) === month);
+  const byMonth: Record<string, { month: string; coins: number; gifts: number }> = {};
+  all.forEach((k) => { const m = ilDay(k.at).slice(0, 7); const b = byMonth[m] || (byMonth[m] = { month: m, coins: 0, gifts: 0 }); b.coins += k.amount; b.gifts++; });
+  return {
+    allowance: KUDOS_MONTHLY,
+    total: { coins: sum(all), gifts: all.length, givers: uniq(all, (k) => k.from), receivers: uniq(all, (k) => k.to) },
+    month: { month, coins: sum(thisMonth), gifts: thisMonth.length, givers: uniq(thisMonth, (k) => k.from), receivers: uniq(thisMonth, (k) => k.to),
+      avgPerGiver: thisMonth.length ? Math.round(sum(thisMonth) / uniq(thisMonth, (k) => k.from)) : 0 },
+    months: Object.keys(byMonth).sort().slice(-6).map((m) => byMonth[m]),
   };
 }

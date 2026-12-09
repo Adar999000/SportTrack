@@ -44,7 +44,7 @@ function scoreFromSheet(be: any, d: DuelIn, today: string) {
     const invitees = be.sheets.Users.data.slice(1).filter((y: any[]) => json(y[10], {}).invitedBy === uid)
       .map((y: any[]) => ({ id: y[0], name: y[2], createdAt: String(y[6]), weeks: be.sheets.Weeks.data.slice(1).filter((w: any[]) => w[0] === y[0]).map((w: any[]) => ({ sunday: String(w[1]), data: w[7] })) }));
     const rw = rewardsFor({ user: { id: uid, createdAt: String(u[6]), role: u[3], historyApproved: x.historyApproved === true, profile: json(u[9], {}), invitedBy: x.invitedBy || null, frame: x.frame || '', chatCredits: 0 },
-      weeks, ledger, invitees, rewardsStart: be.properties.get('REWARDS_START'), referralSince: be.properties.get('REFERRAL_SINCE') || '', today });
+      weeks, ledger, invitees, rewardsStart: be.properties.get('REWARDS_START'), referralSince: be.properties.get('REFERRAL_SINCE') || '', diaChallengeSince: be.properties.get('DIA_CHALLENGE_SINCE') || '', today });
     return duelScore(d.metric, d.start, d.end, weeks, rw.items, today);
   };
 }

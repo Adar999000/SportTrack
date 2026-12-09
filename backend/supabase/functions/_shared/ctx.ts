@@ -24,6 +24,7 @@ export interface Profile {
   created_at: string; last_seen: string; photo_path: string | null; profile: Record<string, Json>;
   invited_by: string | null; email_verified: boolean; two_factor: boolean | null; history_approved: boolean;
   frame: string; chat_credits: number; consent_at: string | null; consent: string | null;
+  kudos_seen_at?: string | null;
 }
 
 /** The signed-in caller: their profile, their JWT and a client that acts as them (RLS applies). */
