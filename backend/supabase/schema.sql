@@ -57,6 +57,7 @@ alter table public.profiles add column if not exists test_account boolean not nu
 alter table public.profiles add column if not exists survey jsonb not null default '{}'::jsonb;    -- beta survey state: { d3: {state, snoozes, until, at}, d7: ... }
 alter table public.profiles add column if not exists weekly_plan jsonb;                            -- T63: { week, plan, at, regenerations } (cached AI plan)
 alter table public.profiles add column if not exists plan jsonb not null default '{}'::jsonb;      -- subscription (T41): { tier, until, source, trialUsed, subscriptionId, status, priceId, ... }
+alter table public.profiles add column if not exists kudos_seen_at timestamptz;                  -- kudos: newest received gift already shown
 
 -- Old Sheet password hashes, checked once on sign-in and then deleted (see functions/_shared/auth.ts).
 create table if not exists public.legacy_passwords (
@@ -334,6 +335,7 @@ create table if not exists public.ledger (
 create index if not exists ledger_user_idx on public.ledger (user_id, at);
 -- A prize or purchase can happen once per user ("chat10" can repeat).
 create unique index if not exists ledger_once_idx on public.ledger (user_id, ref) where ref <> 'chat10';
+create index if not exists ledger_kudos_idx on public.ledger (ref text_pattern_ops) where ref like 'kudos:%'; -- kudos:<from>:<to>:<id>
 
 -- =====================================================================
 -- events (Events sheet: id,title,date,location,type,url,details,status,createdBy,createdAt)

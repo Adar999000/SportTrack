@@ -2668,3 +2668,15 @@ input[type="date"]::-webkit-calendar-picker-indicator:focus-visible { outline: 3
 .full-day-help { position: relative; }
 /* phones: room under the weekly table so the floating assistant never hides its last rows */
 @media (max-width: 600px) { .table-wrap { margin-bottom: 88px; } }
+
+/* Kudos ("פירגון"): friends card, gift sheet, feed button */
+.friends-card .friend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.friends-card .friend-row:last-child { border-bottom: 0; }
+.friend-open { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--text); font: inherit; cursor: pointer; text-align: start; min-height: 44px; }
+.kudos-btn { white-space: nowrap; min-height: 36px; }
+.post-kudos { margin-inline-start: auto; }
+.kudos-who { display: flex; align-items: center; gap: 12px; }
+.kudos-presets button { min-width: 56px; min-height: 44px; }
+.kudos-presets button:disabled { opacity: .45; }
+.kudos-left { font-weight: 700; color: var(--text); }
+.friend-profile { align-items: center; text-align: center; }

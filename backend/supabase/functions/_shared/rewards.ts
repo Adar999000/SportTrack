@@ -43,12 +43,21 @@ export async function rewardsInput(p: Profile): Promise<RewardsInput> {
   const weeks = await weeksOf(db, [p.id, ...invited.map((i) => i.id)]);
   const ledger = await ledgerOf(db, [p.id]);
   const invitees: Invitee[] = invited.map((i) => ({ id: i.id, name: i.name, createdAt: i.created_at, weeks: weeks[i.id] }));
-  return { user: rewardUser(p), weeks: weeks[p.id], ledger: ledger[p.id], invitees, rewardsStart: await rewardsStart(), referralSince: await referralSince() };
+  return { user: rewardUser(p), weeks: weeks[p.id], ledger: ledger[p.id], invitees, rewardsStart: await rewardsStart(), referralSince: await referralSince(),
+    diaChallengeSince: await getSetting<string>('DIA_CHALLENGE_SINCE', '') };
 }
 
 export const rewardsOf = async (p: Profile) => rewardsFor(await rewardsInput(p));
 
+/** rewards (server.js payChallengeDiamonds): first writes a ledger row per newly completed challenge period. */
 export async function rewards(me: Me) {
+  if (!(await getSetting<string>('DIA_CHALLENGE_SINCE', ''))) await setSetting('DIA_CHALLENGE_SINCE', todayStr()); // launch: nothing before counts
+  const rw = await rewardsOf(me.p);
+  if (!rw.diamonds.due.length) return { rewards: rw };
+  // the unique (user_id, ref) index makes a parallel duplicate fail harmlessly
+  await admin().from('ledger').insert(rw.diamonds.due.map((p) => ({
+    user_id: me.id, amount: 0, ref: 'dia:challenge:' + p, label: p.length === 4 ? 'יהלומים: אתגר שנתי ' + p : 'יהלום: אתגר חודשי ' + p,
+  })));
   return { rewards: await rewardsOf(me.p) };
 }
 
@@ -89,12 +98,12 @@ export async function leaderList(): Promise<LeaderRow[]> {
   const ids = users.map((u) => u.id);
   const weeks = await weeksOf(db, ids);
   const ledger = await ledgerOf(db, ids);
-  const start = await rewardsStart(), refSince = await referralSince();
+  const start = await rewardsStart(), refSince = await referralSince(), diaSince = await getSetting<string>('DIA_CHALLENGE_SINCE', '');
   const byInviter: Record<string, Profile[]> = {};
   users.forEach((u) => { if (u.invited_by) (byInviter[u.invited_by] ||= []).push(u); });
   const list = users.map((u) => {
     const invitees = (byInviter[u.id] || []).map((i) => ({ id: i.id, name: i.name, createdAt: i.created_at, weeks: weeks[i.id] }));
-    const rw = rewardsFor({ user: rewardUser(u), weeks: weeks[u.id], ledger: ledger[u.id], invitees, rewardsStart: start, referralSince: refSince });
+    const rw = rewardsFor({ user: rewardUser(u), weeks: weeks[u.id], ledger: ledger[u.id], invitees, rewardsStart: start, referralSince: refSince, diaChallengeSince: diaSince });
     return { userId: u.id, name: u.name, photoId: u.photo_path || null, frame: u.frame || '', level: rw.level.n, levelName: rw.level.name, week: rw.week, month: rw.month, lifetime: rw.lifetime };
   });
   await setSetting(LB_KEY, { at: Date.now(), list });

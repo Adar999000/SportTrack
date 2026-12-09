@@ -4,6 +4,7 @@ import { currentUser } from '../session';
 import { daysBetween, formatShort, todayISO } from '../dates';
 import { avatar } from './avatar';
 import { confirmButton, h, openSheet, toast } from './dom';
+import { rewardShare } from '../kudos';
 import { HASH } from './router';
 import { track } from '../analytics';
 import { icon } from './icons';
@@ -28,7 +29,7 @@ async function shareInvite(d: Duel) {
   const text = tr`בוא/י להתחרות איתי: "${d.title}" ב-Konjo! קוד: ${d.code}`;
   track('duel:invite');
   try {
-    if (navigator.share) { await navigator.share({ text, url }); return; }
+    if (navigator.share) { await navigator.share({ text, url }); void rewardShare().then((n) => { if (n) toast(tr`+${n} מטבעות על השיתוף`); }); return; }
   } catch (e: any) { if (e?.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(t('הקישור הועתק. אפשר להדביק בוואטסאפ')); } catch { toast(d.code); }
 }

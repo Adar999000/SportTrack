@@ -11,6 +11,7 @@
  */
 import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
+import * as kudos from '../_shared/kudos.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
 import * as duels from '../_shared/duels.ts';
@@ -139,6 +140,9 @@ const PRIVATE: Record<string, Private> = {
   questStatus: (me) => rw.questStatus(me),
   claimQuest: (me) => rw.claimQuest(me),
   shareReward: (me) => rw.shareReward(me),
+  giveKudos: (me, req) => kudos.giveKudos(me, req),
+  kudosState: (me, req) => kudos.kudosState(me, req),
+  adminKudos: (me) => kudos.adminKudos(me),
   myInvite: (me) => rw.myInvite(me),
 
   feed: feed.feed,
