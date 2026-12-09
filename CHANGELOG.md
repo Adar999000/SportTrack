@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.47.0 (2026-12-09)
+
+Team round (growth, backend, frontend):
+- Growth: SEO (title/description, Organization + FAQPage JSON-LD), og-en.jpg, robots.txt + sitemap.xml, landing copy v3, first-30-users plan.
+- Backend: security review (reset limits, redact(), status without details), daily error digest, invite reward after verify + first full day, shareReward (+5/day), leaner chat prompt (max reply 350 tokens).
+- Frontend: main JS 726→289 kB, SW 318→24 kB, precache 3.3→1.4 MB; 6 strength templates + strength story; quick-add recents/favourites; water tracking; dead code and 211 orphan translations removed.
+
 ## 6.46.0 (2026-12-06)
 
 - Today: "full day" (all 4 tasks marked, any mark) vs "perfect day" (4 × V) named consistently, with a ? help sheet.

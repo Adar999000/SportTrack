@@ -2821,4 +2821,9 @@ export const EN: Record<string, string> = {
   "רגליים, ישבן ובטן": "Legs, glutes and core",
   "אימון נשמר, עם שיא אישי חדש": "Workout saved, with a new PR",
   "ברוכים הבאים לקהילה של משמעת אישית! 👋 כאן משתפים אימונים, הישגים וטיפים, ומעודדים אחד את השני. אפשר לבחור בכל פוסט אם הוא לכולם או רק לחברים.": "Welcome to the Konjo community! 👋 Here we share workouts, wins and tips, and cheer each other on. For every post you choose whether it's for everyone or friends only.", // team post stored in the live sheet (dynamic key)
+  "אפליקציה מהירה יותר: הדף הראשון נטען בערך פי 2 מהר יותר": "A faster app: the first screen loads about twice as fast",
+  "6 תבניות לאימוני כוח וסטורי של אימון כוח": "6 strength workout templates and a strength workout story",
+  "תזונה: הוספה מהירה מאחרונים ומועדפים, ומעקב מים": "Food: quick add from recent and favourite foods, and water tracking",
+  "הזמנת חבר נותנת 50 מטבעות אחרי שהוא השלים יום מלא, ושיתוף נותן 5 מטבעות פעם ביום": "Inviting a friend gives 50 coins after they complete a full day, and sharing gives 5 coins once a day",
+  "אבטחה משופרת ודוח תקלות יומי למנהל": "Better security and a daily error report for the admin",
 };
