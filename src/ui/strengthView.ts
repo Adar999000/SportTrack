@@ -11,8 +11,11 @@ import { track } from '../analytics';
 import { assistantEvent } from '../nudges';
 import {
   EXERCISES, MUSCLES, bests, deleteSession, doneSets, e1rm, exerciseById, getSession, lastSets, listSessions,
-  markSportFromSession, MUSCLE_MAP, M_NAMES, progressOf, prsIn, saveSession, volume, type Muscle, type StrengthSession,
+  markSportFromSession, MUSCLE_MAP, M_NAMES, progressOf, prsIn, saveSession, sessionFromTemplate, TEMPLATES, templateMuscles, volume,
+  type Muscle, type StrengthSession, type Template,
 } from '../strength';
+import { currentUser } from '../session';
+import { shareGymStory } from './gymStory';
 
 const ACTIVE = 'mishmaat-gym-active';
 const REST = 'mishmaat-gym-rest';
@@ -21,6 +24,8 @@ const storeActive = (x: StrengthSession | null) => { try { if (x) localStorage.s
 const restSecs = () => { try { return Number(localStorage.getItem(REST)) || 90; } catch { return 90; } };
 const exName = (id: string) => t(exerciseById(id)?.name ?? id);
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+/** The session just finished, to greet it on its summary with the story button. */
+let justDone = '';
 const fmtVol = (kg: number) => (kg >= 1000 ? (kg / 1000).toFixed(1) + 'K' : String(Math.round(kg)));
 
 export function renderStrength(root: HTMLElement, id?: string): void {
@@ -53,6 +58,7 @@ function renderHome(root: HTMLElement) {
       h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => start() }, icon('play', 18), ' ', t('התחלת אימון')),
       all[0] ? h('button', { class: 'btn', type: 'button', onclick: () => start(all[0]) }, icon('refresh', 18), ' ', tr`לחזור על "${all[0].name}"`) : '',
     ),
+    templatesCard((tpl) => { storeActive(sessionFromTemplate(tpl, all, t(tpl.name))); track('gym:template:' + tpl.id); renderStrength(root); }),
     all.length ? h('section', { class: 'card stack' },
       h('h2', { class: 'card-title' }, t('היסטוריה')),
       h('div', { class: 'wo-list' }, all.slice(0, 20).map((x) => h('a', { class: 'wo-item', href: HASH.gym(x.id) },
@@ -61,6 +67,17 @@ function renderHome(root: HTMLElement) {
           h('span', { class: 'muted small' }, `${formatShort(new Date(x.start).toISOString().slice(0, 10))} · ${x.exercises.length} ${t('תרגילים')} · ${doneSets(x).length} ${t('סטים')} · ${fmtVol(volume(x))} ${t('ק"ג')}`)))))) : h('p', { class: 'hint' }, t('רושמים תרגילים, משקל וחזרות, רואים שיאים אישיים והתקדמות בכל תרגיל.')),
     Object.keys(best).length ? progressCard(all, best) : '',
   );
+}
+
+/** Six ready-made workouts: one tap opens the logger with their exercises. */
+function templatesCard(pick: (tpl: Template) => void) {
+  return h('section', { class: 'card stack' },
+    h('h2', { class: 'card-title' }, icon('note', 18), ' ', t('תבניות מוכנות')),
+    h('p', { class: 'muted small' }, t('בוחרים תבנית והאימון נפתח עם התרגילים, הסטים והחזרות. המשקל נלקח מהפעם הקודמת.')),
+    h('div', { class: 'gym-tpls' }, TEMPLATES.map((tpl) => h('button', { class: 'gym-tpl', type: 'button', onclick: () => pick(tpl) },
+      h('strong', null, t(tpl.name)),
+      h('span', { class: 'muted small' }, t(tpl.hint)),
+      h('span', { class: 'gym-tpl-meta small' }, tr`${tpl.ex.length} תרגילים`, ' · ', templateMuscles(tpl).slice(0, 3).map((m) => t(M_NAMES[m])).join(', '))))));
 }
 
 function progressCard(all: StrengthSession[], best: ReturnType<typeof bests>) {
@@ -174,6 +191,7 @@ function renderLogger(root: HTMLElement, s: StrengthSession) {
     assistantEvent('gym', prs.length
       ? tr`כל הכבוד! שברת שיא ב${top}${more}. בפעם הבאה נסה/י להוסיף 2.5 ק"ג או חזרה אחת, ולא יותר מזה.`
       : tr`אימון טוב! ${fmtVol(volume(s))} ק"ג נפח ב-${doneSets(s).length} סטים. מחר שווה לתת לשרירים שעבדו היום מנוחה, או לעבוד על קבוצה אחרת.`);
+    justDone = s.id;
     navigate(HASH.gym(s.id));
   };
   const nameIn = h('input', { class: 'input gym-name', value: s.name, 'aria-label': t('שם האימון') }) as HTMLInputElement;
@@ -205,7 +223,15 @@ function renderDetail(root: HTMLElement, id: string) {
     const text = [tr`${s.name} · ${mins} דק' · ${fmtVol(volume(s))} ק"ג`, ...lines].join('\n');
     try { await call('createPost', { kind: 'text', text, visibility: 'friends' }); toast(t('שותף בקהילה')); track('gym:share'); } catch (e: any) { toast(e.message); }
   };
+  const canStory = hasBackend() && !!currentUser();
+  const storyBtn = (cls: string) => h('button', { class: cls, type: 'button', onclick: () => void shareGymStory(s) }, icon('story', 18), ' ', t('שתף כסטורי'));
+  const fresh = justDone === s.id;
+  justDone = '';
   root.replaceChildren(
+    fresh ? h('section', { class: 'card stack gym-done-card', role: 'status' },
+      h('h2', { class: 'card-title' }, icon('trophy', 20), ' ', prs.length > 1 ? tr`אימון נשמר, עם ${prs.length} שיאים` : prs.length ? t('אימון נשמר, עם שיא אישי חדש') : t('אימון נשמר')),
+      h('p', { class: 'muted small' }, tr`${s.exercises.length} תרגילים · ${fmtVol(volume(s))} ק"ג נפח`),
+      canStory ? storyBtn('btn btn-primary btn-lg') : '') : '',
     h('section', { class: 'card stack' },
       h('a', { class: 'link-btn', href: HASH.gym() }, t('לכל אימוני הכוח')),
       h('h2', { class: 'card-title' }, s.name),
@@ -219,7 +245,8 @@ function renderDetail(root: HTMLElement, id: string) {
         h('strong', null, exName(e.id), prs.includes(e.id) ? h('span', { class: 'gym-pr' }, icon('trophy', 14), ' ', t('שיא')) : ''),
         h('span', { class: 'muted small' }, e.sets.map((x) => `${x.kg}×${x.reps}`).join(' · ')))),
       h('div', { class: 'gym-bar' },
-        hasBackend() ? h('button', { class: 'btn btn-primary', type: 'button', onclick: share }, icon('share', 18), ' ', t('שיתוף בקהילה')) : '',
+        canStory ? storyBtn(fresh ? 'btn' : 'btn btn-primary') : '',
+        hasBackend() ? h('button', { class: 'btn', type: 'button', onclick: share }, icon('share', 18), ' ', t('שיתוף בקהילה')) : '',
         h('button', { class: 'btn', type: 'button', onclick: () => { storeActive(newSession(s)); navigate(HASH.gym()); } }, icon('refresh', 18), ' ', t('לחזור על האימון')),
         confirmButton(t('מחיקה'), t('למחוק לצמיתות?'), () => { deleteSession(s.id); navigate(HASH.gym()); }, 'btn'))),
   );

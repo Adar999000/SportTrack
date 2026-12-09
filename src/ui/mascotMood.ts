@@ -12,8 +12,6 @@ const ALL: Mood[] = ['happy', 'think', 'love', 'surprised', 'sleepy', 'celebrate
 const FACES: Record<string, Mood[]> = Object.fromEntries(
   ['lion', 'smiley', 'cat', 'monkey', 'bear', 'dog', 'fox', 'hamster', 'koala', 'panda', 'polarbear', 'rabbit', 'tiger', 'wolf', 'penguin'].map((k) => [k, ALL]),
 );
-export const hasFaces = (kind: string) => !!FACES[kind];
-
 const EMOTE: Partial<Record<Mood, string>> = {
   love: '<i>♥</i><i>♥</i><i>♥</i>', think: '<b>?</b>', surprised: '<b>!</b>', sleepy: '<b>z</b><b>Z</b>',
   celebrate: '<i></i><i></i><i></i><i></i><i></i><i></i>', happy: '<s>✦</s><s>✦</s>', star: '<s>✦</s><s>✦</s><s>✦</s>', sad: '<u></u>', wink: '<s>✦</s>',
@@ -94,7 +92,7 @@ function apply(el: HTMLElement, mood: Mood, ms: number) {
 }
 
 /** A random small reaction for idle moments. */
-export function randomIdleMood(): Mood {
+function randomIdleMood(): Mood {
   const h = new Date().getHours();
   if ((h >= 23 || h < 6) && Math.random() < 0.5) return 'sleepy';
   const pool: Mood[] = ['wink', 'happy', 'love', 'cool', 'think', 'star', 'surprised'];

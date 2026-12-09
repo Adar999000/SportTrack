@@ -6,7 +6,7 @@ import { call, type User } from '../api';
 import { currentUser, setUser } from '../session';
 import { t } from '../i18n';
 import { h } from './dom';
-import { TERMS_VERSION } from './legalPages';
+import { TERMS_VERSION } from './contact';
 
 /** True when the server asks for a terms version the user has not accepted yet. */
 export function needsConsent(u: User | null = currentUser()): boolean {

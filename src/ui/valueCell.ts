@@ -7,7 +7,7 @@ import { h, openSheet } from './dom';
 
 const MARK_TEXT: Record<string, string> = { V: 'בוצע', X: 'לא בוצע', '-': 'לא רלוונטי' };
 
-export function valueText(type: CellType, v: CellVal, unit?: string): string {
+function valueText(type: CellType, v: CellVal, unit?: string): string {
   if (v === null || v === '') return '';
   if (type === 'stars') return '★'.repeat(Number(v));
   if (type === 'number') return unit ? `${v} ${unit}` : String(v);
@@ -41,7 +41,7 @@ function cls(type: CellType, v: CellVal): string {
 }
 
 /** Typing sheet for number/text cells. */
-export function editValue(title: string, type: CellType, v: CellVal, unit: string | undefined, save: (v: CellVal) => void): void {
+function editValue(title: string, type: CellType, v: CellVal, unit: string | undefined, save: (v: CellVal) => void): void {
   const input = type === 'text'
     ? h('textarea', { class: 'input', rows: 3, maxlength: 200, 'aria-label': title }) as HTMLTextAreaElement
     : h('input', { class: 'input', type: 'number', inputmode: 'decimal', step: 'any', 'aria-label': title }) as HTMLInputElement;

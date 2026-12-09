@@ -11,7 +11,9 @@ import { currentUser } from '../session';
 import {
   SLOTS, SLOT_NAMES, fromPer100, getFoodDay, getNutri, latestWeight, lookupBarcode, newId, photoToDataUrl, saveFoodDay, saveNutri,
   scale, searchFoods, slotNow, target, totals, type FoodItem, type MealSlot, type NutriProfile, type Per100,
+  fromQuick, getQuick, isFav, pushRecent, saveQuick, toggleFav, type QuickFood,
 } from '../food';
+import { waterRow } from './foodToday';
 
 let slot: MealSlot = slotNow();
 
@@ -24,6 +26,7 @@ export function renderFood(root: HTMLElement, date = todayISO()): void {
     const d = getFoodDay(date);
     d.items.push(...items);
     saveFoodDay(date, d);
+    saveQuick(pushRecent(getQuick(), items));
     if (markTable) markCell(date, items[0]?.slot);
     track('food:add:' + (items[0]?.source ?? ''));
     toast(tr`נוספו ${items.reduce((s, x) => s + x.kcal, 0)} קק"ל`);
@@ -48,9 +51,38 @@ export function renderFood(root: HTMLElement, date = todayISO()): void {
     h('section', { class: 'card stack food-top' }, nav, summaryBlock(sum, tg), tg ? '' : profileForm(redraw)),
     h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, t('הוספת אוכל')), slotSel, actions,
       h('p', { class: 'hint' }, t('ברקוד וחיפוש בחינם תמיד. צילום וכתיבה חופשית מחושבים ב-AI, והם הערכה: אפשר לתקן כמויות לפני שמירה.'))),
+    quickCard((q) => add([fromQuick(q, slot)], true), redraw),
+    h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, icon('drop', 18), ' ', t('מים')), waterRow(date, true)),
     ...SLOTS.map((s) => mealBlock(date, s, redraw)),
     tg ? h('details', { class: 'card' }, h('summary', { class: 'card-title' }, t('הפרופיל התזונתי')), profileForm(redraw)) : '',
   );
+}
+
+let quickTab: 'recent' | 'fav' = 'recent';
+/** Recent and starred foods: one tap adds to the selected meal. */
+function quickCard(addOne: (q: QuickFood) => void, redraw: () => void) {
+  const q = getQuick();
+  if (!q.recent.length && !q.fav.length) return '';
+  if (quickTab === 'fav' && !q.fav.length) quickTab = 'recent';
+  const list = quickTab === 'fav' ? q.fav : q.recent;
+  const star = (x: QuickFood) => {
+    const on = isFav(q, x.name);
+    return h('button', { class: 'icon-btn food-star' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': tr`מועדף: ${x.name}`,
+      onclick: () => { saveQuick(toggleFav(getQuick(), x)); redraw(); } }, icon('star', 16));
+  };
+  return h('section', { class: 'card stack food-quick' },
+    h('div', { class: 'tracker-head' },
+      h('h2', { class: 'card-title' }, t('הוספה מהירה')),
+      h('div', { class: 'seg', role: 'group', 'aria-label': t('הוספה מהירה') },
+        h('button', { type: 'button', 'aria-pressed': String(quickTab === 'recent'), onclick: () => { quickTab = 'recent'; redraw(); } }, t('אחרונים')),
+        h('button', { type: 'button', 'aria-pressed': String(quickTab === 'fav'), disabled: !q.fav.length, onclick: () => { quickTab = 'fav'; redraw(); } }, icon('star', 14), ' ', t('מועדפים')))),
+    h('ul', { class: 'food-quick-list' }, list.map((x) => h('li', { class: 'food-quick-item' },
+      h('button', { class: 'food-quick-add', type: 'button', 'aria-label': tr`הוספת ${x.name}, ${x.kcal} קק"ל`, onclick: () => addOne(x) },
+        h('span', { class: 'food-quick-plus', 'aria-hidden': 'true' }, '+'),
+        h('span', { class: 'food-quick-name' }, x.name),
+        h('span', { class: 'muted small' }, tr`${x.grams} ג׳ · ${x.kcal} קק"ל`)),
+      star(x)))),
+    h('p', { class: 'hint' }, quickTab === 'fav' ? t('לחיצה מוסיפה לארוחה שנבחרה למעלה.') : t('לחיצה מוסיפה לארוחה שנבחרה למעלה. הכוכב שומר במועדפים.')));
 }
 
 function summaryBlock(sum: ReturnType<typeof totals>, tg: ReturnType<typeof target>) {
@@ -76,6 +108,8 @@ function mealBlock(date: string, s: MealSlot, redraw: () => void) {
     ...items.map((x) => h('div', { class: 'food-item' },
       h('div', null, h('strong', null, x.name), h('span', { class: 'muted small' }, tr`${x.grams} ג׳ · ח ${x.protein} · פ ${x.carbs} · ש ${x.fat}`)),
       h('b', null, String(x.kcal)),
+      h('button', { class: 'icon-btn food-star' + (isFav(getQuick(), x.name) ? ' on' : ''), type: 'button', 'aria-pressed': String(isFav(getQuick(), x.name)), 'aria-label': tr`מועדף: ${x.name}`,
+        onclick: () => { saveQuick(toggleFav(getQuick(), x)); redraw(); } }, icon('star', 14)),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': tr`מחיקת ${x.name}`, onclick: () => { const d = getFoodDay(date); d.items = d.items.filter((y) => y.id !== x.id); saveFoodDay(date, d); redraw(); } }, icon('close', 14)))));
 }
 
@@ -235,14 +269,4 @@ function barcodeFlow(add: (i: FoodItem[], m: boolean) => void) {
     };
     loop();
   }).catch(() => { video.hidden = true; status.textContent = t('אין גישה למצלמה. אפשר להקליד את המספר.'); });
-}
-
-/** Today card: calories so far and a shortcut. */
-export function foodTodayCard(): HTMLElement {
-  const sum = totals(getFoodDay(todayISO()).items);
-  const tg = target(getNutri(), latestWeight());
-  return h('a', { class: 'card food-today', href: HASH.food() },
-    icon('camera', 22),
-    h('div', null, h('strong', null, t('קלוריות היום')), h('span', { class: 'muted small' }, tg ? tr`${sum.kcal} מתוך ${tg.kcal} קק"ל` : sum.kcal ? tr`${sum.kcal} קק"ל` : t('צילום צלחת, ברקוד או חיפוש'))),
-    h('span', { class: 'food-today-go', 'aria-hidden': 'true' }, isRTL ? '‹' : '›'));
 }

@@ -1,5 +1,5 @@
 /** Actions the assistant asked to perform; applied locally (then synced like any edit). */
-import { addDays, formatShort, sundayOf, dayIndex } from './dates';
+import { formatShort, sundayOf, dayIndex } from './dates';
 import { sportFromLabel, sportMark } from './model';
 import { editWeek, getWeek } from './store';
 import type { Mark, Week } from './types';
@@ -70,4 +70,3 @@ export function applyActions(actions: AgentAction[]): Applied {
   };
 }
 
-export const daysAround = (d: string, n: number) => addDays(d, n);

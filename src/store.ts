@@ -212,10 +212,6 @@ export function setPhotoLocal(sunday: string, photoId: string | undefined): void
   emit();
 }
 
-export function ensureWeek(sunday: string): void {
-  if (!state.weeks[sunday]) state.weeks[sunday] = emptyWeek(sunday);
-}
-
 export function putWeeks(weeks: Week[], mode: 'skip-existing' | 'overwrite'): number {
   let n = 0;
   for (const w of weeks) {

@@ -63,6 +63,7 @@ const P: Record<string, string> = {
   gem: '<path d="M6 3.5h12l3.5 5.5L12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5 7.5 9 12 20.5 16.5 9 15 3.5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  drop: '<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>',
 };
 
 export function icon(name: keyof typeof P | string, size = 22): SVGSVGElement {

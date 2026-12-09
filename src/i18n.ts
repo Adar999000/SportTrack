@@ -1,13 +1,17 @@
 /**
  * Minimal i18n: Hebrew text is the key, English comes from the dictionary.
- * The language is read synchronously at startup (localStorage), so module-level
- * labels are already translated; switching language reloads the page.
+ * The language is read synchronously at startup (localStorage). The English dictionary (~300 kB) is loaded by
+ * src/boot.ts only when the language is English, before the app modules run, so module-level labels are
+ * already translated; switching language reloads the page.
  */
 import { FEM } from './i18n-fem';
-import { EN } from './i18n-en';
 import type { Lang } from './types';
 
 const LS_KEY = 'mishmaat-lang';
+
+/** English strings, set once by src/boot.ts (empty for Hebrew and in the service worker). */
+let EN: Record<string, string> = {};
+export function setEnglish(dict: Record<string, string>): void { EN = dict; }
 
 function readLang(): Lang {
   try {

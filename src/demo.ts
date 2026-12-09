@@ -20,7 +20,7 @@ function rng(seed: number) {
   };
 }
 
-export function sampleWeeks(today = todayISO()): Week[] {
+function sampleWeeks(today = todayISO()): Week[] {
   const r = rng(42);
   const thisSunday = sundayOf(today);
   const N = 26;

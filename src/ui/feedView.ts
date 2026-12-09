@@ -12,6 +12,7 @@ import { logo, icon } from './icons';
 import { confirmButton, h, openSheet, toast } from './dom';
 import { HASH, navigate } from './router';
 import { duelsTab } from './duelsView';
+import { REMIND_KEY, myMeetups } from '../meetups';
 import { openStoryComposer, storiesBar, workoutStory } from './storiesView';
 import { listWorkouts } from '../workouts';
 import { blockButton, reportButton } from './safety';
@@ -119,7 +120,7 @@ function postCard(p: Post, reload: () => void): HTMLElement {
     p.kind === 'event' && p.data && eventMini(p.data as CompEvent),
     p.kind === 'meetup' && p.data && meetupCard(p),
     p.author.team && typeof p.data?.image === 'string' && /^team\/[a-z0-9-]+\.webp$/.test(p.data.image)
-      ? h('img', { class: 'post-photo team-photo', src: p.data.image, alt: t(p.text).split('\n')[0].slice(0, 120), loading: 'lazy', width: 720, height: 900 })
+      ? h('img', { class: 'post-photo team-photo', src: p.data.image, alt: t(p.text).split('\n')[0].slice(0, 120), loading: 'lazy', width: 600, height: 750 })
       : p.data?.photos?.length > 1 ? postGallery(p.data.photos as string[]) : p.photoId && postPhoto(p.photoId),
     h('footer', { class: 'post-actions' },
       likeBtn,
@@ -130,11 +131,6 @@ function postCard(p: Post, reload: () => void): HTMLElement {
 }
 
 export interface Meetup { title: string; when: string; location: string; sport: string; going: string[] }
-const REMIND_KEY = () => 'meetups:' + (currentUser()?.userId ?? '');
-/** Meetups I'm going to, kept on the device for reminders. */
-export function myMeetups(): { id: string; title: string; when: string; location: string }[] {
-  try { return JSON.parse(localStorage.getItem(REMIND_KEY()) || '[]'); } catch { return []; }
-}
 function rememberMeetup(id: string, m: Meetup, on: boolean) {
   const list = myMeetups().filter((x) => x.id !== id && Date.parse(x.when) > Date.now() - 864e5);
   if (on) list.push({ id, title: m.title, when: m.when, location: m.location });

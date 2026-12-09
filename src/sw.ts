@@ -17,6 +17,23 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 
+// Pictures left out of the precache (mascot faces and badges, team posts, screenshots): cache-first once seen,
+// so they still show offline after the first visit. Bounded so the cache can't grow without limit.
+const PICS = 'pics-v1';
+const PIC_PATH = /\/(mascots\/(faces|acc)|team|install|shots(-en)?)\/[^/]+\.webp$|\/demo(-en)?-poster\.webp$/;
+registerRoute(({ url, request }) => request.method === 'GET' && url.origin === self.location.origin && PIC_PATH.test(url.pathname), async ({ request }) => {
+  const cache = await caches.open(PICS);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) {
+    await cache.put(request, res.clone());
+    const keys = await cache.keys();
+    for (const k of keys.slice(0, Math.max(0, keys.length - 250))) await cache.delete(k);
+  }
+  return res;
+});
+
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });

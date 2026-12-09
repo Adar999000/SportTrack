@@ -128,6 +128,24 @@
   - The webhook row now also warns when Pro is on and no webhook has ever arrived (it used to warn only when a Paddle key was set).
   - The #pro comparison table uses a fixed layout: the feature column takes 46%, and cells wrap with a smaller font at phone width. At 390px, feature names take 1–3 lines (was 4–5) with no horizontal scroll (QA screens/pro/06).
 
+- **Client improvement round (Dec 2026)**, starting from 6.46.0 / `72532d8`:
+  - **Performance** (details and before/after numbers in `team/specs/perf-2026-12.md`):
+    - Main JS 726 → 289 kB (gzip 240 → 98). Service worker 318 → 24 kB. Precache 3.3 → 1.4 MB.
+    - Time until the Hebrew landing is visible on a slow link: 3.0 s → 1.3 s.
+    - New entry `src/boot.ts` loads English strings only for English users.
+    - food, gym, workout, chat, feed, music and legal now lazy-load (`lazy()` in `main.ts`).
+    - Optional pictures load at runtime and are cached cache-first (`pics-v1` in `sw.ts`); offline was checked.
+  - **Gym**:
+    - `TEMPLATES` in `src/strength.ts` (full body for beginners, push, pull, legs, upper, lower). They appear as a card on the #gym home screen and open the logger with the exercises, planned sets and reps, and last-time weights (`sessionFromTemplate`).
+    - "שתף כסטורי" appears on the "workout saved" card after finishing and on the detail screen. `ui/gymStory.ts` draws a 1080×1920 picture (name, exercises, volume, PRs, muscle map) and opens the existing composer as a photo story. The server's story whitelist is unchanged.
+  - **Food**:
+    - "הוספה מהירה" with Recent and starred Favorites: one tap adds to the selected meal. Stored in the synced doc `nutri:quick`; the star also appears on meal items.
+    - Water: synced docs `water:<date>` `{glasses}` and goal `nutri:water` `{goal}` (default 8, 4–19 in the picker). Shown on the Today card (`ui/foodToday.ts`) and on #food.
+  - **Cleanup**:
+    - Removed dead exports `daysAround`, `GOAL_IDS`, `pendingCount`, `ensureWeek`, `PROACTIVE`, `hasFaces`, `peekNow` and `weeklyPlanTeaser`. About 20 module-internal functions are no longer exported.
+    - Removed 211 English entries whose Hebrew key appears nowhere in src, apps-script or backend. Kept entries with named placeholders and those used in tests.
+  - **Tests**: `tests/gym-templates.test.ts` and `tests/food-quick-water.test.ts`.
+
 ## In progress
 
 ## Requests to other agents

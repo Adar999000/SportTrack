@@ -73,7 +73,7 @@ export function markSportFromWorkout(w: Workout): boolean {
 }
 
 /** Decode a Google/Strava encoded polyline into [lat, lng] pairs. */
-export function decodePolyline(str: string): [number, number][] {
+function decodePolyline(str: string): [number, number][] {
   const out: [number, number][] = [];
   let i = 0, lat = 0, lng = 0;
   while (i < str.length) {

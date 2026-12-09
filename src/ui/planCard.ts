@@ -13,7 +13,7 @@ import { icon } from './icons';
 let anywayOn = '';
 
 /** Write the session into today's sport row and advance the plan. False when the day is locked. */
-export function markSessionDone(a: ActivePlan, p: PlanDef, today = todayISO()): boolean {
+function markSessionDone(a: ActivePlan, p: PlanDef, today = todayISO()): boolean {
   const s = p.session(nextIndex(a));
   const sunday = sundayOf(today), i = dayIndex(today);
   editWeek(sunday, (w) => { w.days[i].sport = { status: 'V', label: s.label, countsAsWorkout: true }; });
