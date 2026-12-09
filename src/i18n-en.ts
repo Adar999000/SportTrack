@@ -2863,4 +2863,7 @@ export const EN: Record<string, string> = {
   "אתגר חודשי שהושלם (פעם בחודש)": "A completed monthly challenge (once a month)",
   "אתגר שנתי שהושלם": "A completed yearly challenge",
   "יהלומים: על עליית רמה ואתגרים": "Diamonds: for levelling up and challenges",
+  "פירגון במטבעות: לכל אחד 100 מטבעות בחודש לפרגן לחברים, בכפתור \"פרגן\" ליד חבר ובפוסט": "Kudos in coins: everyone has 100 coins a month to give friends, with the \"Kudos\" button next to a friend and on posts",
+  "רשימת \"החברים שלי\" עם מיני-פרופיל": "A \"My friends\" list with a mini profile",
+  "יהלומים מאתגרים: אתגר חודשי נותן יהלום אחד, ואתגר שנתי נותן 3": "Diamonds from challenges: a monthly challenge gives 1 diamond and the yearly challenge gives 3",
 };

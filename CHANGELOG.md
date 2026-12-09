@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.48.0 (2026-12-09)
+
+- Kudos in coins (giveKudos / kudosState / adminKudos): 100/month non-accumulating allowance, friends only, verified + 3-day-old sender; received coins go to the balance but not to level/XP/leagues.
+- Friends list card with mini profile; Kudos button on friends and on friends' posts; share buttons call shareReward.
+- Challenge diamonds: +1 monthly (max 1), +3 yearly, not retroactive.
+
 ## 6.47.0 (2026-12-09)
 
 Team round (growth, backend, frontend):
