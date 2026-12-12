@@ -12,6 +12,7 @@
 import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
 import * as kudos from '../_shared/kudos.ts';
+import * as partners from '../_shared/partners.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
 import * as duels from '../_shared/duels.ts';
@@ -87,6 +88,7 @@ const PRIVATE: Record<string, Private> = {
   createDuel: duels.createDuel,
   respondDuel: duels.respondDuel,
   joinDuel: duels.joinDuel,
+  duelCheckin: duels.duelCheckin,
   leaveDuel: duels.leaveDuel,
   duelChat: duels.duelChat,
   duelSay: duels.duelSay,
@@ -141,6 +143,11 @@ const PRIVATE: Record<string, Private> = {
   claimQuest: (me) => rw.claimQuest(me),
   shareReward: (me) => rw.shareReward(me),
   giveKudos: (me, req) => kudos.giveKudos(me, req),
+  partnerState: (me, req) => partners.partnerState(me, req),
+  partnerRequest: (me, req) => partners.partnerRequest(me, req),
+  partnerRespond: (me, req) => partners.partnerRespond(me, req),
+  partnerEnd: (me) => partners.partnerEnd(me),
+  partnerNudge: (me) => partners.partnerNudge(me),
   kudosState: (me, req) => kudos.kudosState(me, req),
   adminKudos: (me) => kudos.adminKudos(me),
   myInvite: (me) => rw.myInvite(me),

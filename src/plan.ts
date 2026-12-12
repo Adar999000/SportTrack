@@ -11,7 +11,8 @@
  *   errors "PRO: ..." -> ProRequiredError + a 'need-pro' window event (src/api.ts)
  *   feed posts: author.pro?: boolean
  */
-import { currentUser } from './session';
+import { currentUser, isRealAdmin } from './session';
+import { viewAsUser } from './viewAs';
 
 export type Source = 'trial' | 'paddle' | 'admin' | 'launch' | 'gift' | null;
 export interface Entitlements {
@@ -42,7 +43,17 @@ export const DEFAULTS = {
   trialDays: 14,
 };
 
-export const entitlements = (): Entitlements | null => currentUser()?.plan ?? null;
+export function entitlements(): Entitlements | null {
+  const e = currentUser()?.plan ?? null;
+  return e && isRealAdmin() && viewAsUser() ? asRegularUser(e) : e;
+}
+
+/** What a regular free user would get: Pro only from a real source (trial/paid/gift), never from the admin role. */
+export function asRegularUser(e: Entitlements): Entitlements {
+  if (e.source !== 'admin') return e;
+  return { ...e, tier: 'free', pro: false, source: null, until: null,
+    limits: { chatDaily: DEFAULTS.free.aiPerDay, trackers: DEFAULTS.free.trackers }, features: { weeklyPlan: false, gpsExport: false } };
+}
 
 /** Pro exists on this server at all (PRO_ENABLED). */
 export const proOn = (e: Entitlements | null = entitlements()): e is Entitlements => !!e && e.enabled === true;

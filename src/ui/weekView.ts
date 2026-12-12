@@ -28,6 +28,7 @@ import { gx } from '../gender';
 import { smokeFreeStreak } from '../goalEffects';
 import { monthlySummaryCard, weeklySummaryCard } from './weeklySummary';
 import { questCard } from './questCard';
+import { partnerCard } from './partnerCard';
 import { planCard } from './planCard';
 import { surveyCard } from './surveyCard';
 
@@ -429,6 +430,7 @@ export function renderWeek(root: HTMLElement, sunday: string): void {
     isCurrent ? planCard() : '',
     isCurrent ? weeklyPlanCard('today') : '',
     isCurrent ? questCard() : '',
+    isCurrent && hasBackend() && currentUser() ? partnerCard() : '',
     isCurrent ? surveyCard() : '',
     sundayNoWeight ? h('div', { class: 'banner' }, t('הגיע יום השקילה. אפשר להזין משקל'), h('button', { class: 'link-btn', onclick: () => weight.focus() }, t('הזן'))) : '',
     weekCard,

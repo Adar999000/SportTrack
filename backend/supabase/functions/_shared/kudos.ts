@@ -28,11 +28,12 @@ export async function giveKudos(me: Me, req: Req) {
   const why = kudosProblem({ blocker: blockerOf(me), amount: req.amount, to, uid: me.id, friend: !!friends[to], hidden: !!hidden[to], left });
   if (why) fail(why);
   const amount = Number(req.amount);
-  // TODO (scale): two parallel gifts can both pass the allowance check; move the check into an SQL function if it matters.
-  must(await admin().from('ledger').insert({ user_id: to, amount, ref: 'kudos:' + me.id + ':' + to + ':' + crypto.randomUUID().slice(0, 8), label: 'פירגון מ' + me.p.name }), 'kudos');
+  // The allowance is checked again inside give_kudos under a per-sender lock, so parallel gifts can't exceed it.
+  const r = await admin().rpc('give_kudos', { p_from: me.id, p_to: to, p_amount: amount, p_allowance: KUDOS_MONTHLY, p_label: 'פירגון מ' + me.p.name });
+  if (r.error) fail(/[\u0590-\u05FF]/.test(r.error.message) ? r.error.message : 'שגיאת שרת. נסו שוב.');
   await dropLeaderboardCache();
   await audit(me.id, 'kudos', String(amount));
-  return { ok: true, to, amount, left: left - amount, allowance: KUDOS_MONTHLY };
+  return { ok: true, to, amount, left: Number(r.data), allowance: KUDOS_MONTHLY };
 }
 
 export async function kudosState(me: Me, req: Req) {

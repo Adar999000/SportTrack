@@ -1,3 +1,5 @@
+import { localExtraBadges, EXTRA_BADGES } from '../badgesExtra';
+import { kudosState } from '../kudos';
 import { levelBadge } from './levelBadge';
 import { isPro, proOn } from '../plan';
 import { openProPage, proBadge, promptShown } from './upsell';
@@ -315,14 +317,18 @@ function scoringCard(): HTMLElement {
 }
 
 function badgesCard(r: Rewards): HTMLElement {
-  return h('section', { class: 'card' },
-    h('h2', { class: 'card-title' }, t('תגים')),
-    h('div', { class: 'badges' }, Object.entries(BADGES).map(([id, b]) => {
-      const n = r.badges[id] ?? 0;
-      return h('div', { class: 'badge-tile' + (n ? '' : ' locked'), title: t(b.name) },
-        h('span', { 'aria-hidden': 'true' }, b.icon), h('span', null, t(b.name)), n > 1 ? h('span', { class: 'muted' }, `×${n}`) : '');
-    })),
-  );
+  // server badges + the ones computed on this device (strength, water, food, kudos); kudos given come from the server
+  const extra = localExtraBadges(0);
+  const counts: Record<string, number> = { ...r.badges, ...extra };
+  const grid = h('div', { class: 'badges' });
+  const draw = () => grid.replaceChildren(...Object.entries({ ...BADGES, ...EXTRA_BADGES }).map(([id, b]) => {
+    const n = counts[id] ?? 0;
+    return h('div', { class: 'badge-tile' + (n ? '' : ' locked'), title: t(b.name) },
+      h('span', { 'aria-hidden': 'true' }, b.icon), h('span', null, t(b.name)), n > 1 ? h('span', { class: 'muted' }, `×${n}`) : '');
+  }));
+  draw();
+  kudosState().then((st) => { if (st.recentGiven.length || st.given > 0) { counts.kudos1 = 1; draw(); } }).catch(() => {});
+  return h('section', { class: 'card' }, h('h2', { class: 'card-title' }, t('תגים')), grid);
 }
 
 function leaderboardCard(): HTMLElement {

@@ -25,6 +25,7 @@ export interface Profile {
   invited_by: string | null; email_verified: boolean; two_factor: boolean | null; history_approved: boolean;
   frame: string; chat_credits: number; consent_at: string | null; consent: string | null;
   kudos_seen_at?: string | null;
+  nudges_seen_at?: string | null;
 }
 
 /** The signed-in caller: their profile, their JWT and a client that acts as them (RLS applies). */

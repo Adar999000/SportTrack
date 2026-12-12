@@ -6,19 +6,19 @@
  */
 import { admin, dailyCount, fail, type Me, must, type Profile, type Req, requireVerified, sendMail, shortId } from './ctx.ts';
 import { friendsOf, hiddenFor, peopleIndex } from './feed.ts';
-import { type DuelIn, duelOutFor, duelScore, duelWinners, gz, planDuel, rewardsFor, type RewardWeek, todayStr } from './logic.ts';
+import { checkinProblem, checkinScore, type DuelIn, duelMeta, duelOutFor, duelScore, duelWinners, gz, planDuel, rewardsFor, type RewardWeek, todayStr } from './logic.ts';
 import { dropLeaderboardCache, rewardsInput } from './rewards.ts';
 
 type DuelRow = { id: string; created_by: string; title: string; metric: string; start_date: string; end_date: string; code: string; status: string; created_at: string; winners: string[] };
-type MemberRow = { duel_id: string; user_id: string; status: string };
+type MemberRow = { duel_id: string; user_id: string; status: string; checkins: string[] | null };
 
 async function loadDuels(filter: (q: any) => any): Promise<DuelIn[]> {
   const rows = must(await filter(admin().from('duels').select('*')), 'duels') as DuelRow[];
   if (!rows.length) return [];
-  const mem = must(await admin().from('duel_members').select('duel_id, user_id, status').in('duel_id', rows.map((r) => r.id)), 'members') as MemberRow[];
+  const mem = must(await admin().from('duel_members').select('duel_id, user_id, status, checkins').in('duel_id', rows.map((r) => r.id)), 'members') as MemberRow[];
   return rows.map((r) => ({
     id: r.id, by: r.created_by, title: r.title, metric: r.metric, start: String(r.start_date), end: String(r.end_date), code: r.code, status: r.status,
-    winners: r.winners || [], members: mem.filter((m) => m.duel_id === r.id).map((m) => ({ userId: m.user_id, status: m.status })),
+    winners: r.winners || [], members: mem.filter((m) => m.duel_id === r.id).map((m) => ({ userId: m.user_id, status: m.status, checkins: (m.checkins || []).map(String) })),
     createdAt: r.created_at,
   } as DuelIn & { createdAt: string }));
 }
@@ -39,7 +39,9 @@ async function scorer(duels: DuelIn[]) {
     for (const p of ps) coins[p.id] = rewardsFor(await rewardsInput(p)).items;
   }
   const today = todayStr();
-  return (d: DuelIn) => (uid: string) => duelScore(d.metric, d.start, d.end, weeks[uid] || [], coins[uid] || null, today);
+  return (d: DuelIn) => (uid: string) => duelMeta(d.metric).base === 'checkin'
+    ? checkinScore(d.members.find((m) => m.userId === uid)?.checkins, d.start, d.end, today)
+    : duelScore(d.metric, d.start, d.end, weeks[uid] || [], coins[uid] || null, today);
 }
 
 /** Close finished challenges and pay the winners once (settleDuels). Also callable from a nightly job. */
@@ -92,6 +94,21 @@ export async function createDuel(me: Me, req: Req) {
     }
   }
   const [d] = await loadDuels((q) => q.eq('id', id));
+  const [score, people] = await Promise.all([scorer([d]), peopleIndex()]);
+  return { duel: duelOutFor(d, me.id, score(d), people) };
+}
+
+/** "עמדתי ביעד היום" in a checkin challenge (server.js duelCheckin). */
+export async function duelCheckin(me: Me, req: Req) {
+  const d = await findDuel(String(req.id || ''));
+  const today = todayStr();
+  const why = checkinProblem(d, me.id, today);
+  if (why) fail(why);
+  const mine = d.members.find((m) => m.userId === me.id)!;
+  if (!(mine.checkins || []).includes(today)) {
+    mine.checkins = [...(mine.checkins || []), today];
+    must(await admin().from('duel_members').update({ checkins: mine.checkins }).eq('duel_id', d.id).eq('user_id', me.id), 'checkin');
+  }
   const [score, people] = await Promise.all([scorer([d]), peopleIndex()]);
   return { duel: duelOutFor(d, me.id, score(d), people) };
 }

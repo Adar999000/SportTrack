@@ -303,6 +303,26 @@ create table if not exists public.duel_members (
   status  text not null check (status in ('in', 'invited', 'declined')),
   primary key (duel_id, user_id)
 );
+alter table public.duel_members add column if not exists checkins date[] not null default '{}'; -- metric "checkin": days the member hit the goal
+
+-- accountability partner ("שותף אחריות", server.js extra.partner): one link row per user, written on both sides.
+-- status: out = I asked, in = they asked me, active = both agreed. Edge Functions only (RLS on, no policies).
+create table if not exists public.partner_links (
+  user_id    uuid primary key references public.profiles (id) on delete cascade,
+  partner_id uuid not null references public.profiles (id) on delete cascade,
+  status     text not null check (status in ('out', 'in', 'active')),
+  at         timestamptz not null default now()
+);
+create table if not exists public.partner_nudges (
+  id      bigserial primary key,
+  from_id uuid not null references public.profiles (id) on delete cascade,
+  to_id   uuid not null references public.profiles (id) on delete cascade,
+  day     date not null,
+  at      timestamptz not null default now(),
+  unique (from_id, day)                       -- one gentle reminder a day
+);
+create index if not exists partner_nudges_to_idx on public.partner_nudges (to_id, at);
+alter table public.profiles add column if not exists nudges_seen_at timestamptz;
 create index if not exists duel_members_user_idx on public.duel_members (user_id);
 
 create table if not exists public.duel_chat (
@@ -512,6 +532,27 @@ begin
 end $$;
 revoke all on function public.bump_counter(text, integer, integer, text) from public, anon, authenticated;
 
+-- Kudos: one gift, checked and written under a per-sender lock so two parallel gifts can't exceed the monthly
+-- allowance (kudos.ts giveKudos). The month is the Israel calendar month. Returns the allowance left after the gift.
+create or replace function public.give_kudos(p_from uuid, p_to uuid, p_amount integer, p_allowance integer, p_label text)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v_start timestamptz; v_given integer; v_left integer;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('kudos:' || p_from::text, 0));
+  v_start := date_trunc('month', now() at time zone 'Asia/Jerusalem') at time zone 'Asia/Jerusalem';
+  select coalesce(sum(amount), 0) into v_given from ledger
+   where ref like 'kudos:' || p_from::text || ':%' and at >= v_start;
+  v_left := p_allowance - v_given;
+  if p_amount < 1 or p_amount > v_left then
+    raise exception '%', case when v_left > 0 then 'נשארו לך רק ' || v_left || ' מטבעות פירגון החודש'
+                              else 'מכסת הפירגון של החודש נגמרה. היא מתחדשת ב-1 לחודש' end;
+  end if;
+  insert into ledger (user_id, amount, ref, label)
+  values (p_to, p_amount, 'kudos:' || p_from::text || ':' || p_to::text || ':' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8), p_label);
+  return v_left - p_amount;
+end $$;
+revoke all on function public.give_kudos(uuid, uuid, integer, integer, text) from public, anon, authenticated;
+
 -- =====================================================================
 -- new auth user -> profile row (name/consent/invite come from the register Edge Function)
 -- =====================================================================
@@ -548,6 +589,8 @@ alter table public.duels            enable row level security;
 alter table public.duel_members     enable row level security;
 alter table public.duel_chat        enable row level security;
 alter table public.ledger           enable row level security;
+alter table public.partner_links    enable row level security;
+alter table public.partner_nudges   enable row level security;
 alter table public.events           enable row level security;
 alter table public.messages         enable row level security;
 alter table public.errors           enable row level security;

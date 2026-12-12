@@ -17,7 +17,9 @@
 const SPREADSHEET_ID = '1WFGw04Mk0v_jP_tUkjQxoMW4ha4KxlHGLwvjCL7WV4g';
 const PHOTOS_FOLDER_ID = '1EY4VKDPQ9qHajt617AbW-odV3_3K31o7';
 const APP_FOLDER_ID = '1MzmupyDmqJpvHMKCBcr8nH6RQJvzggRt';
-const BACKUPS_KEEP = 14;
+const BACKUPS_KEEP = 14;          // daily copies (backupNow trigger)
+const WEEKLY_BACKUPS_KEEP = 8;    // weekly copies (from the hourly autoUpdate)
+const WEEKLY_PREFIX = 'גיבוי שבועי Konjo ';
 const SERVER_VERSION = '6.44.2';
 /** The app's e-mail for all correspondence; replies to the app's mails go here (Script property MAIL_REPLY_TO overrides). */
 const SUPPORT_EMAIL = 'konjo.support@gmail.com';
@@ -110,6 +112,11 @@ function route(req) {
     case 'claimQuest': return claimQuest(me);
     case 'shareReward': return shareReward(me);
     case 'giveKudos': return giveKudos(me, req);
+    case 'partnerState': return partnerState(me, req);
+    case 'partnerRequest': return partnerRequest(me, req);
+    case 'partnerRespond': return partnerRespond(me, req);
+    case 'partnerEnd': return partnerEnd(me);
+    case 'partnerNudge': return partnerNudge(me);
     case 'kudosState': return kudosState(me, req);
     case 'adminKudos': requireAdmin(me); return adminKudos();
     case 'myBlocks': return myBlocks(me);
@@ -129,6 +136,7 @@ function route(req) {
     case 'createDuel': return createDuel(me, req);
     case 'respondDuel': return respondDuel(me, req);
     case 'joinDuel': return joinDuel(me, req);
+    case 'duelCheckin': return duelCheckin(me, req);
     case 'leaveDuel': return leaveDuel(me, req);
     case 'friends': return { friends: friendsList(me) };
     case 'track': return track(me, req.events);
@@ -1106,6 +1114,91 @@ function payChallengeDiamonds(me) {
   return paid ? rewardsFor(me.r) : rw; // lock busy: paid on the next look
 }
 
+// ------------------------------------------------------------------ accountability partner ("שותף אחריות")
+// One partner per user, only with both sides' consent: A asks a friend, the friend accepts; either side can end it.
+// Stored on both users as extra.partner = { with, status: 'out' | 'in' | 'active', at }. While active, each one sees
+// only whether the other marked anything today, and may send one gentle in-app reminder a day (extra.nudges).
+function partnerOf(r) { const p = extraOf(r).partner; return p && p.with ? p : null; }
+function partnerRequest(me, req) {
+  const uid = me.r[U.id], to = String(req.to || '');
+  const users = rows('Users');
+  if (!to || to === uid || !friendsOf(uid, users)[to] || hiddenFor(uid, users)[to]) throw new Error('אפשר לבחור שותף רק מבין החברים');
+  return withLock(() => {
+    const a = findUser((r) => r[U.id] === uid), b = findUser((r) => r[U.id] === to);
+    if (!b) throw new Error('אפשר לבחור שותף רק מבין החברים');
+    const pa = partnerOf(a.r), pb = partnerOf(b.r), now = new Date().toISOString();
+    if (pa && pa.status === 'active') throw new Error('כבר יש לך שותף אחריות. אפשר לבטל ולבחור אחר');
+    if (pb && pb.with === uid && pb.status === 'out') { // they already asked me: this is an accept
+      setExtra(a, { partner: { with: to, status: 'active', at: now } }); setExtra(b, { partner: { with: uid, status: 'active', at: now } });
+      return partnerState(a, {});
+    }
+    if (pb && pb.with !== uid) throw new Error('לחבר הזה כבר יש שותף אחריות');
+    if (pa && pa.with !== to) clearPartner(a); // withdraw an earlier pending request
+    setExtra(a, { partner: { with: to, status: 'out', at: now } }); setExtra(b, { partner: { with: uid, status: 'in', at: now } });
+    audit(uid, 'partner_request', '');
+    return partnerState(a, {});
+  });
+}
+/** Remove the link on this user and on the other side (if it still points back). */
+function clearPartner(u) {
+  const p = partnerOf(u.r);
+  if (!p) return;
+  const o = findUser((r) => r[U.id] === p.with);
+  if (o && partnerOf(o.r) && partnerOf(o.r).with === u.r[U.id]) setExtra(o, { partner: null });
+  setExtra(u, { partner: null });
+}
+function partnerRespond(me, req) {
+  return withLock(() => {
+    const a = findUser((r) => r[U.id] === me.r[U.id]), p = partnerOf(a.r);
+    if (!p || p.status !== 'in') throw new Error('אין בקשה פתוחה');
+    const b = findUser((r) => r[U.id] === p.with);
+    if (!req.accept || !b) { clearPartner(a); return partnerState(a, {}); }
+    const now = new Date().toISOString();
+    setExtra(a, { partner: { with: p.with, status: 'active', at: now } }); setExtra(b, { partner: { with: a.r[U.id], status: 'active', at: now } });
+    audit(a.r[U.id], 'partner_accept', '');
+    return partnerState(a, {});
+  });
+}
+function partnerEnd(me) {
+  return withLock(() => { const a = findUser((r) => r[U.id] === me.r[U.id]); clearPartner(a); return partnerState(a, {}); });
+}
+function partnerNudge(me) {
+  return withLock(() => {
+    const a = findUser((r) => r[U.id] === me.r[U.id]), p = partnerOf(a.r), today = todayStr();
+    if (!p || p.status !== 'active') throw new Error('אין שותף אחריות פעיל');
+    if (extraOf(a.r).partnerNudgeDay === today) throw new Error('כבר שלחת תזכורת היום. אפשר שוב מחר');
+    const b = findUser((r) => r[U.id] === p.with);
+    if (!b) throw new Error('אין שותף אחריות פעיל');
+    setExtra(b, { nudges: (extraOf(b.r).nudges || []).concat([{ from: a.r[U.id], at: new Date().toISOString() }]).slice(-10) });
+    setExtra(a, { partnerNudgeDay: today });
+    return { ok: true };
+  });
+}
+/** Did this user mark anything today (a meal, sport or text in today's cell)? */
+function markedToday(uid) {
+  const today = todayStr(), sunday = sundayStr(today);
+  const w = rows('Weeks').find((r) => r[W.user] === uid && String(r[W.sunday]) === sunday);
+  const d = w && parseJSON(w[W.data], null);
+  return !!(d && d.days && dayHasMark(d.days[dowStr(today)]));
+}
+function partnerState(me, req) {
+  const x = extraOf(me.r), p = partnerOf(me.r);
+  const users = rows('Users');
+  const other = p ? users.find((r) => r[U.id] === p.with) : null;
+  const seenAt = String(x.nudgesSeenAt || '');
+  const fresh = (x.nudges || []).filter((n) => n.at > seenAt);
+  const name = (id) => { const u = users.find((r) => r[U.id] === id); return u ? u[U.name] : '—'; };
+  const out = {
+    status: p && other ? p.status : 'none',
+    partner: p && other ? { userId: other[U.id], name: other[U.name], photoId: other[U.photo] || null } : null,
+    markedToday: p && other && p.status === 'active' ? markedToday(other[U.id]) : null,
+    nudgedToday: x.partnerNudgeDay === todayStr(),
+    newNudges: fresh.map((n) => ({ name: name(n.from), at: n.at })),
+  };
+  if (req && req.markSeen && fresh.length) setExtra(me, { nudgesSeenAt: fresh[fresh.length - 1].at });
+  return out;
+}
+
 /** +SHARE_PRIZE coins for sharing the app, at most once a day (Ledger ref "share:<date>"). */
 function shareReward(me) {
   return withLock(() => {
@@ -1964,9 +2057,26 @@ function backupNow() {
   const folder = backupsFolder();
   const name = 'גיבוי Konjo ' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm');
   const copy = DriveApp.getFileById(SPREADSHEET_ID).makeCopy(name, folder);
-  listBackups().slice(BACKUPS_KEEP).forEach((b) => { try { DriveApp.getFileById(b.id).setTrashed(true); } catch (e) { /* ignore */ } });
+  listBackups().filter((b) => b.name.indexOf(WEEKLY_PREFIX) !== 0).slice(BACKUPS_KEEP).forEach((b) => { try { DriveApp.getFileById(b.id).setTrashed(true); } catch (e) { /* ignore */ } });
   audit('', 'backup', name);
   return { id: copy.getId(), name: name, at: new Date().toISOString() };
+}
+
+/**
+ * Weekly backup, run from the hourly autoUpdate trigger (no trigger to install): a copy of the spreadsheet in the
+ * "גיבויים" folder once every 7 days, keeping the last WEEKLY_BACKUPS_KEEP weekly copies. The daily backupNow copies
+ * (if its trigger is installed) are kept and trimmed separately.
+ */
+function weeklyBackup() {
+  const last = Date.parse(props().getProperty('WEEKLY_BACKUP_AT') || '') || 0;
+  if (Date.now() - last < 7 * 864e5 - 3600e3) return { skipped: true }; // an hour of slack so the hourly run doesn't drift
+  const folder = backupsFolder();
+  const name = WEEKLY_PREFIX + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+  const copy = DriveApp.getFileById(SPREADSHEET_ID).makeCopy(name, folder);
+  props().setProperty('WEEKLY_BACKUP_AT', new Date().toISOString());
+  listBackups().filter((b) => b.name.indexOf(WEEKLY_PREFIX) === 0).slice(WEEKLY_BACKUPS_KEEP).forEach((b) => { try { DriveApp.getFileById(b.id).setTrashed(true); } catch (e) { /* ignore */ } });
+  audit('', 'backup_weekly', name);
+  return { id: copy.getId(), name: name };
 }
 
 /** Delete rows (bottom-up) whose value in column `col` matches. */
@@ -2827,7 +2937,28 @@ const DUEL_METRICS = {
   healthy: 'הכי הרבה ארוחות בריאות',
   fullDays: 'הכי הרבה ימים מלאים',
   coins: 'הכי הרבה מטבעות',
+  checkin: 'הכי הרבה ימים ביעד',
 };
+/**
+ * Ready-made group challenges (one tap). They use the "checkin" metric: each member taps "עמדתי ביעד היום" once a day
+ * (self-reported, for things the server can't see: sugar, push-ups, steps, water, strength). Score = days checked in.
+ */
+const DUEL_TEMPLATES = {
+  nosugar30: { title: '30 יום בלי סוכר', days: 30 },
+  pushups100: { title: '100 שכיבות סמיכה ביום', days: 30 },
+  steps10k: { title: '10,000 צעדים ביום', days: 30 },
+  water8: { title: '8 כוסות מים ביום', days: 30 },
+  strength3: { title: '3 אימוני כוח בשבוע', days: 28 },
+};
+/** Days a member checked in between start and min(end, today). */
+function checkinScore(checkins, start, end) {
+  const until = end < todayStr() ? end : todayStr();
+  return (checkins || []).filter((d) => d >= start && d <= until).length;
+}
+function memberScore(m, r, ctx) {
+  return duelMeta(r[DU.metric]).base === 'checkin' ? checkinScore(m.checkins, String(r[DU.start]), String(r[DU.end]))
+    : duelScore(m.userId, r[DU.metric], String(r[DU.start]), String(r[DU.end]), ctx);
+}
 const DUEL_PRIZE = 100;
 const TEAM_PRIZE = 50;
 /** Group challenges are stored as metric "team:<metric>:<target>": everyone adds up toward one goal. */
@@ -2873,7 +3004,7 @@ function duelOut(r, uid, ctx, people) {
   const standings = members.filter((m) => m.status !== 'declined').map((m) => {
     const p = people[m.userId] || {};
     return { userId: m.userId, name: p.name || '—', photoId: p.photoId || null, frame: p.frame || '', status: m.status,
-      score: m.status === 'in' ? duelScore(m.userId, r[DU.metric], String(r[DU.start]), String(r[DU.end]), ctx) : 0 };
+      score: m.status === 'in' ? memberScore(m, r, ctx) : 0 };
   }).sort((a, b) => b.score - a.score);
   const me = members.find((m) => m.userId === uid);
   const meta = duelMeta(r[DU.metric]);
@@ -2882,6 +3013,7 @@ function duelOut(r, uid, ctx, people) {
     team: meta.team, target: meta.target, total: standings.reduce((s2, x) => s2 + x.score, 0), teamPrize: TEAM_PRIZE,
     code: me && me.status === 'in' ? r[DU.code] : '', status: r[DU.status], mine: r[DU.by] === uid, myStatus: me ? me.status : '',
     winners: parseJSON(r[DU.winners], []) || [], prize: DUEL_PRIZE, standings: standings,
+    checkedToday: !!(me && (me.checkins || []).indexOf(todayStr()) >= 0),
   };
 }
 
@@ -2898,7 +3030,7 @@ function settleDuels() {
     const ctx = duelCtx();
     due.forEach((x) => {
       const members = (parseJSON(x.r[DU.members], []) || []).filter((m) => m.status === 'in');
-      const scores = members.map((m) => ({ userId: m.userId, score: duelScore(m.userId, x.r[DU.metric], String(x.r[DU.start]), String(x.r[DU.end]), ctx) }));
+      const scores = members.map((m) => ({ userId: m.userId, score: memberScore(m, x.r, ctx) }));
       const top = Math.max.apply(null, scores.map((s) => s.score).concat([0]));
       const meta = duelMeta(x.r[DU.metric]);
       const total = scores.reduce((s2, x2) => s2 + x2.score, 0);
@@ -2928,6 +3060,8 @@ function myDuels(me) {
 
 function createDuel(me, req) {
   requireVerified(me);
+  const tpl = DUEL_TEMPLATES[req.template];
+  if (tpl) req = Object.assign({}, req, { metric: 'checkin', days: tpl.days, title: tpl.title, team: false });
   let metric = DUEL_METRICS[req.metric] ? req.metric : '';
   if (!metric) throw new Error('נא לבחור על מה מתחרים');
   if (req.team) {
@@ -2936,7 +3070,7 @@ function createDuel(me, req) {
     metric = 'team:' + metric + ':' + target;
   }
   const days = Math.max(1, Math.min(31, Number(req.days) || 7));
-  const UNITS = { workouts: 'אימונים', runs: 'ריצות', healthy: 'ארוחות בריאות', fullDays: 'ימים מלאים', coins: 'מטבעות' };
+  const UNITS = { workouts: 'אימונים', runs: 'ריצות', healthy: 'ארוחות בריאות', fullDays: 'ימים מלאים', coins: 'מטבעות', checkin: 'ימים' };
   const title = String(req.title || '').trim().slice(0, 60) || (req.team ? 'ביחד: ' + duelMeta(metric).target + ' ' + UNITS[duelMeta(metric).base] : DUEL_METRICS[metric]);
   const uid = me.r[U.id];
   const mineActive = allRows(duelsSheet(), DUEL_W).filter((r) => r[DU.by] === uid && r[DU.status] === 'active').length;
@@ -2954,6 +3088,29 @@ function createDuel(me, req) {
     if (u) safeMail(u[U.email], me.r[U.name] + gz(' הזמין/ה אותך לאתגר', me.r), me.r[U.name] + gz(' הזמין/ה אותך לאתגר "', me.r) + '' + title + '" ב-Konjo. אפשר להצטרף בלשונית קהילה ← אתגרים.');
   });
   return { duel: duelOut(row, uid, duelCtx(), peopleIndex()) };
+}
+
+/** "עמדתי ביעד היום" in a checkin challenge: once a day, members who are in, while the challenge runs. */
+function duelCheckin(me, req) {
+  const id = String(req.id || ''), today = todayStr();
+  const ctx = duelCtx();
+  const out = withLock(() => {
+    const sh = duelsSheet(), all = allRows(sh, DUEL_W);
+    const i = all.findIndex((r) => r[DU.id] === id);
+    if (i < 0) throw new Error('האתגר לא נמצא');
+    const r = all[i];
+    const members = parseJSON(r[DU.members], []) || [];
+    const m = members.find((x) => x.userId === me.r[U.id] && x.status === 'in');
+    if (!m) throw new Error('האתגר לא נמצא');
+    if (duelMeta(r[DU.metric]).base !== 'checkin') throw new Error('באתגר הזה הניקוד מחושב מהטבלה');
+    if (r[DU.status] !== 'active' || today < String(r[DU.start]) || today > String(r[DU.end])) throw new Error('האתגר לא פעיל היום');
+    m.checkins = m.checkins || [];
+    if (m.checkins.indexOf(today) < 0) m.checkins.push(today);
+    r[DU.members] = JSON.stringify(members);
+    sh.getRange(i + 2, DU.members + 1).setValue(r[DU.members]);
+    return r;
+  });
+  return { duel: duelOut(out, me.r[U.id], ctx, peopleIndex()) };
 }
 
 function updateDuel(me, id, fn) {
@@ -3974,6 +4131,7 @@ function selfUpdate() {
 function autoUpdate() {
   try { selfUpdate(); } catch (e) { Logger.log(e); }
   try { errorDigest(); } catch (e) { Logger.log(e); }
+  try { weeklyBackup(); } catch (e) { Logger.log(e); }
 }
 
 function ensureUpdateTrigger() {

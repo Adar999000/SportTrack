@@ -2729,3 +2729,20 @@ input[type="date"]::-webkit-calendar-picker-indicator:focus-visible { outline: 3
 .kudos-presets button:disabled { opacity: .45; }
 .kudos-left { font-weight: 700; color: var(--text); }
 .friend-profile { align-items: center; text-align: center; }
+
+/* Admin "view as a regular user" bar (src/viewAs.ts) */
+.view-as-bar { position: sticky; top: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 14px; }
+.view-as-exit { background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; padding: 0 4px; }
+
+/* Ready-made challenges (duelsView templatesCard) and the daily check-in */
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.template-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; min-height: 44px; }
+.template-btn:hover, .template-btn:focus-visible { border-color: var(--accent); }
+.template-icon { font-size: 24px; }
+.checkin-btn { width: 100%; margin: 8px 0; }
+.checkin-done { margin: 8px 0; font-weight: 700; }
+
+/* Accountability partner card (Today) */
+.partner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.partner-status { font-weight: 700; margin: 0; }
+.partner-card .link-btn { align-self: flex-start; }

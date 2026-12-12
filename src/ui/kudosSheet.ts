@@ -3,6 +3,7 @@ import { t, tr } from '../i18n';
 import { track } from '../analytics';
 import { giveKudos, kudosState, myFriends, takeNewKudos, type Friend } from '../kudos';
 import { avatar } from './avatar';
+import { partnerButton } from './partnerCard';
 import { h, openSheet, toast } from './dom';
 
 export function openKudos(friend: Friend, onDone?: () => void): void {
@@ -53,7 +54,9 @@ export function kudosButton(friend: Friend, cls = 'btn btn-sm kudos-btn'): HTMLE
 export function openFriend(friend: Friend): void {
   openSheet(friend.name, h('div', { class: 'stack friend-profile' },
     h('div', { class: 'kudos-who' }, avatar(friend.name, friend.photoId, 64), h('strong', null, friend.name)),
-    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openKudos(friend) }, '🎁 ', t('פרגן'))));
+    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openKudos(friend) }, '🎁 ', t('פרגן')),
+    partnerButton(friend.userId, friend.name),
+    h('p', { class: 'hint' }, t('שותפי אחריות רואים רק אם השני סימן היום, ויכולים לשלוח תזכורת עדינה פעם ביום. רק באישור של שניכם, ואפשר לבטל בכל רגע.'))));
 }
 
 /** "My friends" card: each friend with a kudos button; tap a name for the mini profile. */

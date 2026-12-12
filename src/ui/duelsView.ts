@@ -14,6 +14,8 @@ export interface Duel {
   mine: boolean; myStatus: string; winners: string[]; prize: number;
   team?: boolean; target?: number; total?: number; teamPrize?: number;
   standings: { userId: string; name: string; photoId: string | null; frame: string; status: string; score: number }[];
+  /** checkin challenges: I already checked in today */
+  checkedToday?: boolean;
 }
 
 export const METRICS: Record<string, { icon: string; name: string; unit: string }> = {
@@ -22,7 +24,36 @@ export const METRICS: Record<string, { icon: string; name: string; unit: string 
   healthy: { icon: '🥗', name: 'הכי הרבה ארוחות בריאות', unit: 'ארוחות' },
   fullDays: { icon: '✅', name: 'הכי הרבה ימים מלאים', unit: 'ימים' },
   coins: { icon: '🪙', name: 'הכי הרבה מטבעות', unit: 'מטבעות' },
+  checkin: { icon: '🎯', name: 'הכי הרבה ימים ביעד', unit: 'ימים' },
 };
+
+/** Ready-made group challenges (server DUEL_TEMPLATES; ids must match). Each member checks in once a day. */
+export const DUEL_TEMPLATES: { id: string; icon: string; title: string; days: number }[] = [
+  { id: 'nosugar30', icon: '🍬', title: '30 יום בלי סוכר', days: 30 },
+  { id: 'pushups100', icon: '💪', title: '100 שכיבות סמיכה ביום', days: 30 },
+  { id: 'steps10k', icon: '👟', title: '10,000 צעדים ביום', days: 30 },
+  { id: 'water8', icon: '💧', title: '8 כוסות מים ביום', days: 30 },
+  { id: 'strength3', icon: '🏋️', title: '3 אימוני כוח בשבוע', days: 28 },
+];
+
+/** Start a ready-made challenge in one tap, then offer the invite link. */
+async function startTemplate(id: string, onDone: () => void) {
+  try {
+    const { duel } = await call<{ duel: Duel }>('createDuel', { template: id, invite: [] });
+    track('duel:template');
+    toast(t('האתגר נפתח! עכשיו מזמינים חברים'));
+    onDone();
+    shareInvite(duel);
+  } catch (ex: any) { toast(t(ex.message)); }
+}
+
+function templatesCard(onDone: () => void): HTMLElement {
+  return h('section', { class: 'card stack duel-templates' },
+    h('h3', { class: 'section-title' }, t('אתגרים מוכנים')),
+    h('p', { class: 'hint' }, t('לחיצה אחת פותחת אתגר קבוצתי. כל יום מסמנים "עמדתי ביעד היום", ומי שעומד ביעד הכי הרבה ימים מנצח.')),
+    h('div', { class: 'template-grid' }, DUEL_TEMPLATES.map((x) => h('button', { class: 'template-btn', type: 'button', onclick: () => startTemplate(x.id, onDone) },
+      h('span', { class: 'template-icon', 'aria-hidden': 'true' }, x.icon), h('strong', null, t(x.title)), h('span', { class: 'muted small' }, tr`${x.days} ימים`)))));
+}
 
 async function shareInvite(d: Duel) {
   const url = location.origin + location.pathname + HASH.duel(d.code);
@@ -65,6 +96,13 @@ function duelCard(d: Duel, reload: () => void): HTMLElement {
       h('div', { class: 'bar team-bar', role: 'progressbar', 'aria-label': t('התקדמות הקבוצה'), 'aria-valuenow': d.total ?? 0, 'aria-valuemin': 0, 'aria-valuemax': d.target ?? 1 },
         h('span', { style: { width: Math.min(100, Math.round(((d.total ?? 0) / Math.max(1, d.target ?? 1)) * 100)) + '%' } })),
       h('p', { class: 'muted small' }, (d.total ?? 0) >= (d.target ?? 1) ? t('🎉 הגעתם ליעד! כל מי שתרם מקבל מטבעות בסוף האתגר') : tr`עוד ${Math.max(0, (d.target ?? 0) - (d.total ?? 0))} ${t(m.unit)} ליעד, ביחד`)) : '',
+    d.metric === 'checkin' && d.status === 'active' && d.myStatus === 'in' && d.start <= today
+      ? d.checkedToday
+        ? h('p', { class: 'checkin-done' }, '✅ ', t('סימנת שעמדת ביעד היום'))
+        : h('button', { class: 'btn btn-primary checkin-btn', type: 'button', onclick: async () => {
+            try { await call('duelCheckin', { id: d.id }); track('duel:checkin'); toast(t('כל הכבוד! נספר להיום')); reload(); } catch (ex: any) { toast(t(ex.message)); }
+          } }, '🎯 ', t('עמדתי ביעד היום'))
+      : '',
     h('ol', { class: 'standings' }, d.standings.map((s, i) => h('li', { class: s.userId === me ? 'me' : '' },
       h('span', { class: 'rank' }, s.status === 'invited' ? '⏳' : medal[i] ?? String(i + 1)),
       avatar(s.name, s.photoId, 34, s.frame),
@@ -193,6 +231,7 @@ export function duelsTab(box: HTMLElement): void {
       e.preventDefault();
       try { await call('joinDuel', { code: code.value }); track('duel:join'); toast(t('הצטרפת! בהצלחה 💪')); code.value = ''; load(); } catch (ex: any) { toast(ex.message); }
     } }, code, h('button', { class: 'btn', type: 'submit' }, t('הצטרף עם קוד'))),
+    templatesCard(() => void load()),
     list,
   );
   load();

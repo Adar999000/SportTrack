@@ -1,6 +1,36 @@
 # Handoff: backend
 
 ## Done
+### Round 2026-12-12: admin view-as-user, ready-made challenges, accountability partner, badges, weekly backup (status: review)
+- **Admin "view as a regular user"** (client only; the server is unchanged):
+  - New `src/viewAs.ts` stores the mode in sessionStorage (`konjo.viewAsUser`).
+  - `isAdmin()` in `session.ts` is now false in this mode. `isRealAdmin()` is new.
+  - `entitlements()` in `plan.ts` drops Pro that comes only from the admin role (`asRegularUser`). Real trial, paid and gift plans stay.
+  - A top bar "תצוגה כמשתמש רגיל · יציאה" mounts itself from `session.ts`. The button to turn it on is in the admin screen. Sign-out clears the mode.
+  - Small edits outside my file list: `session.ts` (3 lines).
+- **Ready-made group challenges:**
+  - Five templates are defined on the server (`DUEL_TEMPLATES`): nosugar30, pushups100, steps10k, water8, strength3. `createDuel({template})` fills in the metric, days and title.
+  - Decision: they use a new metric `checkin`. Sugar, push-ups, steps and water aren't data the server can score, so each member taps "עמדתי ביעד היום" once a day (`duelCheckin {id}`). The score is the number of days checked in, and prizes and settling work as before.
+  - `duel.checkedToday` is a new field. Supabase: new column `duel_members.checkins date[]`. Client: a templates card and the check-in button in `duelsView.ts`.
+- **Accountability partner:**
+  - New actions `partnerState {markSeen}`, `partnerRequest {to}`, `partnerRespond {accept}`, `partnerEnd` and `partnerNudge`.
+  - Only friends, and only with both sides' consent. A request from both sides at once becomes active. Either side can end it.
+  - The partner sees only `markedToday` (whether anything was marked today), never the details.
+  - One gentle reminder a day. It appears as an in-app toast from the existing once-a-minute check in `floatingChat`.
+  - GAS stores this in `extra.partner`, `extra.nudges` and `extra.partnerNudgeDay`. Supabase has new tables `partner_links` and `partner_nudges` (a unique index on `(from_id, day)` enforces one reminder a day) and a column `profiles.nudges_seen_at`.
+  - Client: `src/partner.ts` and `src/ui/partnerCard.ts` (a card on Today). The card is mounted with one line in `weekView.ts`, the frontend team's file. The request button is in the friend's mini profile.
+- **New badges** (`src/badgesExtra.ts`, merged into the badge card in `rewardsView`):
+  - First strength workout, 10 strength workouts, first personal record.
+  - 7 days in a row hitting the water goal, 7 days in a row of food logging.
+  - First kudos given.
+  - Decision: computed on the device from synced docs. They carry no coins, and the server can't read the other teams' doc formats. The kudos badge comes from `kudosState`.
+  - A record means beating an earlier best: the strength module's `prsIn` counts a first-ever session as a record, so I didn't use it.
+- **Weekly backup:**
+  - `backupNow` was a daily copy (14 kept) that runs only if its own trigger was installed by setup.
+  - New `weeklyBackup()` runs from the hourly `autoUpdate`: once every 7 days (with an hour of slack), named "גיבוי שבועי Konjo <date>", keeping 8. Daily trimming now skips the weekly copies.
+- **Supabase kudos race fixed:** new RPC `give_kudos` takes a per-sender advisory lock, checks the month's total and inserts in one transaction. Tested on a real Postgres 16 with 8 parallel gifts of 30: exactly 3 succeeded.
+- Tests: `tests/round-2026-12b.test.ts`.
+
 ### Kudos ("פירגון") + challenge diamonds (status: review)
 - Binding rules: `team/decisions.md` "Kudos" (100-coin monthly allowance to give; the receiver gets real coins; the sender's balance is untouched).
 - **Server (both ports):**

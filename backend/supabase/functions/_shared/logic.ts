@@ -1186,8 +1186,30 @@ export function inboxFor(rows: MsgRow[], people: Record<string, { name: string; 
 
 export const DUEL_METRICS: Record<string, string> = {
   workouts: 'הכי הרבה אימונים', runs: 'הכי הרבה ריצות', healthy: 'הכי הרבה ארוחות בריאות', fullDays: 'הכי הרבה ימים מלאים', coins: 'הכי הרבה מטבעות',
+  checkin: 'הכי הרבה ימים ביעד',
 };
-const DUEL_UNITS: Record<string, string> = { workouts: 'אימונים', runs: 'ריצות', healthy: 'ארוחות בריאות', fullDays: 'ימים מלאים', coins: 'מטבעות' };
+const DUEL_UNITS: Record<string, string> = { workouts: 'אימונים', runs: 'ריצות', healthy: 'ארוחות בריאות', fullDays: 'ימים מלאים', coins: 'מטבעות', checkin: 'ימים' };
+/** Ready-made group challenges (server.js DUEL_TEMPLATES): metric "checkin", one self-reported check-in a day. */
+export const DUEL_TEMPLATES: Record<string, { title: string; days: number }> = {
+  nosugar30: { title: '30 יום בלי סוכר', days: 30 },
+  pushups100: { title: '100 שכיבות סמיכה ביום', days: 30 },
+  steps10k: { title: '10,000 צעדים ביום', days: 30 },
+  water8: { title: '8 כוסות מים ביום', days: 30 },
+  strength3: { title: '3 אימוני כוח בשבוע', days: 28 },
+};
+/** Days checked in between start and min(end, today) (checkinScore). */
+export function checkinScore(checkins: string[] | undefined, start: string, end: string, today = todayStr()): number {
+  const until = end < today ? end : today;
+  return (checkins || []).filter((d) => d >= start && d <= until).length;
+}
+/** Why a check-in is refused ('' = ok) (duelCheckin). */
+export function checkinProblem(d: DuelIn, uid: string, today = todayStr()): string {
+  const m = d.members.find((x) => x.userId === uid && x.status === 'in');
+  if (!m) return 'האתגר לא נמצא';
+  if (duelMeta(d.metric).base !== 'checkin') return 'באתגר הזה הניקוד מחושב מהטבלה';
+  if (d.status !== 'active' || today < d.start || today > d.end) return 'האתגר לא פעיל היום';
+  return '';
+}
 export const DUEL_PRIZE = 100;
 export const TEAM_PRIZE = 50;
 
@@ -1224,11 +1246,11 @@ export function duelScore(metric: string, start: string, end: string, weeks: Rew
   return n;
 }
 
-export interface DuelIn { id: string; by: string; title: string; metric: string; start: string; end: string; members: { userId: string; status: string }[]; code: string; status: string; winners: string[] }
+export interface DuelIn { id: string; by: string; title: string; metric: string; start: string; end: string; members: { userId: string; status: string; checkins?: string[] }[]; code: string; status: string; winners: string[] }
 export interface DuelPerson { name?: string; photoId?: string | null; frame?: string }
 
 /** The duel object the client expects (duelOut). `score(userId)` is called only for members who are in. */
-export function duelOutFor(d: DuelIn, uid: string, score: (userId: string) => number, people: Record<string, DuelPerson>) {
+export function duelOutFor(d: DuelIn, uid: string, score: (userId: string) => number, people: Record<string, DuelPerson>, today = todayStr()) {
   const standings = d.members.filter((m) => m.status !== 'declined').map((m) => {
     const p = people[m.userId] || {};
     return { userId: m.userId, name: p.name || '—', photoId: p.photoId || null, frame: p.frame || '', status: m.status, score: m.status === 'in' ? score(m.userId) : 0 };
@@ -1240,6 +1262,7 @@ export function duelOutFor(d: DuelIn, uid: string, score: (userId: string) => nu
     team: meta.team, target: meta.target, total: standings.reduce((s, x) => s + x.score, 0), teamPrize: TEAM_PRIZE,
     code: me && me.status === 'in' ? d.code : '', status: d.status, mine: d.by === uid, myStatus: me ? me.status : '',
     winners: d.winners || [], prize: DUEL_PRIZE, standings,
+    checkedToday: !!(me && (me.checkins || []).indexOf(today) >= 0),
   };
 }
 
@@ -1255,6 +1278,8 @@ export function duelWinners(metric: string, scores: { userId: string; score: num
 
 /** Validate a new duel (createDuel, without the database checks). `invite` = ids already filtered to friends. */
 export function planDuel(req: Record<string, any>, today = todayStr()) {
+  const tpl = DUEL_TEMPLATES[req.template];
+  if (tpl) req = { ...req, metric: 'checkin', days: tpl.days, title: tpl.title, team: false };
   let metric = DUEL_METRICS[req.metric] ? String(req.metric) : '';
   if (!metric) throw new Error('נא לבחור על מה מתחרים');
   if (req.team) {
@@ -1786,4 +1811,26 @@ export function kudosAdminFor(all: KudosGift[], today = todayStr()) {
       avgPerGiver: thisMonth.length ? Math.round(sum(thisMonth) / uniq(thisMonth, (k) => k.from)) : 0 },
     months: Object.keys(byMonth).sort().slice(-6).map((m) => byMonth[m]),
   };
+}
+
+// ------------------------------------------------------------------ accountability partner (server.js partnerRequest)
+
+export interface PartnerLink { with: string; status: 'out' | 'in' | 'active' }
+/**
+ * What a partner request from `uid` to `to` does, given both current links (server.js order):
+ * 'accept' when they already asked me, 'request' otherwise (withdrawing my own earlier pending request), or an error.
+ */
+export function partnerRequestPlan(uid: string, to: string, mine: PartnerLink | null, theirs: PartnerLink | null, friend: boolean, hidden: boolean):
+  { do: 'accept' | 'request'; withdraw: boolean } | { error: string } {
+  if (!to || to === uid || !friend || hidden) return { error: 'אפשר לבחור שותף רק מבין החברים' };
+  if (mine && mine.status === 'active') return { error: 'כבר יש לך שותף אחריות. אפשר לבטל ולבחור אחר' };
+  if (theirs && theirs.with === uid && theirs.status === 'out') return { do: 'accept', withdraw: false };
+  if (theirs && theirs.with !== uid) return { error: 'לחבר הזה כבר יש שותף אחריות' };
+  return { do: 'request', withdraw: !!(mine && mine.with !== to) };
+}
+/** Did the user mark anything today, from their week rows (server.js markedToday). */
+export function markedTodayFrom(weeks: RewardWeek[], today = todayStr()): boolean {
+  const w = weeks.find((x) => String(x.sunday) === sundayStr(today));
+  const d = w ? parseJSON<any>(w.data, null) : null;
+  return !!(d && d.days && dayHasMark(d.days[dowStr(today)]));
 }
