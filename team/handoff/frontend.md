@@ -158,7 +158,11 @@
     - Kept out of precache. `sw.ts` caches them cache-first in `ex-v1`, and the gym screen warms that cache in the background (skipped with Save-Data). Checked: 130/130 cached after one visit, and they work offline.
     - Credit added in `renderCopyright`.
   - **Picker**: search, plus place, equipment (with icons) and muscle filters. Equipment tag with icon on every exercise.
-  - **Muscle map**: not replaced. The wger muscle SVGs are in an AGPL-3.0 repo, have no license of their own, and point to Wikimedia Commons (blocked here). Reported to the chief, waiting for a decision.
+  - **Muscle map**: anatomical polygons from react-body-highlighter (MIT, checked at commit `28035c2`: https://github.com/giavinh79/react-body-highlighter/blob/master/LICENSE), ported to `ui/bodyData.ts` with the MIT notice and no React. wger was not used: its repo is AGPL-3.0 and the SVGs point to Wikimedia Commons, which is blocked here.
+    - `bodyMap.ts` draws front and back side by side, with primary and secondary muscles in two colours plus a legend. Each figure's `aria-label` names the muscles.
+    - Our muscle names map to theirs via `REGIONS` (e.g. lats → upperBack, shoulders → front + back delts).
+    - The viewBox is 1000×2220, because a few upstream back-view calf points reach 2200.
+    - The story image draws the same polygons. Credit added on the copyright page.
   - **Programs** (`src/programs.ts`, `ui/programCard.ts`, synced doc `gym:program`):
     - "8 שבועות מתחילים, בבית" and "8 שבועות כוח, בחדר כושר", 3 sessions a week.
     - The next session gets the targets. When every planned set reached the target reps, the next target is +2.5 kg, or +1 rep for body weight.

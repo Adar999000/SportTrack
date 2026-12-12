@@ -3,8 +3,9 @@
  * and opens the regular story composer with it as a photo story, so it goes through the same post flow.
  */
 import { isRTL, lang, t, tr } from '../i18n';
-import { M_NAMES, gymStoryOf, listSessions, type GymStory, type M, type StrengthSession } from '../strength';
-import { BODY_SHAPES } from './bodyMap';
+import { M_NAMES, gymStoryOf, listSessions, type GymStory, type StrengthSession } from '../strength';
+import { BODY_SHAPES, regionLevel } from './bodyMap';
+import type { BodyPart } from './bodyData';
 import { currentUser } from '../session';
 import { track } from '../analytics';
 import { toast } from './dom';
@@ -15,20 +16,19 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Rubik, Heebo, Arial, sans-se
 
 const fmtVol = (kg: number) => (kg >= 1000 ? (kg / 1000).toFixed(1) + 'K' : String(Math.round(kg)));
 
-function drawFigure(ctx: CanvasRenderingContext2D, map: typeof BODY_SHAPES.FRONT, st: GymStory, x: number, y: number, k: number) {
+function drawFigure(ctx: CanvasRenderingContext2D, parts: BodyPart[], st: GymStory, x: number, y: number, k: number) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(k, k);
-  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
-  const sil = new Path2D(BODY_SHAPES.SIL); ctx.fill(sil); ctx.stroke(sil);
-  (Object.keys(map) as M[]).forEach((m) => {
-    ctx.fillStyle = st.primary.includes(m) ? RED : st.secondary.includes(m) ? SOFT : 'rgba(255,255,255,.12)';
-    for (const [tag, a] of map[m]!) {
-      const n = (key: string) => Number(a[key]);
-      if (tag === 'path') ctx.fill(new Path2D(a.d));
-      else if (tag === 'ellipse') { ctx.beginPath(); ctx.ellipse(n('cx'), n('cy'), n('rx'), n('ry'), 0, 0, Math.PI * 2); ctx.fill(); }
-      else { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(n('x'), n('y'), n('width'), n('height'), n('rx') || 0); else ctx.rect(n('x'), n('y'), n('width'), n('height')); ctx.fill(); }
+  for (const [region, polys] of parts) {
+    const lvl = regionLevel(region, st.primary, st.secondary);
+    ctx.fillStyle = lvl === 'p' ? RED : lvl === 's' ? SOFT : 'rgba(255,255,255,.16)';
+    for (const pts of polys) {
+      const n = pts.split(' ').map(Number);
+      ctx.beginPath(); ctx.moveTo(n[0], n[1]);
+      for (let i = 2; i < n.length; i += 2) ctx.lineTo(n[i], n[i + 1]);
+      ctx.closePath(); ctx.fill();
     }
-  });
+  }
   ctx.restore();
 }
 
@@ -56,7 +56,7 @@ function gymStoryImage(st: GymStory, who: string, when: Date): string {
   ctx.fillStyle = '#fff';
   fitText(ctx, st.name, W / 2, 310, W - 160, 96);
 
-  const k = 3.4, figW = 100 * k, gap = 70, x0 = (W - figW * 2 - gap) / 2;
+  const k = 0.36, figW = 1000 * k, gap = 60, x0 = (W - figW * 2 - gap) / 2;
   drawFigure(ctx, BODY_SHAPES.FRONT, st, x0, 400, k);
   drawFigure(ctx, BODY_SHAPES.BACK, st, x0 + figW + gap, 400, k);
   ctx.fillStyle = 'rgba(255,255,255,.75)';

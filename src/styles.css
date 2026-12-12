@@ -2789,3 +2789,22 @@ input[type="date"]::-webkit-calendar-picker-indicator:focus-visible { outline: 3
 .pc-p10 { height: 70px; background: #1e7e45; } .pc-p5 { height: 56px; } .pc-p2_5 { height: 46px; } .pc-p1_25 { height: 38px; width: 20px; }
 .pc-table { width: 100%; border-collapse: collapse; }
 .pc-table th, .pc-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: start; }
+
+/* ---- anatomical body map (polygons from react-body-highlighter, MIT) ---- */
+.bm-figs { gap: 18px; }
+.bm-fig { width: 96px; height: 213px; }
+.bm-m { fill: color-mix(in srgb, var(--muted) 34%, var(--surface-2)); stroke: var(--surface); stroke-width: 6; stroke-linejoin: round; }
+.bm-s { fill: #f4a088; }
+.bm-p { fill: #d63c22; }
+.bm-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.bm-key { display: inline-flex; align-items: center; gap: 6px; }
+.bm-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.bm-dot-p { background: #d63c22; }
+.bm-dot-s { background: #f4a088; }
+.ex-sheet .bm-fig, .gym-done-card ~ .card .bm-fig { width: 120px; height: 266px; }
+:root[data-theme="dark"] .bm-s { fill: #b8614c; }
+:root[data-theme="dark"] .bm-dot-s { background: #b8614c; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bm-s { fill: #b8614c; }
+  :root:not([data-theme="light"]) .bm-dot-s { background: #b8614c; }
+}

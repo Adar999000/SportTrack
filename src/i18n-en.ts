@@ -2978,4 +2978,5 @@ export const EN: Record<string, string> = {
   "שלושה אימונים בשבוע: דחיפה, משיכה ורגליים, עם עלייה במשקל.": "Three workouts a week: push, pull and legs, with the weight going up.",
   "שישה תרגילי ליבה, בלי ציוד": "Six core exercises, no equipment",
   "תוכניות של 8 שבועות": "8-week programs",
+  "מפת השרירים": "Muscle map",
 };
