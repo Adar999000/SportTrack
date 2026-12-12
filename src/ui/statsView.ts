@@ -8,6 +8,12 @@ import { allWeeks, getSettings } from '../store';
 import type { Week } from '../types';
 import { weightChart } from './chart';
 import { fmtKg, fmtPct, h } from './dom';
+import { icon } from './icons';
+import { isAdmin } from '../session';
+import { wrappedOpen } from '../wrapped';
+import { progressPhotosPanel } from './progressPhotos';
+import { measurementsPanel } from './measurementsView';
+import { wrappedPanel } from './wrapped';
 
 const signed = (n: number, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d);
 
@@ -114,6 +120,34 @@ function statsSections(weeks: Week[] = allWeeks(), frozen: { days?: string[]; we
   ];
 }
 
+type ProgressTab = 'stats' | 'photos' | 'measure' | 'wrapped';
+let progressTab: ProgressTab = 'stats';
+/** Lets other screens open Progress on a given tab (the next render shows it). */
+export function openProgressTab(tab: ProgressTab): void { progressTab = tab; }
+
+/** Progress: statistics, private before/after photos, body measurements and (from December) the year in numbers. */
 export function renderStats(root: HTMLElement): void {
-  root.replaceChildren(...statsSections());
+  const wrappedOn = wrappedOpen(new Date(), isAdmin());
+  if (progressTab === 'wrapped' && !wrappedOn) progressTab = 'stats';
+  const defs: [ProgressTab, string, string][] = [['stats', 'stats', 'סטטיסטיקה'], ['photos', 'camera', 'תמונות'], ['measure', 'sliders', 'מדידות']];
+  if (wrappedOn) defs.push(['wrapped', 'trophy', 'השנה שלי']);
+  const body = h('div', { class: 'stack prog-body' });
+  let revealed = false;
+  const bar = h('div', { class: 'seg prog-tabs', role: 'group', 'aria-label': t('חלקי ההתקדמות') });
+  const show = () => {
+    bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === progressTab)));
+    if (revealed) bar.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion') ? 'auto' : 'smooth' });
+    const nodes = progressTab === 'photos' ? [progressPhotosPanel()] : progressTab === 'measure' ? [measurementsPanel()] : progressTab === 'wrapped' ? [wrappedPanel()] : statsSections();
+    body.replaceChildren(...nodes.filter((n): n is Node | string => !!n));
+  };
+  for (const [id, ic, label] of defs) {
+    const b = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { progressTab = id; revealed = true; show(); } }, icon(ic, 16), ' ', t(label));
+    b.dataset.tab = id;
+    bar.append(b);
+  }
+  root.replaceChildren(bar, body);
+  show();
+  // arriving on another tab (from the Me menu): bring it into view once the page is attached
+  if (progressTab !== 'stats') queueMicrotask(() => bar.scrollIntoView({ block: 'start' }));
+  revealed = false;
 }

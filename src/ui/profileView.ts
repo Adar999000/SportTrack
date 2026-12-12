@@ -21,6 +21,8 @@ import { openAssistant } from './floatingChat';
 import { openAccessibility } from './a11yWidget';
 import { getRewards, levelLabel } from '../rewards';
 import { icon } from './icons';
+import { openProgressTab } from './statsView';
+import { wrappedOpen } from '../wrapped';
 
 function age(birth?: string): number | null {
   if (!birth) return null;
@@ -302,6 +304,8 @@ export function renderProfile(root: HTMLElement): void {
     menuGroup('mg-tools', t('הכלים שלי'),
       menuItem('week', t('תוכניות אימון'), t('5 ק"מ ב-8 שבועות, כוח בבית ועוד'), go(HASH.plans)),
       menuItem('star', t('המטרות שלי'), t('מה חשוב לך, והאפליקציה מתאימה את עצמה'), go(HASH.goals)),
+      menuItem('image', t('המסע שלי'), t('תמונות לפני ואחרי, מדידות גוף ועוד'), () => { openProgressTab('photos'); navigate(HASH.stats); }),
+      wrappedOpen(new Date(), isAdmin()) ? menuItem('trophy', t('השנה שלי'), t('סיכום שנתי מהמספרים האמיתיים שלך'), () => { openProgressTab('wrapped'); navigate(HASH.stats); }) : '',
       menuItem(mascot(34, 'mi-mascot'), t('עוזר AI'), t('שאלות על הנתונים שלך'), go(HASH.chat)),
       menuItem('music', t('מוזיקה'), t('Spotify ו-Apple Music לאימונים'), go(HASH.music))),
     menuGroup('mg-help', t('עזרה'),
