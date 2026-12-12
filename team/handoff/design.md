@@ -68,6 +68,15 @@ Merged release 6.30.1 first and removed the unused `publicProConfig` from `_shar
 - Possible follow-up for frontend (not CSS): the floating lion button covers the first table column edge on 390px while scrolling.
 Checks: `tsc`, vitest (305), i18n, e2e (all suites) pass.
 
+## Dev round: progress photos, measurements, "my year" (base 6.48.0)
+- Progress now has tabs (statistics, photos, measurements, my year) inside `renderStats` (`src/ui/statsView.ts`); the Me tab has "המסע שלי" and (from December or for an admin) "השנה שלי" rows (`profileView.ts`, via `openProgressTab`).
+- Photos: `src/progressPhotos.ts` + `src/ui/progressPhotos.ts`. Device only (IndexedDB through db.ts, never in docs, sync or export), camera or gallery, resized to 1080px, dated, side-by-side compare with a slider, delete any. The screen says it is private.
+- Measurements: `src/measurements.ts` + `src/ui/measurementsView.ts`. Synced docs `measure:<date>` (waist, belly, chest, hips, arm, optional body fat %), chart per measure and change from the first entry.
+- My year: `src/wrapped.ts` (pure) + `src/ui/wrapped.ts`. Cards only from real data (workouts and full days, longest streak, weight change only if the user opts in, most common lift and PR, coins and level), each with "share as story" (achievement story). Opens in December; admins can preview any time.
+- Konjo look: ink cards, lime numbers, rings, level badge. CSS and English strings are at the end of `styles.css` / `i18n-en.ts`.
+- Tests: `tests/measurements.test.ts`, `tests/progressPhotos.test.ts`, `tests/wrapped.test.ts`, and `tests/e2e/progress.e2e.mjs` (added to the list in `tests/e2e/run.mjs`; axe on all tabs at 390 and 1280, Hebrew and English, light and dark; also checks that photos are never sent anywhere).
+- Note for the chief: in `main.ts` the Progress page puts the bento/gym/run cards above the stats block, so the tab bar sits below them. A one-line move of the stats container to the top would make the tabs the first thing on the page; I did not touch main.ts.
+
 ## In progress
 Nothing.
 
