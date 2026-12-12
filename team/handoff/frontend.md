@@ -146,6 +146,28 @@
     - Removed 211 English entries whose Hebrew key appears nowhere in src, apps-script or backend. Kept entries with named placeholders and those used in tests.
   - **Tests**: `tests/gym-templates.test.ts` and `tests/food-quick-water.test.ts`.
 
+- **Exercise library round (Dec 2026)**, starting from 6.48.0 / `c1b28a3`:
+  - **Library** (`src/strength.ts`):
+    - Every exercise has `where` (gym / home / both), `eq` (barbell, dumbbell, machine, cable, band, bodyweight, chair, bench, kettlebell) and `img`.
+    - 32 new home exercises. 5 home templates next to the 6 gym ones, with a gym/home switch on the templates card.
+    - Burpee has no photo in the dataset, so it is `hidden`: kept for old sessions, not offered in the picker. Jumping Jacks were dropped for the same reason.
+  - **Photos**:
+    - From free-exercise-db: The Unlicense, checked at commit `c8b2106` (https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE.md).
+    - 130 WebP files in `public/exercises/` (480 px, 1.6 MB in total, 20 KB at most), with a note in `public/exercises/SOURCE.md`.
+    - Shown in the picker (`ui/exerciseUi.ts`), the exercise card and the detail screen. The info sheet has both photos, the equipment and place, and the muscle map.
+    - Kept out of precache. `sw.ts` caches them cache-first in `ex-v1`, and the gym screen warms that cache in the background (skipped with Save-Data). Checked: 130/130 cached after one visit, and they work offline.
+    - Credit added in `renderCopyright`.
+  - **Picker**: search, plus place, equipment (with icons) and muscle filters. Equipment tag with icon on every exercise.
+  - **Muscle map**: not replaced. The wger muscle SVGs are in an AGPL-3.0 repo, have no license of their own, and point to Wikimedia Commons (blocked here). Reported to the chief, waiting for a decision.
+  - **Programs** (`src/programs.ts`, `ui/programCard.ts`, synced doc `gym:program`):
+    - "8 שבועות מתחילים, בבית" and "8 שבועות כוח, בחדר כושר", 3 sessions a week.
+    - The next session gets the targets. When every planned set reached the target reps, the next target is +2.5 kg, or +1 rep for body weight.
+    - Weeks follow sessions done, so a missed week never skips ahead.
+  - **Tools** (`ui/gymTools.ts`):
+    - Interval timer (`src/intervals.ts`): HIIT, Tabata (fixed 20/10) and EMOM, with a get-ready phase. Big numbers, `role=timer`, `aria-live` on phase changes, beep (on/off) and vibration, pause and stop.
+    - Plate calculator (`src/plates.ts`): plates per side on a 20 kg bar, and a % of estimated 1RM table.
+  - **Tests**: `tests/gym-library.test.ts`. Every offered exercise has 2 photos ≤ 40 KB, a place, equipment and a muscle map; the file also covers home templates, program progression, plates and intervals.
+
 ## In progress
 
 ## Requests to other agents

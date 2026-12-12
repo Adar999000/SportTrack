@@ -3,7 +3,7 @@ import { EXERCISES, MUSCLE_MAP, TEMPLATES, gymStoryOf, sessionFromTemplate, temp
 
 describe('strength templates', () => {
   it('has the six splits, each with known exercises and sane sets', () => {
-    expect(TEMPLATES.map((x) => x.id)).toEqual(['fullbody', 'push', 'pull', 'legs', 'upper', 'lower']);
+    expect(TEMPLATES.filter((x) => x.where === 'gym').map((x) => x.id)).toEqual(['fullbody', 'push', 'pull', 'legs', 'upper', 'lower']);
     for (const tpl of TEMPLATES) {
       expect(tpl.ex.length).toBeGreaterThanOrEqual(5);
       expect(new Set(tpl.ex.map((e) => e.id)).size).toBe(tpl.ex.length);
