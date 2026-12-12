@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest}'],
         // optional pictures load on first use and are kept by a runtime cache in src/sw.ts
-        globIgnores: ['mascots/faces/**', 'mascots/acc/**', 'team/**', 'install/**', 'shots/**', 'shots-en/**', 'demo*-poster.webp'],
+        globIgnores: ['exercises/**', 'mascots/faces/**', 'mascots/acc/**', 'team/**', 'install/**', 'shots/**', 'shots-en/**', 'demo*-poster.webp'],
       },
       manifest: {
         name: 'Konjo · משמעת אישית',

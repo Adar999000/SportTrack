@@ -63,6 +63,17 @@ const P: Record<string, string> = {
   gem: '<path d="M6 3.5h12l3.5 5.5L12 20.5 2.5 9z"/><path d="M2.5 9h19M9 3.5 7.5 9 12 20.5 16.5 9 15 3.5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  barbell: '<path d="M2 12h20"/><rect x="4" y="7" width="3" height="10" rx="1"/><rect x="17" y="7" width="3" height="10" rx="1"/>',
+  dumbbell: '<path d="M8 12h8"/><rect x="3" y="8" width="5" height="8" rx="1.5"/><rect x="16" y="8" width="5" height="8" rx="1.5"/>',
+  machine: '<rect x="4" y="3" width="6" height="18" rx="1"/><path d="M10 7h8v4h-8M14 11v10M10 21h10"/>',
+  cable: '<path d="M6 3v18M6 4l11 6"/><circle cx="18" cy="11" r="2"/><path d="M18 13v4"/><path d="M15 17h6"/>',
+  band: '<path d="M5 6c0 8 14 4 14 12M5 6a2 2 0 1 1 0 .1M19 18a2 2 0 1 1 0 .1"/>',
+  bodyweight: '<circle cx="12" cy="4.5" r="2"/><path d="M5 9l7 1 7-1M12 10v5M12 15l-3 6M12 15l3 6"/>',
+  chair: '<path d="M7 3v18M7 12h10v9M17 12V3M7 7h10"/>',
+  bench: '<path d="M3 10h18M6 10v8M18 10v8M4 18h4M16 18h4"/>',
+  kettlebell: '<path d="M9 7a3 3 0 0 1 6 0"/><path d="M8 7h8l2 5a6 6 0 1 1-12 0z"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M12 2v3"/>',
   drop: '<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>',
 };
 

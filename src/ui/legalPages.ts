@@ -161,6 +161,7 @@ export function renderCopyright(root: HTMLElement): void {
       credit('Google Fonts', 'הגופנים Heebo, Secular One, Varela Round, Bellefair, Karantina', 'SIL Open Font License', 'https://fonts.google.com'),
       credit('Workbox', 'עבודה בלי אינטרנט', 'MIT', 'https://developer.chrome.com/docs/workbox'),
       credit('fflate', 'דחיסת קבצים לגיבוי', 'MIT', 'https://github.com/101arrowz/fflate'),
+      credit('free-exercise-db (yuhonas)', 'צילומי התרגילים', 'The Unlicense, public domain', 'https://github.com/yuhonas/free-exercise-db'),
     ),
     h('p', null, t('הדמויות, האיורים והלוגו נוצרו עבור האפליקציה. Spotify, Apple Music ו-Strava הם סימני מסחר של בעליהם, והאפליקציה אינה קשורה אליהם רשמית. אם שכחנו קרדיט, נשמח שתעדכנו אותנו בטופס למעלה.')),
   ));

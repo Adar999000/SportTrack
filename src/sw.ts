@@ -17,6 +17,18 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 
+// Exercise photos: cache-first in their own cache (no cap: the set is fixed, about 1.6 MB).
+// The gym screen warms it in the background, so the photos also work offline.
+const EX = 'ex-v1';
+registerRoute(({ url, request }) => request.method === 'GET' && url.origin === self.location.origin && /\/exercises\/[^/]+\.webp$/.test(url.pathname), async ({ request }) => {
+  const cache = await caches.open(EX);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) await cache.put(request, res.clone());
+  return res;
+});
+
 // Pictures left out of the precache (mascot faces and badges, team posts, screenshots): cache-first once seen,
 // so they still show offline after the first visit. Bounded so the cache can't grow without limit.
 const PICS = 'pics-v1';
