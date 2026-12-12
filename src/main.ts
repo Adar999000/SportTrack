@@ -246,7 +246,7 @@ function render() {
       const a = h('div', { class: 'stack' }), b = h('div', { class: 'stack' });
       renderStats(a); renderHistory(b);
       const gym = h('div', { hidden: true }), runs = h('div', { hidden: true });
-      main.replaceChildren(monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), gym, runs, a, b);
+      main.replaceChildren(a, monthlyReportTeaser(), reportLinkCard(), progressBento(), advancedStatsCard(), gym, runs, b);
       // the gym and run cards come with their (lazy) screens
       void import('./ui/strengthView').then((m) => gym.replaceWith(m.strengthCard()));
       void import('./ui/workoutView').then((m) => runs.replaceWith(m.workoutsCard()));
