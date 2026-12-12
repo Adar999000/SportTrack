@@ -120,3 +120,28 @@ describe('interval timer', () => {
     expect(phaseAt(ph, 70)).toBeNull();
   });
 });
+
+import { REGIONS, regionLevel } from '../src/ui/bodyMap';
+import { BACK_BODY, FRONT_BODY } from '../src/ui/bodyData';
+import { M_NAMES, type M } from '../src/strength';
+
+describe('anatomical muscle map', () => {
+  it('maps every muscle name to regions that exist in the body data', () => {
+    const regions = new Set([...FRONT_BODY, ...BACK_BODY].map(([r]) => r));
+    for (const m of Object.keys(M_NAMES) as M[]) {
+      expect(REGIONS[m].length, m).toBeGreaterThan(0);
+      for (const r of REGIONS[m]) expect(regions.has(r), `${m} → ${r}`).toBe(true);
+    }
+  });
+  it('colours primary over secondary, and every polygon has an even list of numbers', () => {
+    expect(regionLevel('chest', ['chest'], ['triceps'])).toBe('p');
+    expect(regionLevel('triceps', ['chest'], ['triceps'])).toBe('s');
+    expect(regionLevel('head', ['chest'], [])).toBe('');
+    expect(regionLevel('frontDelts', ['shoulders'], [])).toBe('p');
+    for (const [, polys] of [...FRONT_BODY, ...BACK_BODY]) for (const p of polys) {
+      const n = p.trim().split(/\s+/).map(Number);
+      expect(n.length % 2).toBe(0);
+      expect(n.every((x) => x >= 0 && x <= 2220)).toBe(true);
+    }
+  });
+});

@@ -3080,4 +3080,5 @@ export const EN: Record<string, string> = {
   "היקף זרוע": "Arm",
   "אחוז שומן (לא חובה)": "Body fat % (optional)",
   "מדידות": "Measurements",
+  "מפת השרירים": "Muscle map",
 };
