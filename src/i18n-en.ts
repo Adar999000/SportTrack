@@ -3105,4 +3105,12 @@ export const EN: Record<string, string> = {
   "תזונה: יעדי חלבון ומאקרו לפי מטרה, וארוחות שמורות": "Food: protein and macro targets by goal, and saved meals",
   "אתגרים קבוצתיים מוכנים, שותף אחריות ותגים חדשים": "Ready-made group challenges, an accountability partner and new badges",
   "האפליקציה המותקנת מתעדכנת לבד לגרסה של האתר": "The installed app updates itself to the website version",
+  "{0} קק\"ל ל-100 ג׳ · מנה {1} ג׳": "{0} kcal per 100 g · portion {1} g",
+  "זה כל מה שנמצא": "That's all we found",
+  "כוס אחת אחרי הארוחה הראשונה היא התחלה טובה. מוסיפים כשנוח.": "One glass after your first meal is a good start. Add more whenever it suits you.",
+  "עוד לא נוספו מאכלים להיום. מתחילים מארוחה אחת, והשאר בא אחריה.": "No foods added today yet. Start with one meal, and the rest follows.",
+  "ערך כללי ומשוער, לא נתון מיצרן.": "A general estimate, not manufacturer data.",
+  "ערכי המאגר הישראלי הם הערכה כללית. מאגר המוצרים הפתוח מציג ערכים של יצרנים.": "The Israeli list shows general estimates. The open product database shows manufacturer values.",
+  "שיתוף": "Share",
+  "שיתוף ההישג": "Share the achievement",
 };

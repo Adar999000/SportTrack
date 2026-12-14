@@ -88,3 +88,10 @@
 ### Not done here (outside this round's file list)
 - The water/calorie card on the Today screen is `src/ui/foodToday.ts`. The progress bars for the macros are on #food only. To show them on Today, frontend or content must extend that card.
 - The protein hint also belongs on Today. Same file.
+
+## Round 3 (food list, share nudge, empty states)
+- `src/foodIl.ts`: 95 built-in foods (general estimates per 100 g, typical portion), generic names only. Search in Hebrew or English, offline, no AI. Shown first in the food search sheet with the note "ערך כללי ומשוער".
+- `src/ui/shareCard.ts`: `shareNudge()` shows one small card a day after a milestone: a full food day (3 healthy meals V) or a 7-day lunch streak. It has שיתוף (existing share flow, which also calls rewardShare) and לא עכשיו (hides it for the day). The day is remembered in localStorage.
+- `src/ui/foodView.ts`: the nudge sits at the top of the nutrition screen. Friendly empty states for food and water.
+- Not done: the strength PR trigger needs a call from `strengthView.ts` (not in my file list). Nudge is only mounted on #food for now. The shareView card is not added.
+- Tests: `tests/foodIl.test.ts`. Full unit suite 403 passed.

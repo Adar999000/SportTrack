@@ -1,7 +1,7 @@
 import { t, tr, isRTL } from '../i18n';
 import { allWeeks } from '../store';
 import { allMealsRatio, countWorkouts, lunchStreak, weightPoints, weightSummary, workoutWeekStreak, workoutsInWeek, round1 } from '../stats';
-import { sundayOf, todayISO } from '../dates';
+import { dayIndex, sundayOf, todayISO } from '../dates';
 import { BADGES, getRewards, levelLabel } from '../rewards';
 import { currentUser } from '../session';
 import { call } from '../api';
@@ -152,4 +152,37 @@ export function openShareAchievement(onPosted?: () => void): void {
     h('button', { class: 'btn', type: 'button', onclick: () => shareOutside(chosen) }, icon('share', 18), ' ', t('שתף לאינסטגרם, וואטסאפ ועוד')),
     h('p', { class: 'hint' }, t('בטלפון נפתח חלון השיתוף של המכשיר. במחשב התמונה יורדת ואפשר להעלות אותה לכל רשת.')),
   ));
+}
+
+const NUDGE_KEY = 'share-nudge-day';
+/** A real milestone today, if any: a full food day (3 healthy meals marked V), or a 7-day lunch streak. */
+function milestoneToday(): Achievement | null {
+  const today = todayISO();
+  const weeks = allWeeks();
+  const week = weeks.find((w) => w.sundayDate === sundayOf(today));
+  const day = week?.days[dayIndex(today)];
+  if (day && day.breakfast === 'V' && day.lunch === 'V' && day.dinner === 'V') {
+    return { icon: '⭐', title: t('יום מושלם'), subtitle: t('3 ארוחות בריאות ביום'), tone: 'gold' };
+  }
+  if (lunchStreak(weeks, today).current === 7) {
+    return { icon: '🥗', title: tr`${7} ימים ברצף`, subtitle: t('ארוחת צהריים בריאה כל יום'), tone: 'teal' };
+  }
+  return null;
+}
+
+/** A small card offering to share a milestone: at most one offer a day, and "לא עכשיו" hides it for the day. */
+export function shareNudge(show = true): HTMLElement | '' {
+  if (!show) return '';
+  const today = todayISO();
+  try { if (localStorage.getItem(NUDGE_KEY) === today) return ''; } catch { /* ignore */ }
+  const a = milestoneToday();
+  if (!a) return '';
+  const box: HTMLElement = h('section', { class: 'card stack share-nudge', 'aria-label': t('שיתוף ההישג') },
+    h('h2', { class: 'card-title' }, t('שיתוף ההישג')),
+    cardPreview(a),
+    h('div', { class: 'row-between' },
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { remember(); void shareOutside(a); box.remove(); } }, t('שיתוף')),
+      h('button', { class: 'btn', type: 'button', onclick: () => { remember(); box.remove(); } }, t('לא עכשיו'))));
+  const remember = () => { try { localStorage.setItem(NUDGE_KEY, today); } catch { /* ignore */ } };
+  return box;
 }
