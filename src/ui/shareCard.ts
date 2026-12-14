@@ -6,6 +6,7 @@ import { BADGES, getRewards, levelLabel } from '../rewards';
 import { currentUser } from '../session';
 import { call } from '../api';
 import { h, openSheet, toast } from './dom';
+import { rewardShare } from '../kudos';
 import { navigate, HASH } from './router';
 import { track } from '../analytics';
 import { icon } from './icons';
@@ -47,7 +48,7 @@ const TONES: Record<string, [string, string]> = {
 };
 
 /** A 1080×1350 image (Instagram portrait) of the achievement. */
-export async function cardImage(a: Achievement): Promise<Blob> {
+async function cardImage(a: Achievement): Promise<Blob> {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -99,7 +100,7 @@ export async function shareOutside(a: Achievement): Promise<void> {
   const file = new File([blob], 'mishmaat.png', { type: 'image/png' });
   const text = `${a.icon} ${a.title} · ${a.subtitle}\nKonjo`;
   try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); void rewardShare().then((n) => { if (n) toast(tr`+${n} מטבעות על השיתוף`); }); return; }
   } catch (e: any) { if (e?.name === 'AbortError') return; }
   const url = URL.createObjectURL(blob);
   const link = h('a', { href: url, download: 'mishmaat.png' });
@@ -107,6 +108,7 @@ export async function shareOutside(a: Achievement): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
   toast(t('התמונה ירדה למכשיר. אפשר להעלות אותה לאינסטגרם או לכל רשת.'));
+  void rewardShare().then((n) => { if (n) setTimeout(() => toast(tr`+${n} מטבעות על השיתוף`), 2800); });
 }
 
 export function cardPreview(a: Achievement): HTMLElement {

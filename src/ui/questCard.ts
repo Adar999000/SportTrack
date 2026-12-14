@@ -64,7 +64,7 @@ export function questCard(): HTMLElement | '' {
   // [done, icon, label, control to focus on Today]
   const steps: [boolean, string, string, string][] = [
     [days.some((d) => (['breakfast', 'lunch', 'dinner'] as const).some((k) => d[k] === 'V')), 'check', 'לסמן ארוחה ראשונה', '.today .today-btn'],
-    [weeks.some((w) => typeof w.startWeight === 'number'), 'stats', 'להזין משקל התחלתי', '#start-weight'],
+    [weeks.some((w) => typeof w.startWeight === 'number'), 'stats', 'להזין שקילה ראשונה', '#start-weight'],
     [days.some((d) => d.sport.status === 'V'), 'run', 'לסמן אימון ראשון', '.today .today-sport'],
     [days.some((d) => done(d) >= 4), 'star', 'לסגור יום מלא', '.today .today-btn.mark-empty, .today .today-sport'],
   ];

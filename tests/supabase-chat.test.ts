@@ -1,6 +1,6 @@
 /**
  * The Supabase port of chat/publicChat sends exactly the OpenAI request Apps Script sends (6.14.0 persona,
- * 12-message history, max_tokens 500, temperature 0.7, gpt-4.1-mini, price table), and validates tools the same way.
+ * 12-message history, max_tokens 350, temperature 0.7, gpt-4.1-mini, price table), and validates tools the same way.
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS helper

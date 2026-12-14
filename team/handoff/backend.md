@@ -1,6 +1,92 @@
 # Handoff: backend
 
 ## Done
+### Round 2026-12-12: admin view-as-user, ready-made challenges, accountability partner, badges, weekly backup (status: review)
+- **Admin "view as a regular user"** (client only; the server is unchanged):
+  - New `src/viewAs.ts` stores the mode in sessionStorage (`konjo.viewAsUser`).
+  - `isAdmin()` in `session.ts` is now false in this mode. `isRealAdmin()` is new.
+  - `entitlements()` in `plan.ts` drops Pro that comes only from the admin role (`asRegularUser`). Real trial, paid and gift plans stay.
+  - A top bar "תצוגה כמשתמש רגיל · יציאה" mounts itself from `session.ts`. The button to turn it on is in the admin screen. Sign-out clears the mode.
+  - Small edits outside my file list: `session.ts` (3 lines).
+- **Ready-made group challenges:**
+  - Five templates are defined on the server (`DUEL_TEMPLATES`): nosugar30, pushups100, steps10k, water8, strength3. `createDuel({template})` fills in the metric, days and title.
+  - Decision: they use a new metric `checkin`. Sugar, push-ups, steps and water aren't data the server can score, so each member taps "עמדתי ביעד היום" once a day (`duelCheckin {id}`). The score is the number of days checked in, and prizes and settling work as before.
+  - `duel.checkedToday` is a new field. Supabase: new column `duel_members.checkins date[]`. Client: a templates card and the check-in button in `duelsView.ts`.
+- **Accountability partner:**
+  - New actions `partnerState {markSeen}`, `partnerRequest {to}`, `partnerRespond {accept}`, `partnerEnd` and `partnerNudge`.
+  - Only friends, and only with both sides' consent. A request from both sides at once becomes active. Either side can end it.
+  - The partner sees only `markedToday` (whether anything was marked today), never the details.
+  - One gentle reminder a day. It appears as an in-app toast from the existing once-a-minute check in `floatingChat`.
+  - GAS stores this in `extra.partner`, `extra.nudges` and `extra.partnerNudgeDay`. Supabase has new tables `partner_links` and `partner_nudges` (a unique index on `(from_id, day)` enforces one reminder a day) and a column `profiles.nudges_seen_at`.
+  - Client: `src/partner.ts` and `src/ui/partnerCard.ts` (a card on Today). The card is mounted with one line in `weekView.ts`, the frontend team's file. The request button is in the friend's mini profile.
+- **New badges** (`src/badgesExtra.ts`, merged into the badge card in `rewardsView`):
+  - First strength workout, 10 strength workouts, first personal record.
+  - 7 days in a row hitting the water goal, 7 days in a row of food logging.
+  - First kudos given.
+  - Decision: computed on the device from synced docs. They carry no coins, and the server can't read the other teams' doc formats. The kudos badge comes from `kudosState`.
+  - A record means beating an earlier best: the strength module's `prsIn` counts a first-ever session as a record, so I didn't use it.
+- **Weekly backup:**
+  - `backupNow` was a daily copy (14 kept) that runs only if its own trigger was installed by setup.
+  - New `weeklyBackup()` runs from the hourly `autoUpdate`: once every 7 days (with an hour of slack), named "גיבוי שבועי Konjo <date>", keeping 8. Daily trimming now skips the weekly copies.
+- **Supabase kudos race fixed:** new RPC `give_kudos` takes a per-sender advisory lock, checks the month's total and inserts in one transaction. Tested on a real Postgres 16 with 8 parallel gifts of 30: exactly 3 succeeded.
+- Tests: `tests/round-2026-12b.test.ts`.
+
+### Kudos ("פירגון") + challenge diamonds (status: review)
+- Binding rules: `team/decisions.md` "Kudos" (100-coin monthly allowance to give; the receiver gets real coins; the sender's balance is untouched).
+- **Server (both ports):**
+  - `giveKudos {to, amount}` returns `{ok, to, amount, left, allowance}`.
+  - `kudosState {markSeen?}` returns `{allowance, month, given, left, canGive, reason, receivedTotal, recentGiven[], recentReceived[], newReceived[]}`. Each list has up to 20 entries of `{userId, name, amount, at}`.
+  - `adminKudos` returns counts only: total, this month (with average per giver), and the last 6 months.
+  - Each gift is a Ledger row on the receiver: `kudos:<from>:<to>:<id>`, kind `kudos`, label "פירגון מ<name>".
+  - Allowed only between friends (invite relationship) who haven't blocked each other. The sender needs a verified email and an account at least 3 days old (admins exempt). Amounts are whole numbers from 1 to what is left.
+  - The month is the Israel calendar month, so the allowance renews on the 1st and never accumulates.
+  - Decision: kudos coins are in `balance`, but not in `lifetime`, `week` or `month` (league/leaderboard can't be pumped by friends). They are also not in XP or level, which already came only from activity. New field `rewards.kudosReceived`.
+  - "Last seen" marker: `extra.kudosSeenAt` in GAS; Supabase has a new column `profiles.kudos_seen_at` and an index on kudos ledger refs.
+  - Known gap in Supabase (TODO in `kudos.ts`): two parallel gifts can both pass the allowance check.
+- **Client:**
+  - "החברים שלי" card on the invite screen (`src/ui/kudosSheet.ts`). A "פרגן" button sits on each friend; tapping a name opens a mini profile with the button. There was no friends list or friend profile screen before.
+  - The "פרגן" button also appears on friends' posts in the feed (the friends list is cached for 5 minutes on the client; no feed change on the server).
+  - Gift sheet: 10 / 20 / 50 or a custom amount, plus "נשארו לך X מתוך 100 החודש".
+  - Receiving: once a minute, from the floating-chat refresh, `kudosState({markSeen})` shows a toast "X פירגן/ה לך Y מטבעות". At most every 2 minutes, at most 3 toasts.
+  - Share buttons call `shareReward` and show "+5" once a day: the invite screen (copy, apps, share sheet), achievement share-outside and the duel invite.
+  - The earn guide is updated for invite, share, kudos and diamonds. New admin card: `src/ui/kudosAdminCard.ts`.
+- **Challenge diamonds** (`team/decisions.md`, 2026-12-09):
+  - +1 diamond for a month in which a monthly challenge was reached (at most 1 a month, even with both challenges). +3 for the yearly challenge.
+  - Ledger row `dia:challenge:<YYYY-MM | YYYY>` with amount 0 (not a coin item). Written by the `rewards` action (`payChallengeDiamonds`; Supabase `rewards()`).
+  - Not retroactive: `DIA_CHALLENGE_SINCE` is set on the first rewards look after deploy. A month counts from the day its 12th workout happened, or from the month end (or today) for 80% meals. The year counts from the day of the 150th workout.
+  - `diamonds` gains `fromLevels`, `fromChallenges` and `due`. No way to buy diamonds was added.
+- Tests: `tests/kudos.test.ts` (allowance, monthly reset, friends only, blocks, verification and age, not counted in level or league, state, admin, parity, diamonds).
+
+### Improvement round 2026-12 (status: review)
+- **Security:** full write-up in `team/specs/security-review-2026-12.md`. Fixes, mirrored in Supabase:
+  - `status` no longer returns the raw alias error.
+  - Reset mail capped at 5 per day per address and 200 per hour overall, still answering `{ok}`.
+  - Passwords limited to 200 characters (no hashing of huge input).
+  - New `redact()` in `audit()`, client errors and server errors.
+  - `login_locked` stores a masked address.
+- **Error digest:** `autoUpdate` (the existing hourly trigger) calls `errorDigest()`.
+  - At most one mail a day (property `ERROR_DIGEST_DAY`, marked before sending, so one try a day), and only if errors were logged in the last 24 hours.
+  - Content: count (server vs app), top 5 messages, link to `APP_URL#admin`.
+  - Sent with `safeMail(..., critical=false)`, so it never uses the reserve.
+  - New: unexpected (non-Hebrew) exceptions in `doPost` are written to the Errors sheet as `server:<action>`, capped at 200 per hour, redacted, with no request data.
+  - Supabase: `admin.errorDigest()` and the pure `logic.errorDigestFor` (parity-tested). The hourly job is a TODO in `schema.sql`.
+- **Invite coins:** the sender gets +50 as a Ledger row `invite:<friendId>` once the friend has verified their email AND has a full day.
+  - Checked after `verifyEmail` and after `putWeeks`, in either order.
+  - Paid once per friend, and only for the first 5 friends (same cap as before).
+  - The label stays "חבר הצטרף: <name>", so the `retention.ts` celebration still fires.
+  - Decision: this *replaces* the old computed "+50 when a friend signs up", which fake accounts could farm.
+  - Friends who joined before `REFERRAL_SINCE` keep the old computed coins, so no existing balance drops and nobody is paid twice. `REFERRAL_SINCE` is set on the first invited sign-up after deploy.
+  - The "+50 after the friend's first full week" and the friend's own +50 for joining are unchanged.
+- **`shareReward`** (private): returns `{ ok: true, awarded: 5|0, already: boolean, date: 'YYYY-MM-DD' }`.
+  - Pays +5 once per Israel day, as Ledger row `share:<date>`, labelled "שיתוף האפליקציה".
+  - In the coins list it shows as kind `bonus`; `invite:` rows show as `referral`.
+- **Chat:**
+  - The persona/rules part of the system prompt is about 24% shorter (1550 → about 1180 characters). All rules are kept, and the anti-injection sentence is word for word the same.
+  - Default `CHAT_MAX_REPLY_TOKENS` lowered to 350 in both ports.
+  - The visitor FAQ now explains the new invite rule.
+- **Funnel:** no change needed. `adminFunnel` and `funnelCard` already show landing visits → signed up → first full day → returned on day 7 (7–9, only for people who signed up at least 8 days ago).
+- Tests: `tests/improvements-2026-12.test.ts`.
+
 ### T69 — launch readiness payload (status: review)
 - `adminSettings.readiness` = `{proEnabled, paddleApiKey, paddleEnv, priceMonthly, priceYearly, priceFounding, openaiKey, model,
   aiBudget, aiSpent, mailLeftToday, launchMode, stravaConfigured, spotifyConfigured, lastBackupAt, webhookLastSeenAt, webhookLastOkAt}`.

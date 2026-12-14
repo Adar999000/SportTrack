@@ -6,7 +6,7 @@ import { call, type User } from '../api';
 import { currentUser, setUser } from '../session';
 import { t } from '../i18n';
 import { h } from './dom';
-import { TERMS_VERSION } from './legalPages';
+import { TERMS_VERSION } from './contact';
 
 /** True when the server asks for a terms version the user has not accepted yet. */
 export function needsConsent(u: User | null = currentUser()): boolean {
@@ -38,9 +38,13 @@ export function renderConsentGate(root: HTMLElement): void {
     btn.disabled = true;
     try {
       const { user } = await call<{ user: User }>('acceptTerms', { version: TERMS_VERSION, items: boxes.map((b) => b.dataset.item), ua: navigator.userAgent });
+      document.body.classList.remove('consent-open');
       await setUser(user);
     } catch (ex: any) { err.textContent = ex.message; err.hidden = false; btn.disabled = false; }
   });
+  document.body.classList.add('consent-open');
+  const off = () => { if (!document.querySelector('.consent-gate')) { document.body.classList.remove('consent-open'); removeEventListener('hashchange', off); } };
+  addEventListener('hashchange', off);
   root.replaceChildren(h('section', { class: 'card legal consent-card', 'aria-labelledby': 'cg-title' },
     h('h1', { id: 'cg-title' }, updated ? t('עדכנו את תנאי השימוש') : t('לפני שמתחילים')),
     h('p', null, updated ? t('כדי להמשיך, קראו ואשרו את הנוסח המעודכן. האישור נשמר אצלנו עם התאריך.') : t('כמה אישורים קצרים, פעם אחת בלבד. האישור נשמר אצלנו עם התאריך.')),

@@ -52,6 +52,7 @@ export function openSheet(title: string, body: Node, opts: { full?: boolean } = 
     if (closing) return;
     closing = true;
     document.removeEventListener('keydown', onKey);
+    removeEventListener('hashchange', close);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion');
     backdrop.classList.add('closing');
     setTimeout(() => { backdrop.remove(); prevFocus?.focus?.(); }, still ? 0 : 200);
@@ -69,6 +70,8 @@ export function openSheet(title: string, body: Node, opts: { full?: boolean } = 
   const backdrop = h('div', { class: 'backdrop', onclick: (e: Event) => e.target === backdrop && close() }, sheet);
   document.body.append(backdrop);
   document.addEventListener('keydown', onKey);
+  // leaving the screen (Back, a link) closes the sheet so it never covers the next screen
+  addEventListener('hashchange', close);
   (sheet.querySelector('button, input') as HTMLElement | null)?.focus();
   return close;
 }

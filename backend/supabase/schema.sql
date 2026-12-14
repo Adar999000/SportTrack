@@ -57,6 +57,7 @@ alter table public.profiles add column if not exists test_account boolean not nu
 alter table public.profiles add column if not exists survey jsonb not null default '{}'::jsonb;    -- beta survey state: { d3: {state, snoozes, until, at}, d7: ... }
 alter table public.profiles add column if not exists weekly_plan jsonb;                            -- T63: { week, plan, at, regenerations } (cached AI plan)
 alter table public.profiles add column if not exists plan jsonb not null default '{}'::jsonb;      -- subscription (T41): { tier, until, source, trialUsed, subscriptionId, status, priceId, ... }
+alter table public.profiles add column if not exists kudos_seen_at timestamptz;                  -- kudos: newest received gift already shown
 
 -- Old Sheet password hashes, checked once on sign-in and then deleted (see functions/_shared/auth.ts).
 create table if not exists public.legacy_passwords (
@@ -302,6 +303,26 @@ create table if not exists public.duel_members (
   status  text not null check (status in ('in', 'invited', 'declined')),
   primary key (duel_id, user_id)
 );
+alter table public.duel_members add column if not exists checkins date[] not null default '{}'; -- metric "checkin": days the member hit the goal
+
+-- accountability partner ("שותף אחריות", server.js extra.partner): one link row per user, written on both sides.
+-- status: out = I asked, in = they asked me, active = both agreed. Edge Functions only (RLS on, no policies).
+create table if not exists public.partner_links (
+  user_id    uuid primary key references public.profiles (id) on delete cascade,
+  partner_id uuid not null references public.profiles (id) on delete cascade,
+  status     text not null check (status in ('out', 'in', 'active')),
+  at         timestamptz not null default now()
+);
+create table if not exists public.partner_nudges (
+  id      bigserial primary key,
+  from_id uuid not null references public.profiles (id) on delete cascade,
+  to_id   uuid not null references public.profiles (id) on delete cascade,
+  day     date not null,
+  at      timestamptz not null default now(),
+  unique (from_id, day)                       -- one gentle reminder a day
+);
+create index if not exists partner_nudges_to_idx on public.partner_nudges (to_id, at);
+alter table public.profiles add column if not exists nudges_seen_at timestamptz;
 create index if not exists duel_members_user_idx on public.duel_members (user_id);
 
 create table if not exists public.duel_chat (
@@ -334,6 +355,7 @@ create table if not exists public.ledger (
 create index if not exists ledger_user_idx on public.ledger (user_id, at);
 -- A prize or purchase can happen once per user ("chat10" can repeat).
 create unique index if not exists ledger_once_idx on public.ledger (user_id, ref) where ref <> 'chat10';
+create index if not exists ledger_kudos_idx on public.ledger (ref text_pattern_ops) where ref like 'kudos:%'; -- kudos:<from>:<to>:<id>
 
 -- =====================================================================
 -- events (Events sheet: id,title,date,location,type,url,details,status,createdBy,createdAt)
@@ -510,6 +532,27 @@ begin
 end $$;
 revoke all on function public.bump_counter(text, integer, integer, text) from public, anon, authenticated;
 
+-- Kudos: one gift, checked and written under a per-sender lock so two parallel gifts can't exceed the monthly
+-- allowance (kudos.ts giveKudos). The month is the Israel calendar month. Returns the allowance left after the gift.
+create or replace function public.give_kudos(p_from uuid, p_to uuid, p_amount integer, p_allowance integer, p_label text)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v_start timestamptz; v_given integer; v_left integer;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('kudos:' || p_from::text, 0));
+  v_start := date_trunc('month', now() at time zone 'Asia/Jerusalem') at time zone 'Asia/Jerusalem';
+  select coalesce(sum(amount), 0) into v_given from ledger
+   where ref like 'kudos:' || p_from::text || ':%' and at >= v_start;
+  v_left := p_allowance - v_given;
+  if p_amount < 1 or p_amount > v_left then
+    raise exception '%', case when v_left > 0 then 'נשארו לך רק ' || v_left || ' מטבעות פירגון החודש'
+                              else 'מכסת הפירגון של החודש נגמרה. היא מתחדשת ב-1 לחודש' end;
+  end if;
+  insert into ledger (user_id, amount, ref, label)
+  values (p_to, p_amount, 'kudos:' || p_from::text || ':' || p_to::text || ':' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8), p_label);
+  return v_left - p_amount;
+end $$;
+revoke all on function public.give_kudos(uuid, uuid, integer, integer, text) from public, anon, authenticated;
+
 -- =====================================================================
 -- new auth user -> profile row (name/consent/invite come from the register Edge Function)
 -- =====================================================================
@@ -546,6 +589,8 @@ alter table public.duels            enable row level security;
 alter table public.duel_members     enable row level security;
 alter table public.duel_chat        enable row level security;
 alter table public.ledger           enable row level security;
+alter table public.partner_links    enable row level security;
+alter table public.partner_nudges   enable row level security;
 alter table public.events           enable row level security;
 alter table public.messages         enable row level security;
 alter table public.errors           enable row level security;
@@ -729,5 +774,6 @@ on conflict (id) do nothing;
 -- scheduled jobs (enable pg_cron in Database -> Extensions first). Replace Apps Script triggers.
 -- =====================================================================
 -- select cron.schedule('settle-duels', '5 0 * * *', $$ select net.http_post(url := '<project-url>/functions/v1/api', ... ) $$);
--- TODO: settle duels nightly, purge counters/auth_codes past expires_at, trim errors to 3000 rows.
+-- TODO: settle duels nightly, purge counters/auth_codes past expires_at, trim errors to 3000 rows,
+--       and run admin.ts errorDigest() hourly (it sends at most one mail a day, only after errors).
 -- Backups: Supabase takes daily backups on paid plans; on free, schedule `pg_dump` from CI.

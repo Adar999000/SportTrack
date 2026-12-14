@@ -1,7 +1,7 @@
 /** Admin screens, ported from server.js (aggregates only about other users). */
-import { admin, audit, fail, getSetting, type Me, must, type Profile, type Req, requireAdmin, rewardsStart, selectAll, setSetting } from './ctx.ts';
+import { admin, adminEmails, audit, fail, getSetting, type Me, must, type Profile, type Req, requireAdmin, rewardsStart, selectAll, sendMail, setSetting } from './ctx.ts';
 import {
-  addDaysStr, adminAnalyticsFor, adminErrorsFor, type LedgerEntry, listUserRow, type ListWeekIn, rewardsFor, type RewardWeek, siteConfigPatch, todayStr, type UserSummary,
+  addDaysStr, adminAnalyticsFor, adminErrorsFor, errorDigestFor, type LedgerEntry, listUserRow, type ListWeekIn, rewardsFor, type RewardWeek, siteConfigPatch, todayStr, type UserSummary,
   userSummaryFor,
 } from './logic.ts';
 import { dropLeaderboardCache, newCode, rewardsOf, rewardUser } from './rewards.ts';
@@ -96,6 +96,25 @@ export async function auditLog(me: Me) {
   const rows = must(await admin().from('audit').select('at, user_id, event, detail').order('at', { ascending: false }).limit(200), 'audit') as
     { at: string; user_id: string | null; event: string; detail: string }[];
   return { entries: rows.map((r) => ({ at: r.at, userId: r.user_id || '', event: r.event, detail: r.detail })) };
+}
+
+/**
+ * Daily error digest (server.js errorDigest): one non-critical mail a day to each admin, only when there were
+ * errors in the last 24 h. Meant for the hourly scheduled job (schema.sql); safe to call every hour.
+ */
+export async function errorDigest() {
+  const day = todayStr();
+  if ((await getSetting<string>('ERROR_DIGEST_DAY', '')) === day) return { skipped: 'sent today' };
+  await setSetting('ERROR_DIGEST_DAY', day);
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const rows = must(await admin().from('errors').select('at, version, screen, message, stack, agent, user_id').gte('at', since), 'errors') as
+    { at: string; version: string; screen: string; message: string; stack: string; agent: string; user_id: string | null }[];
+  const appUrl = (Deno.env.get('APP_URL') || 'https://adar999000.github.io/SportTrack/').replace(/\/?$/, '/');
+  const d = errorDigestFor(rows.map((r) => ({ ...r, userId: r.user_id })), Date.now(), appUrl + '#admin');
+  if (!d) return { skipped: 'no errors' };
+  let sent = 0;
+  for (const to of await adminEmails()) if (await sendMail(to, d.subject, d.body, false)) sent++;
+  return { count: d.count, sent };
 }
 
 export async function adminErrors(me: Me) {

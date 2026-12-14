@@ -39,7 +39,7 @@ function mapBox(points: [number, number, number][], live = false): { el: HTMLEle
   };
   loadLeaflet().then((Lf) => {
     map = Lf.map(el, { zoomControl: false, attributionControl: true }).setView(points.length ? [points[0][0], points[0][1]] : [32.08, 34.78], 15);
-    Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
     const color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#14160f';
     line = Lf.polyline([], { color, weight: 5, opacity: .9 }).addTo(map);
     dot = Lf.circleMarker([0, 0], { radius: 7, color: '#fff', weight: 3, fillColor: '#d6304a', fillOpacity: 1 }).addTo(map);

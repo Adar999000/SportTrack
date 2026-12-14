@@ -15,7 +15,7 @@ const TOURS: Record<string, Step[]> = {
   week: [
     { sel: '.today', text: 'כאן מסמנים את היום. כל הקשה מחליפה: V בוצע, X לא בוצע, "-" לא רלוונטי, וחזרה לריק.' },
     { sel: '.week-table', text: 'הטבלה של כל השבוע. אפשר לסמן כל יום. הקשה כפולה על תא כותבת בו טקסט, כמו "חופשה".' },
-    { sel: '#start-weight', text: 'משקל התחלתי: פעם בשבוע, ביום ראשון. מזה נבנה גרף המשקל.' },
+    { sel: '#start-weight', text: 'שקילה: ביום ובקצב שבחרתם בהגדרות. מזה נבנה גרף המשקל.' },
   ],
   history: [
     { sel: '.history-list', text: 'כל השבועות שלך עם משקל, אימונים ואחוז ארוחות. הקשה פותחת את השבוע לעריכה.' },
@@ -65,7 +65,7 @@ export function maybeStartTour(): void {
   clearTimeout(timer);
   timer = setTimeout(() => {
     if (running || !hasBackend() || !currentUser()?.profile?.completed) return;
-    if (document.body.classList.contains('is-landing') || document.querySelector('.backdrop')) return;
+    if (document.body.classList.contains('is-landing') || document.querySelector('.backdrop, .consent-gate')) return;
     if (!seen('welcome')) return welcome();
     const route = parseRoute(location.hash).name;
     const key = route === 'stats' ? 'profile' : route;

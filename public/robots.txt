@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adar999000.github.io/SportTrack/sitemap.xml

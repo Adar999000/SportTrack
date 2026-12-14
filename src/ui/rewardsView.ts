@@ -1,3 +1,5 @@
+import { localExtraBadges, EXTRA_BADGES } from '../badgesExtra';
+import { kudosState } from '../kudos';
 import { levelBadge } from './levelBadge';
 import { isPro, proOn } from '../plan';
 import { openProPage, proBadge, promptShown } from './upsell';
@@ -55,11 +57,16 @@ function earnGuide(r: Rewards): HTMLElement {
       row(t('יום מלא בטבלה'), '+5'), row(t('אימון'), '+10'), row(t('3 ארוחות בריאות ביום'), '+15'), row(t('שקילה שבועית'), '+5'),
       row(t('3 אימונים בשבוע'), '+30'), row(t('7 ימים רצופים עם צהריים בריא'), '+20'), row(t('4 שבועות רצופים עם 3+ אימונים'), '+50'),
       row(t('12 אימונים בחודש / 80% ארוחות בריאות בחודש'), '+100'), row(t('150 אימונים בשנה'), '+500'),
-      row(t('כל ק"ג בדרך ליעד / הגעה ליעד'), '+20 / +200'), row(t('חבר הצטרף בקוד שלך / השלים שבוע ראשון'), '+50 / +50'),
-      row(t('ניצחון באתגר עם חברים'), t('לפי האתגר'))),
+      row(t('כל ק"ג בדרך ליעד / הגעה ליעד'), '+20 / +200'),
+      row(t('הזמנת חבר: אחרי שהחבר אימת מייל והשלים יום מלא'), '+50'), row(t('החבר שהזמנת השלים שבוע ראשון'), '+50'),
+      row(t('שיתוף (פעם ביום)'), '+5'),
+      row(t('ניצחון באתגר עם חברים'), t('לפי האתגר')),
+      row(t('פירגון מחבר'), t('כמה שפירגנו לך'))),
+    h('p', { class: 'hint' }, t('פירגון: כל חודש יש לך מכסה של 100 מטבעות לתת לחברים (במסך הזמנת חברים, בפיד או בפרופיל של חבר). המכסה מתחדשת ב-1 לחודש ולא נצברת, והיתרה שלך לא יורדת. מטבעות פירגון לא נספרים לרמה.')),
     h('p', { class: 'hint' }, t('מטבעות קונים בחנות: צבעים, רקעים, מסגרות, אפקטים, דמויות והודעות לעוזר.')),
-    h('h3', null, gem(), ' ', t('יהלומים: על עליית רמה')),
-    h('ul', { class: 'earn-list' }, row(t('עלייה לרמה n'), tr`+n (לרמה הבאה: +${r.diamonds?.nextLevelGives ?? 2})`)),
+    h('h3', null, gem(), ' ', t('יהלומים: על עליית רמה ואתגרים')),
+    h('ul', { class: 'earn-list' }, row(t('עלייה לרמה n'), tr`+n (לרמה הבאה: +${r.diamonds?.nextLevelGives ?? 2})`),
+      row(t('אתגר חודשי שהושלם (פעם בחודש)'), '+1'), row(t('אתגר שנתי שהושלם'), '+3')),
     h('p', { class: 'hint' }, t('ביהלומים קונים פריטי פרימיום (מסומנים ביהלום). לא קונים בהם הישגים או הקלות.')),
     h('h3', null, icon('star', 16), ' ', t('רמה: רק מפעילות אמיתית')),
     h('ul', { class: 'earn-list' }, row(t('ארוחה בריאה'), '+1'), row(t('יום מלא'), '+6'), row(t('אימון'), '+10'), row(t('שקילה שבועית'), '+4')),
@@ -191,6 +198,13 @@ function shopCard(r: Rewards, redraw: () => void): HTMLElement {
     const using = s.skin === k.id;
     cosmetic('skin', 'skin', k.id, t(k.name), prev, using, () => updateSettings({ skin: using ? '' : k.id }), () => tryOn('skin', k.id));
   });
+  // free characters (the lion is the default) are in the store too, so you can always go back to them
+  MASCOTS.filter((m) => m.free).forEach((m) => {
+    const using = (s.mascot ?? 'lion') === m.id;
+    products.push({ cat: 'mascot', key: 'mascot:' + m.id, name: t(m.name), desc: m.id === 'lion' ? t('ברירת המחדל · חינם') : t('חינם'), preview: mascot(64, '', m.id, currentOutfit()), price: 0, owned: true, using,
+      action: h('button', { class: using ? 'btn btn-using' : 'btn btn-use', type: 'button', disabled: using, 'aria-pressed': using ? 'true' : undefined,
+        onclick: () => { updateSettings({ mascot: m.id }); toast(t('הופעל')); redraw(); } }, using ? '✓ ' + t('בשימוש') : t('הפעל')) });
+  });
   MASCOTS.filter((m) => !m.free).forEach((m) => cosmetic('mascot', 'mascot', m.id, t(m.name), mascot(64, '', m.id, currentOutfit()), (s.mascot ?? 'lion') === m.id, () => updateSettings({ mascot: m.id })));
   ACCESSORIES.forEach((a) => {
     const on = currentOutfit()[a.slot] === a.id;
@@ -303,14 +317,18 @@ function scoringCard(): HTMLElement {
 }
 
 function badgesCard(r: Rewards): HTMLElement {
-  return h('section', { class: 'card' },
-    h('h2', { class: 'card-title' }, t('תגים')),
-    h('div', { class: 'badges' }, Object.entries(BADGES).map(([id, b]) => {
-      const n = r.badges[id] ?? 0;
-      return h('div', { class: 'badge-tile' + (n ? '' : ' locked'), title: t(b.name) },
-        h('span', { 'aria-hidden': 'true' }, b.icon), h('span', null, t(b.name)), n > 1 ? h('span', { class: 'muted' }, `×${n}`) : '');
-    })),
-  );
+  // server badges + the ones computed on this device (strength, water, food, kudos); kudos given come from the server
+  const extra = localExtraBadges(0);
+  const counts: Record<string, number> = { ...r.badges, ...extra };
+  const grid = h('div', { class: 'badges' });
+  const draw = () => grid.replaceChildren(...Object.entries({ ...BADGES, ...EXTRA_BADGES }).map(([id, b]) => {
+    const n = counts[id] ?? 0;
+    return h('div', { class: 'badge-tile' + (n ? '' : ' locked'), title: t(b.name) },
+      h('span', { 'aria-hidden': 'true' }, b.icon), h('span', null, t(b.name)), n > 1 ? h('span', { class: 'muted' }, `×${n}`) : '');
+  }));
+  draw();
+  kudosState().then((st) => { if (st.recentGiven.length || st.given > 0) { counts.kudos1 = 1; draw(); } }).catch(() => {});
+  return h('section', { class: 'card' }, h('h2', { class: 'card-title' }, t('תגים')), grid);
 }
 
 function leaderboardCard(): HTMLElement {

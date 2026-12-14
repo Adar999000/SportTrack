@@ -5,7 +5,7 @@
 import { h } from './dom';
 
 const SYMBOL = ['🌱', '👣', '🎯', '⚔️', '🏅', '⚙️', '🔩', '🛡️', '💠', '💎', '🦁', '🥋', '👑', '🔥', '🏆'];
-export const levelSymbol = (n: number) => SYMBOL[Math.min(SYMBOL.length, Math.max(1, n)) - 1];
+const levelSymbol = (n: number) => SYMBOL[Math.min(SYMBOL.length, Math.max(1, n)) - 1];
 const tier = (n: number) => (n <= 4 ? 'bronze' : n <= 8 ? 'silver' : n <= 11 ? 'gold' : 'legend');
 
 export function levelBadge(n: number, size: 'sm' | 'md' | 'lg' = 'md'): HTMLElement {

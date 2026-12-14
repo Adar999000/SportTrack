@@ -4,6 +4,7 @@
  * "newer updatedAt wins", RLS limits them to the caller's rows. No global lock needed.
  */
 import { entitlementsOf } from './billing.ts';
+import { payInvite } from './rewards.ts';
 import { trackerFilter } from './logic.ts';
 import { admin, fail, type Me, must, photoDataUrl, type Req, savePhoto } from './ctx.ts';
 
@@ -20,6 +21,7 @@ export async function putWeeks(me: Me, req: Req) {
   const weeks = Array.isArray(req.weeks) ? req.weeks : [];
   if (weeks.length > 400) fail('יותר מדי שבועות בבקשה אחת');
   const accepted = must(await me.db.rpc('put_weeks', { p_weeks: weeks }), 'put_weeks') as number;
+  if (accepted && me.p.invited_by) await payInvite(me.p);
   return { ok: true, accepted };
 }
 

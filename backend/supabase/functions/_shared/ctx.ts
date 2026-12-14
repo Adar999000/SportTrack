@@ -11,7 +11,7 @@
  *   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET (not ported yet)
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { decodePhoto, inLaunchGrace, LAUNCH_GRACE_HOURS, legacyHash, mailStatusFor, parseJSON, safeEqual, todayStr } from './logic.ts';
+import { decodePhoto, inLaunchGrace, LAUNCH_GRACE_HOURS, legacyHash, mailStatusFor, parseJSON, redact, safeEqual, todayStr } from './logic.ts';
 
 export const env = (k: string) => Deno.env.get(k) ?? '';
 
@@ -24,6 +24,8 @@ export interface Profile {
   created_at: string; last_seen: string; photo_path: string | null; profile: Record<string, Json>;
   invited_by: string | null; email_verified: boolean; two_factor: boolean | null; history_approved: boolean;
   frame: string; chat_credits: number; consent_at: string | null; consent: string | null;
+  kudos_seen_at?: string | null;
+  nudges_seen_at?: string | null;
 }
 
 /** The signed-in caller: their profile, their JWT and a client that acts as them (RLS applies). */
@@ -207,7 +209,7 @@ export async function adminEmails(): Promise<string[]> {
 
 /** Security-relevant events (never passwords or codes). Never breaks a request. */
 export async function audit(userId: string | null, event: string, detail = '') {
-  try { await admin().from('audit').insert({ user_id: userId || null, event, detail: String(detail).slice(0, 200) }); } catch { /* ignore */ }
+  try { await admin().from('audit').insert({ user_id: userId || null, event, detail: redact(detail).slice(0, 200) }); } catch { /* ignore */ }
 }
 
 // ------------------------------------------------------------------ photos (Storage bucket "photos")

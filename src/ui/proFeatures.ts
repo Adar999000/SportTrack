@@ -18,7 +18,7 @@ export type FeatureMode = 'hidden' | 'locked' | 'open';
 /** Report and trends: open when Pro is off or the user has Pro; locked for free users once Pro exists. */
 export const statsMode = (): FeatureMode => (!proOn() ? 'open' : isPro() ? 'open' : 'locked');
 /** Weekly plan: hidden when Pro is off (no assistant cost by default), locked for free users. */
-export const planMode = (): FeatureMode => (!proOn() ? 'hidden' : isPro() ? 'open' : 'locked');
+const planMode = (): FeatureMode => (!proOn() ? 'hidden' : isPro() ? 'open' : 'locked');
 
 /** A locked preview: what the feature is, a striped sample, and the way to #pro. */
 export function lockedPreview(title: string, text: string, cls = ''): HTMLElement {
@@ -101,10 +101,6 @@ export function weeklyPlanCard(where: 'today' | 'pro' = 'today'): HTMLElement | 
   draw();
   return card;
 }
-
-/** Free users with Pro on: what the weekly plan is, locked. */
-export const weeklyPlanTeaser = () => (planMode() === 'locked'
-  ? lockedPreview(t('תוכנית שבועית מהעוזר'), t('אימונים, ארוחות והרגל אחד לשבוע, לפי הנתונים שלך.'), 'wp-lock') : '');
 
 // ---------------------------------------------------------------- 12-week trends
 

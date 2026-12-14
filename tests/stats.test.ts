@@ -181,3 +181,12 @@ describe('weigh-in rhythm', () => {
     expect(weighDayOf({})).toBe(0);
   });
 });
+
+describe('weigh-in warnings follow the rhythm', () => {
+  const wk = (sundayDate: string, startWeight?: number) => ({ sundayDate, startWeight, days: Array.from({ length: 7 }, () => ({ sport: {} })) }) as any;
+  it('every week: warns after 2 weeks without a weigh-in; every 2 weeks: only after 3', () => {
+    const weeks = [wk('2026-11-15', 80), wk('2026-11-22'), wk('2026-11-29')];
+    expect(warnings(weeks, '2026-12-01', 1).some((w) => /3|2/.test(w) && w.length > 5)).toBe(true);
+    expect(warnings(weeks, '2026-12-01', 3).filter((w) => /שקילה|weigh/i.test(w))).toHaveLength(0);
+  });
+});

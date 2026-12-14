@@ -4,6 +4,8 @@ import { icon } from './icons';
 import { myInvite } from '../rewards';
 import { currentUser } from '../session';
 import { h, toast } from './dom';
+import { rewardShare } from '../kudos';
+import { friendsCard } from './kudosSheet';
 import { t, tr } from '../i18n';
 
 const SITE = 'https://adar999000.github.io/SportTrack/';
@@ -14,10 +16,12 @@ export function renderShare(root: HTMLElement): void {
   root.replaceChildren(
     h('section', { class: 'card stack' },
       h('h2', { class: 'card-title' }, t('הזמנת חברים')),
-      h('p', null, t('שלח לחברים את הקישור או הקוד האישי שלך. כשחבר נרשם איתו, שניכם מקבלים 50 מטבעות, ואתה מקבל עוד 50 כשהוא משלים שבוע ראשון. הקוד עובד לכמה חברים שתרצה; מטבעות על הזמנות ניתנים עד 5 חברים.')),
+      h('p', null, t('שלח לחברים את הקישור או הקוד האישי שלך. חבר שנרשם איתו מקבל 50 מטבעות. אתה מקבל 50 אחרי שהוא מאמת את המייל ומשלים יום מלא, ועוד 50 כשהוא משלים שבוע ראשון. מטבעות על הזמנות ניתנים עד 5 חברים, ועל שיתוף מקבלים 5 מטבעות פעם ביום.')),
       box,
     ),
+    friendsCard(),
   );
+  const shared = () => { track('invite:share'); void rewardShare().then((n) => { if (n) toast(tr`+${n} מטבעות על השיתוף`); }); };
   myInvite().then((inv) => {
     const link = `${SITE}#join-${inv.code}`;
     const name = currentUser()?.name ?? '';
@@ -26,17 +30,17 @@ export function renderShare(root: HTMLElement): void {
     const enc = encodeURIComponent;
     const input = h('input', { class: 'input', readonly: true, value: link, 'aria-label': t('הקישור שלך'), id: 'invite-link' });
     const copy = async () => {
-      track('invite:share');
+      shared();
       try { await navigator.clipboard.writeText(link); toast(t('הקישור הועתק')); } catch { input.select(); }
     };
     const a = (label: string, href: string, glyph: Node) =>
-      h('a', { class: 'share-btn', href, target: '_blank', rel: 'noopener', onclick: () => track('invite:share'), 'aria-label': tr`שתף ב-${label}` }, h('span', { class: 'share-ico' }, glyph), h('span', { class: 'share-name' }, label));
+      h('a', { class: 'share-btn', href, target: '_blank', rel: 'noopener', onclick: shared, 'aria-label': tr`שתף ב-${label}` }, h('span', { class: 'share-ico' }, glyph), h('span', { class: 'share-name' }, label));
     box.replaceChildren(
       h('div', { class: 'invite-link' }, input, h('button', { class: 'btn', type: 'button', onclick: copy }, t('העתק'))),
       h('p', null, t('הקוד שלך: '), h('b', { dir: 'ltr', class: 'code-inline' }, inv.code)),
       h('p', { class: 'hint' }, tr`הצטרפו עם הקוד שלך: ${inv.used} · קיבלת מטבעות על ${inv.rewarded} מתוך ${inv.cap}`),
       'share' in navigator
-        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => navigator.share({ title: 'Konjo', text, url: link }).then(() => track('invite:share')).catch(() => {}) }, t('שתף…'))
+        ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => navigator.share({ title: 'Konjo', text, url: link }).then(shared).catch(() => {}) }, t('שתף…'))
         : '',
       h('div', { class: 'share-grid' },
         a('WhatsApp', `https://wa.me/?text=${enc(msg)}`, brandIcon('whatsapp')),

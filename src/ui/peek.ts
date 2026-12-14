@@ -11,7 +11,7 @@ import { allMealsRatio, datedDays, lunchStreak, weightPoints, workoutsInWeek } f
 import { listWorkouts } from '../workouts';
 import { mascot } from './mascot';
 import { moodFor, setMood } from './mascotMood';
-import { myMeetups } from './feedView';
+import { myMeetups } from '../meetups';
 import { openAssistant } from './floatingChat';
 import { NOTE_EVENT_NAME } from '../nudges';
 
@@ -145,4 +145,3 @@ function schedule(first = false) {
 
 export function initPeeks(): void { schedule(true); }
 /** For testing / a "show me" button. */
-export const peekNow = () => peek();

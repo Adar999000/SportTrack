@@ -171,7 +171,7 @@ describe('Apps Script backend (apps-script/server.js)', () => {
     be.post({ action: 'putWeeks', token: admin.token, weeks });
     be.post({ action: 'chat', token: admin.token, messages: [{ role: 'user', content: 'סכם' }] });
     const sent = JSON.parse(be.fetches.at(-1).opts.payload);
-    expect(sent.max_tokens).toBe(500);
+    expect(sent.max_tokens).toBe(350);
     expect(sent.messages[0].content).toContain('סיכום חודשי');
     expect(sent.messages[0].content.length).toBeLessThan(7000);
     console.log('system prompt chars for 191 weeks:', sent.messages[0].content.length);

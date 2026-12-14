@@ -1,5 +1,6 @@
 import { AuthError, call, hasBackend, setToken, type User } from './api';
 import { kvGet, kvSet } from './db';
+import { clearViewAs, syncViewAsBar, viewAsUser } from './viewAs';
 
 interface Session {
   token: string;
@@ -10,14 +11,18 @@ let session: Session | null = null;
 const listeners = new Set<() => void>();
 
 export const currentUser = () => session?.user ?? null;
-export const isAdmin = () => session?.user.role === 'admin';
+/** The account really is an admin (ignores "view as a regular user"). */
+export const isRealAdmin = () => session?.user.role === 'admin';
+/** Admin powers in the UI: off while the admin views the app as a regular user (src/viewAs.ts). */
+export const isAdmin = () => isRealAdmin() && !viewAsUser();
 export const onSession = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
-const emit = () => listeners.forEach((l) => l());
+const emit = () => { syncViewAsBar(isRealAdmin()); listeners.forEach((l) => l()); };
 
 export async function loadSession(): Promise<void> {
   if (!hasBackend()) return;
   session = (await kvGet<Session>('session').catch(() => undefined)) ?? null;
   setToken(session?.token ?? null);
+  syncViewAsBar(isRealAdmin());
 }
 
 export async function startSession(s: Session): Promise<void> {
@@ -43,6 +48,7 @@ export async function replaceToken(token: string): Promise<void> {
 }
 
 export async function endSession(): Promise<void> {
+  clearViewAs();
   session = null;
   setToken(null);
   await kvSet('session', null).catch(() => {});

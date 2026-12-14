@@ -27,7 +27,7 @@ for (let i = 0; i < 60; i++) { if (await fetch(`http://localhost:${WEB_PORT}/`).
 let failed = 0;
 const SCREENS_PRO = process.argv.includes('--screens-pro'); // `npm run screens:pro`
 const SCREENS = process.argv.includes('--screens') || SCREENS_PRO; // `npm run screens`: the screenshot pack instead of the tests
-for (const file of (SCREENS ? [SCREENS_PRO ? 'screens-pro.mjs' : 'screens.mjs'] : ['newuser.e2e.mjs', 'survey.e2e.mjs', 'pro.e2e.mjs', 'timeline.e2e.mjs', 'launch.e2e.mjs', 'app.e2e.mjs']).filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
+for (const file of (SCREENS ? [SCREENS_PRO ? 'screens-pro.mjs' : 'screens.mjs'] : ['newuser.e2e.mjs', 'survey.e2e.mjs', 'pro.e2e.mjs', 'timeline.e2e.mjs', 'launch.e2e.mjs', 'progress.e2e.mjs', 'app.e2e.mjs']).filter((f) => !process.env.E2E_ONLY || f.startsWith(process.env.E2E_ONLY))) {
   await start(['pro.e2e.mjs', 'launch.e2e.mjs'].includes(file) ? { MOCK_PRO: '1' } : {}); // the Pro spec runs with subscriptions switched on
   const res = sh('node', SCREENS ? [`tests/e2e/${file}`] : ['--test', '--test-concurrency=1', `tests/e2e/${file}`], {
     E2E_BASE: `http://localhost:${WEB_PORT}`, E2E_API: `http://localhost:${API_PORT}`,

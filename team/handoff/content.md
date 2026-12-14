@@ -77,3 +77,14 @@
 - Updated: Terms "מנוי Pro" section, `team/specs/pro-copy.md` (trial-started, 3-days-left and ended emails, pricing and upgrade copy, FAQ), and the landing/in-app FAQ price answers. The EN values match.
 - The payment-failed email still applies only to paid plans.
 - Lawyer items from the earlier note still stand (fee cap, distance-sale rules, refund wording).
+
+## Food, saved meals, landing (6.48 round, content side)
+- Macros (`src/food.ts`): protein is set by weight and goal (lose 2.0 g/kg, keep 1.6, gain 1.8). Fat is 27% of calories, carbs take the rest. Unit tests in `tests/food-targets.test.ts`; the old protein assertion in `tests/food.test.ts` now follows the new rule.
+- Evening hint (`proteinHint`): from 18:00, when 30 g or more of protein is still missing, the #food summary shows "חסרים לך כ-N גרם חלבון היום" (rounded to 5 g). Shown on #food only.
+- Saved meals (`src/food.ts`, `src/ui/foodView.ts`): "לשמור כארוחה" on each meal section; a third tab "ארוחות שמורות" in quick add adds all foods to the selected meal in one tap. Stored inside the existing `nutri:quick` doc as an optional `meals` list (max 10, 20 foods each). Old docs read as no meals.
+- Landing (`src/ui/landingView.ts`): the coins paragraph names the "יום מושלם" badge. The code defines it as 3 healthy meals V in a day (with the 15-coin challenge), not "4 of 4 V" as the brief said; "4 of 4" is the full-day rule. Three feature cards added: אימונים בבית, חדר כושר, פירגון בין חברים (claims checked against plans.ts, strengthView and kudosSheet). Removed the old "חינם. אין מנוי" FAQ answer, which contradicted the Pro plan.
+- English: 19 new entries; the coins paragraph and the kudos allowance line were updated. Feminine: "פרגן" → "פרגני".
+
+### Not done here (outside this round's file list)
+- The water/calorie card on the Today screen is `src/ui/foodToday.ts`. The progress bars for the macros are on #food only. To show them on Today, frontend or content must extend that card.
+- The protein hint also belongs on Today. Same file.

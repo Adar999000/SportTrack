@@ -11,6 +11,8 @@
  */
 import * as adminScreens from '../_shared/admin.ts';
 import * as auth from '../_shared/auth.ts';
+import * as kudos from '../_shared/kudos.ts';
+import * as partners from '../_shared/partners.ts';
 import * as billing from '../_shared/billing.ts';
 import * as chatBot from '../_shared/chat.ts';
 import * as duels from '../_shared/duels.ts';
@@ -23,7 +25,7 @@ import * as pro from '../_shared/pro.ts';
 import * as support from '../_shared/messages.ts';
 import * as rw from '../_shared/rewards.ts';
 import * as sync from '../_shared/sync.ts';
-import { readinessFor, todayStr, trackAllowed } from '../_shared/logic.ts';
+import { readinessFor, redact, todayStr, trackAllowed } from '../_shared/logic.ts';
 
 const SERVER_VERSION = 'supabase-0.1.0';
 
@@ -86,6 +88,7 @@ const PRIVATE: Record<string, Private> = {
   createDuel: duels.createDuel,
   respondDuel: duels.respondDuel,
   joinDuel: duels.joinDuel,
+  duelCheckin: duels.duelCheckin,
   leaveDuel: duels.leaveDuel,
   duelChat: duels.duelChat,
   duelSay: duels.duelSay,
@@ -138,6 +141,15 @@ const PRIVATE: Record<string, Private> = {
   league: (me) => rw.league(me),
   questStatus: (me) => rw.questStatus(me),
   claimQuest: (me) => rw.claimQuest(me),
+  shareReward: (me) => rw.shareReward(me),
+  giveKudos: (me, req) => kudos.giveKudos(me, req),
+  partnerState: (me, req) => partners.partnerState(me, req),
+  partnerRequest: (me, req) => partners.partnerRequest(me, req),
+  partnerRespond: (me, req) => partners.partnerRespond(me, req),
+  partnerEnd: (me) => partners.partnerEnd(me),
+  partnerNudge: (me) => partners.partnerNudge(me),
+  kudosState: (me, req) => kudos.kudosState(me, req),
+  adminKudos: (me) => kudos.adminKudos(me),
   myInvite: (me) => rw.myInvite(me),
 
   feed: feed.feed,
@@ -217,7 +229,7 @@ async function route(body: Req, jwt: string): Promise<unknown> {
 /** Client crash reports, emails scrubbed, at most 500 an hour (clientError). */
 async function clientError(req: Req, me: Me | null) {
   try { await bump('err-' + new Date().toISOString().slice(0, 13), 500, 3700, 'flood'); } catch { return { ok: true }; }
-  const clip = (x: unknown, k: number) => String(x || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').slice(0, k);
+  const clip = (x: unknown, k: number) => redact(x).slice(0, k);
   await admin().from('errors').insert({
     version: clip(req.version, 20), screen: clip(req.screen, 40), message: clip(req.message, 300), stack: clip(req.stack, 900),
     agent: clip(req.agent, 160), user_id: me ? me.id : null,
@@ -240,6 +252,14 @@ async function track(me: Me, events: unknown) {
 
 // ------------------------------------------------------------------ HTTP
 
+/** Unexpected server errors go to the errors table as screen "server" (server.js logServerError); no request data. */
+async function logServerError(msg: string, stack?: string) {
+  try {
+    await bump('serr-' + new Date().toISOString().slice(0, 13), 200, 3700, 'flood');
+    await admin().from('errors').insert({ version: 'supabase', screen: 'server:', message: redact(msg).slice(0, 300), stack: redact(stack).slice(0, 900), agent: 'server' });
+  } catch { /* flood cap reached or the table is down: the console log is enough */ }
+}
+
 Deno.serve(async (request) => {
   const headers = { ...cors(request.headers.get('origin')), 'Content-Type': 'application/json' };
   if (request.method === 'OPTIONS') return new Response('ok', { headers });
@@ -261,6 +281,7 @@ Deno.serve(async (request) => {
     if (!(e instanceof UserError)) console.error(e);
     // Rule errors (UserError, or the Hebrew messages thrown by logic.ts) go to the user; anything else stays in the log.
     const msg = String((e as Error)?.message || e);
+    if (!(e instanceof UserError) && !/[\u0590-\u05FF]/.test(msg)) await logServerError(msg, (e as Error)?.stack);
     out = { error: e instanceof UserError || /[\u0590-\u05FF]/.test(msg) ? msg : 'שגיאת שרת. נסו שוב.' };
   }
   return new Response(JSON.stringify(out), { headers });

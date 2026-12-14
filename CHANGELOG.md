@@ -1,5 +1,52 @@
 # Changelog
 
+## 6.49.0 (2026-12-14)
+
+Team round 2:
+- Frontend: gym/home exercise library (+32 home exercises, location/equipment filters), 130 real photos from free-exercise-db (Unlicense), anatomical muscle map (react-body-highlighter data, MIT), 8-week programs with auto-progression, interval timer, plate calculator.
+- Backend: admin view-as-user, ready-made group challenges (daily check-in), accountability partner, new badges, weekly Drive backup, Supabase kudos race fixed (give_kudos RPC).
+- Design: Progress tabs (stats, photos, measurements, my year), private on-device before/after photos, body measurements, yearly Wrapped.
+- Content: macro targets by goal + evening protein hint, saved meals, landing cards.
+- Installed app checks version.json on resume / every 30 min and updates to the site's version.
+
+## 6.48.0 (2026-12-09)
+
+- Kudos in coins (giveKudos / kudosState / adminKudos): 100/month non-accumulating allowance, friends only, verified + 3-day-old sender; received coins go to the balance but not to level/XP/leagues.
+- Friends list card with mini profile; Kudos button on friends and on friends' posts; share buttons call shareReward.
+- Challenge diamonds: +1 monthly (max 1), +3 yearly, not retroactive.
+
+## 6.47.0 (2026-12-09)
+
+Team round (growth, backend, frontend):
+- Growth: SEO (title/description, Organization + FAQPage JSON-LD), og-en.jpg, robots.txt + sitemap.xml, landing copy v3, first-30-users plan.
+- Backend: security review (reset limits, redact(), status without details), daily error digest, invite reward after verify + first full day, shareReward (+5/day), leaner chat prompt (max reply 350 tokens).
+- Frontend: main JS 726→289 kB, SW 318→24 kB, precache 3.3→1.4 MB; 6 strength templates + strength story; quick-add recents/favourites; water tracking; dead code and 211 orphan translations removed.
+
+## 6.46.0 (2026-12-06)
+
+- Today: "full day" (all 4 tasks marked, any mark) vs "perfect day" (4 × V) named consistently, with a ? help sheet.
+- Phones: space under the weekly table so the floating assistant never covers the last rows.
+- Map attribution per the OpenStreetMap tile policy.
+- Tests: terms gate asks again on a new terms version; weigh-in warnings follow the chosen rhythm.
+
+## 6.45.0 (2026-12-03)
+
+- Store → Characters now lists the free characters (lion first, "the default · free") with a Use button, so after picking a paid character you can always switch back. (Settings already had them; the store did not.)
+
+## 6.44.0 (2026-12-01)
+
+QA report 2026-12-01 (team/qa):
+- #1 bottom sheets close on hashchange (Back/links).
+- #2 no welcome/tour over the consent gate; #3 floating lion/✕ hidden on the consent screen, a11y button moved up.
+- #4 landing header labels no longer wrap at laptop widths; #7 hero chip moved below the phone.
+- #5 "weigh-in" wording replaces "starting weight" (chart, quest, tour, onboarding, assistant).
+- #6 English footer shows Konjo only; old "Mishmaat Pro" English strings now say Konjo Pro (#9).
+- #8 food chevrons follow text direction; #10 focus ring on the date picker button.
+
+## Server 6.43.1 (2026-12-01)
+
+- Mails are sent from konjo.support@gmail.com (MAIL_FROM) via GmailApp when it is a verified "Send mail as" alias of the script's account and the manifest grants https://mail.google.com/; otherwise MailApp as before.
+
 ## 6.43.0 (2026-12-01)
 
 - Support e-mail konjo.support@gmail.com: landing footer, story page, terms, privacy, copyright and accessibility pages (mailto), JSON-LD; the server sets it as reply-to on every mail (MAIL_REPLY_TO overrides) and as the default accessibility contact.

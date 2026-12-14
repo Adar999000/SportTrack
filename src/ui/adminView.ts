@@ -2,6 +2,8 @@ import { readinessCard } from './readinessCard';
 import { proAdminCard } from './proAdminCard';
 import { feedbackCard } from './feedbackCard';
 import { funnelCard } from './funnelCard';
+import { setViewAsUser } from '../viewAs';
+import { kudosAdminCard } from './kudosAdminCard';
 import { photoUrl } from '../session';
 import { APP_VERSION } from '../version';
 import { isRTL, t, tr } from '../i18n';
@@ -394,7 +396,9 @@ export function renderAdmin(root: HTMLElement): void {
     readinessCard(),
     review,
     h('section', { class: 'card' }, h('h2', { class: 'card-title' }, t('לוח מנהל')), overview,
-      h('button', { class: 'btn ai-btn', onclick: () => navigate(HASH.chatAll) }, aiBadge(), ' ', t('שאל את העוזר על כל המשתמשים'))),
+      h('button', { class: 'btn ai-btn', onclick: () => navigate(HASH.chatAll) }, aiBadge(), ' ', t('שאל את העוזר על כל המשתמשים')),
+      h('button', { class: 'btn', type: 'button', onclick: () => setViewAsUser(true) }, '👁 ', t('תצוגה כמשתמש רגיל')),
+      h('p', { class: 'hint' }, t('רואים את האפליקציה כמו משתמש רגיל בחינם: בלי מסכי ניהול ובלי Pro או פריטים שפתוחים בזכות המנהל. רק בטאב הזה, ובלי לשנות הרשאות בשרת.'))),
     inboxCard(),
     h('section', { class: 'card admin-users' },
       h('h2', { class: 'card-title' }, t('משתמשים')),
@@ -402,6 +406,7 @@ export function renderAdmin(root: HTMLElement): void {
       list,
     ),
     funnelCard(),
+    kudosAdminCard(),
     proAdminCard(),
     feedbackCard((id, name) => void openThreadFor(id, name)),
     analyticsCard(),
