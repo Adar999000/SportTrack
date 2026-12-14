@@ -1,6 +1,24 @@
 # Handoff: backend
 
 ## Done
+### Round 3 (2026-12-14): the assistant knows the new features, habit notes, water/plan actions (status: review)
+- **Assistant context:**
+  - Decision: the device sends `chat {device}`, a small summary computed by the app's own modules (`src/deviceContext.ts`). It holds the plan name, today's state, the next session and done/total; water glasses vs goal; protein grams vs goal; and the number of progress photos and body measurements (counts and last date only).
+  - The server validates and formats it with `deviceLines()`, identical in `server.js` and `logic.ts` (tested). It keeps only known fields, numbers in range, and names clipped and stripped of quotes and new lines.
+  - The partner line is built on the server: `partnerLineFor`, never more than "marked today or not".
+  - Both go into the system prompt as a "היום:" block, only when there's something to say.
+  - The app guide got ONE line (plans, rest timer, plate calculator, home/gym, water and protein, photos and measurements, kudos, partner, "השנה שלי").
+  - The client loads the summary lazily (dynamic import), so the chat bundle doesn't grow.
+- **Habit notes** (`src/habitNotes.ts`, used by `nudges.ts` and `peek.ts`):
+  - At most ONE a day, shared by both: a localStorage marker per user per day.
+  - Order: today's plan workout (07–20); water under half the goal (13–21); protein under 60% of the target after 18:00, only if food was logged that day; the partner marked today and I haven't (12–22, partner state cached 30 min).
+  - Each surface keeps its own switch ("assistant notes" / "peeks"). In nudges it counts toward the 2-a-day cap.
+- **Agent actions:** new tools `add_water {glasses 1–8}` and `start_plan_workout` in both ports.
+  - `actions.ts` adds water today with undo.
+  - Start plan: a run plan opens the GPS workout; a home or strength plan opens Today and scrolls to the plan card; with no plan it opens #plans.
+  - "תוסיף חומוס לצהריים" was NOT built: there is no food database in the repo yet.
+- Tests: `tests/assistant-round3.test.ts`.
+
 ### Round 2026-12-12: admin view-as-user, ready-made challenges, accountability partner, badges, weekly backup (status: review)
 - **Admin "view as a regular user"** (client only; the server is unchanged):
   - New `src/viewAs.ts` stores the mode in sessionStorage (`konjo.viewAsUser`).

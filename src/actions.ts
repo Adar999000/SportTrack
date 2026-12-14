@@ -4,9 +4,15 @@ import { sportFromLabel, sportMark } from './model';
 import { editWeek, getWeek } from './store';
 import type { Mark, Week } from './types';
 import { t, tr } from './i18n';
+import { getWater, setWater, waterGoal } from './food';
+import { activePlan, planDef, todayState } from './plans';
+import { todayISO } from './dates';
+import { HASH } from './ui/router';
 
 export interface AgentAction {
-  type: 'mark_meal' | 'log_sport' | 'set_weight' | 'set_note' | 'cell_text' | 'open_page';
+  type: 'mark_meal' | 'log_sport' | 'set_weight' | 'set_note' | 'cell_text' | 'open_page' | 'add_water' | 'start_plan';
+  /** add_water: how many glasses to add today (1–8). */
+  glasses?: number;
   date?: string;
   meal?: 'breakfast' | 'lunch' | 'dinner';
   row?: 'breakfast' | 'lunch' | 'dinner';
@@ -28,7 +34,19 @@ export function applyActions(actions: AgentAction[]): Applied {
   const before = new Map<string, Week>();
   const keep = (sunday: string) => { if (!before.has(sunday)) before.set(sunday, structuredClone(getWeek(sunday))); };
   const summary: string[] = [];
+  const undoMore: (() => void)[] = [];
   for (const a of actions) {
+    if (a.type === 'add_water') {
+      const today = todayISO(), was = getWater(today);
+      const now = setWater(today, was + Math.max(1, Math.min(8, Math.round(Number(a.glasses) || 1))));
+      undoMore.push(() => setWater(today, was));
+      summary.push(tr`מים היום: ${now} מתוך ${waterGoal()} כוסות`);
+      continue;
+    }
+    if (a.type === 'start_plan') {
+      summary.push(startPlanWorkout());
+      continue;
+    }
     if (a.type === 'open_page') {
       if (a.page && PAGES[a.page]) location.hash = PAGES[a.page];
       continue;
@@ -66,7 +84,24 @@ export function applyActions(actions: AgentAction[]): Applied {
   }
   return {
     summary,
-    undo: () => before.forEach((w, sunday) => editWeek(sunday, (cur) => Object.assign(cur, structuredClone(w)))),
+    undo: () => { before.forEach((w, sunday) => editWeek(sunday, (cur) => Object.assign(cur, structuredClone(w)))); undoMore.forEach((f) => f()); },
   };
+}
+
+/** "תתחיל לי את אימון התוכנית": a run opens the GPS workout; other plans open Today at the plan card. */
+export function startPlanWorkout(today = todayISO()): string {
+  const a = activePlan();
+  const p = a && planDef(a.planId);
+  if (!a || !p) { location.hash = HASH.plans; return t('אין תוכנית פעילה. פתחתי את מסך התוכניות.'); }
+  const st = todayState(a, p, today);
+  if (st.state === 'finished') return t('סיימת את כל האימונים בתוכנית!');
+  if (st.state === 'doneToday') return t('האימון של היום בתוכנית כבר בוצע');
+  const s = p.session(st.index);
+  if (s.kind === 'run') location.hash = HASH.workout();
+  else {
+    location.hash = '#week';
+    setTimeout(() => document.querySelector('.plan-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+  }
+  return tr`פתחתי את האימון: ${s.headline}`;
 }
 

@@ -868,6 +868,7 @@ const APP_GUIDE = [
   'שורות: ארוחת בוקר/צהריים/ערב בריאה (V=בוצע, X=לא בוצע, "-"=לא רלוונטי), פעילות ספורט (טקסט חופשי, X או "-"), ושורת "מעשן?" (כן/לא) אופציונלית.',
   'שקילה נרשמת פעם בשבוע, ביום ובקצב שהמשתמש בחר (כל 1 עד 4 שבועות). חופשה ומנוחה לא נספרות כאימון. אחוז V מחושב רק מתאים V או X.',
   'במסכים: שבוע (טבלה + פאנל היום), היסטוריה, סטטיסטיקה (גרף משקל, רצפים, טבלה חודשית, מגמה רבעונית), פרופיל, והגדרות (ייבוא Word/JSON, ייצוא, תזכורות).',
+  'עוד: תוכניות אימון (ריצה, בית, חדר כושר) עם טיימר מנוחה ומחשבון פלטות; מים וחלבון ביום; תמונות ומדידות התקדמות; פירגון (100 מטבעות בחודש לתת לחברים); שותף אחריות; "השנה שלי" (סיכום שנתי).',
 ].join('\n');
 
 const PUBLIC_FAQ = [
@@ -890,6 +891,8 @@ export const CHAT_TOOLS: any[] = [
   { type: 'function', function: { name: 'set_weight', description: 'שקילה (משקל) לשבוע שבו נמצא התאריך', parameters: { type: 'object', properties: { date: DATE_PARAM, kg: { type: 'number' } }, required: ['date', 'kg'] } } },
   { type: 'function', function: { name: 'set_note', description: 'הערה לשבוע שבו נמצא התאריך', parameters: { type: 'object', properties: { date: DATE_PARAM, text: { type: 'string' } }, required: ['date', 'text'] } } },
   { type: 'function', function: { name: 'cell_text', description: 'כתיבת טקסט חופשי בתא (למשל "חופשה")', parameters: { type: 'object', properties: { date: DATE_PARAM, row: { type: 'string', enum: ['breakfast', 'lunch', 'dinner'] }, text: { type: 'string' } }, required: ['date', 'row', 'text'] } } },
+  { type: 'function', function: { name: 'add_water', description: 'הוספת כוסות מים להיום', parameters: { type: 'object', properties: { glasses: { type: 'integer', minimum: 1, maximum: 8 } }, required: [] } } },
+  { type: 'function', function: { name: 'start_plan_workout', description: 'פתיחת האימון של היום בתוכנית האימון הפעילה', parameters: { type: 'object', properties: {}, required: [] } } },
   { type: 'function', function: { name: 'open_page', description: 'פתיחת מסך באפליקציה', parameters: { type: 'object', properties: { page: { type: 'string', enum: ['week', 'history', 'rewards', 'share', 'profile', 'settings'] } }, required: ['page'] } } },
   { type: 'function', function: { name: 'contact_admin', description: 'שליחת פנייה או שאלה טכנית למנהל האפליקציה, רק כשהמשתמש מבקש', parameters: { type: 'object', properties: { subject: { type: 'string' }, message: { type: 'string' } }, required: ['message'] } } },
 ];
@@ -946,6 +949,12 @@ export function chatCost(model: string, usage: { prompt_tokens?: number; complet
 /** A tool call on the user's own data, validated (runTool, except contact_admin which needs the database). */
 export function toolAction(name: string, a: Record<string, any>, today = todayStr()): { result: string; action?: Record<string, unknown> } {
   if (name === 'open_page') return { result: 'המסך ייפתח.', action: { type: 'open_page', page: String(a.page) } };
+  if (name === 'add_water') {
+    const n = Math.round(Number(a.glasses) || 1);
+    if (n < 1 || n > 8) return { result: 'שגיאה: אפשר להוסיף 1 עד 8 כוסות בבת אחת.' };
+    return { result: 'בוצע.', action: { type: 'add_water', glasses: n } };
+  }
+  if (name === 'start_plan_workout') return { result: 'האימון של התוכנית ייפתח במכשיר (אם יש תוכנית פעילה).', action: { type: 'start_plan' } };
   const dateOk = (d: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && String(d) <= today && String(d) >= addDaysStr(today, -60);
   if (!dateOk(a.date)) return { result: 'שגיאה: אפשר לשנות רק תאריכים מ-60 הימים האחרונים ועד היום.' };
   if (name === 'set_weight' && !(Number(a.kg) > 20 && Number(a.kg) < 400)) return { result: 'שגיאה: משקל לא סביר.' };
@@ -1833,4 +1842,43 @@ export function markedTodayFrom(weeks: RewardWeek[], today = todayStr()): boolea
   const w = weeks.find((x) => String(x.sunday) === sundayStr(today));
   const d = w ? parseJSON<any>(w.data, null) : null;
   return !!(d && d.days && dayHasMark(d.days[dowStr(today)]));
+}
+
+// ------------------------------------------------------------------ assistant: today's facts (server.js deviceLines)
+
+/**
+ * Today's facts from the device (plan, water, protein, progress photos, body measurements), validated:
+ * only known fields, numbers in range, short clipped names. Same text as server.js deviceLines.
+ */
+export function deviceLines(dev: any): string[] {
+  if (!dev || typeof dev !== 'object') return [];
+  const num = (v: unknown, lo: number, hi: number) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n) : null; };
+  const txt = (v: unknown, n: number) => String(v == null ? '' : v).replace(/[\r\n"<>]+/g, ' ').trim().slice(0, n);
+  const date = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '');
+  const out: string[] = [];
+  const p = dev.plan;
+  if (p && typeof p === 'object' && txt(p.name, 40)) {
+    const done = num(p.done, 0, 500), total = num(p.total, 1, 500), next = txt(p.next, 80);
+    const head = 'תוכנית: ' + txt(p.name, 40) + (done !== null && total !== null ? ' (' + done + '/' + total + ' אימונים)' : '');
+    const today = p.state === 'due' ? (next ? 'היום אימון: "' + next + '"' : 'היום יש אימון')
+      : p.state === 'rest' ? 'היום מנוחה' + (date(p.nextDate) ? ', הבא ב-' + date(p.nextDate) : '') + (next ? ': "' + next + '"' : '')
+        : p.state === 'doneToday' ? 'האימון של היום בוצע' : p.state === 'finished' ? 'התוכנית הושלמה' : '';
+    out.push(head + (today ? '. ' + today : ''));
+  }
+  const w = dev.water;
+  if (w && num(w.goal, 1, 20) !== null && num(w.glasses, 0, 40) !== null) out.push('מים היום: ' + num(w.glasses, 0, 40) + ' מתוך ' + num(w.goal, 1, 20) + ' כוסות');
+  const pr = dev.protein;
+  if (pr && num(pr.goal, 10, 400) !== null && num(pr.g, 0, 600) !== null) out.push('חלבון היום: ' + num(pr.g, 0, 600) + ' מתוך ' + num(pr.goal, 10, 400) + ' גרם');
+  const ph = num(dev.photos, 1, 5000);
+  const m = dev.measurements && num(dev.measurements.count, 1, 5000);
+  if (ph || m) out.push([ph ? ph + ' תמונות התקדמות' : '', m ? m + ' מדידות גוף' + (date(dev.measurements.last) ? ' (האחרונה ' + date(dev.measurements.last) + ')' : '') : ''].filter(Boolean).join(', ') + ' (בלי פרטים)');
+  return out;
+}
+
+/** One line about the accountability partner (server.js partnerLineFor): never more than "marked today or not". */
+export function partnerLineFor(status: string, name: string, marked: boolean | null): string {
+  if (status === 'active') return 'שותף אחריות: ' + name + (marked === true ? ' (כבר סימן/ה היום)' : marked === false ? ' (עוד לא סימן/ה היום)' : '');
+  if (status === 'out') return 'שותף אחריות: ממתין לאישור של ' + name;
+  if (status === 'in') return 'שותף אחריות: ' + name + ' ביקש/ה להיות שותף/ה (אפשר לאשר במסך היום)';
+  return '';
 }

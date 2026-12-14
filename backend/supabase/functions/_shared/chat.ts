@@ -10,11 +10,12 @@ import { admin, bump, env, fail, getSetting, type Me, must, peekCounter, type Re
 import { summaryOf } from './admin.ts';
 import {
   adminChatContext, chatGlobalLimitFor, CHAT_HISTORY, CHAT_MAX_REPLY_TOKENS, CHAT_TEMPERATURE, CHAT_TOOLS, chatCost, chatHistory, chatSystemPrompt,
-  chatUserContext, DEFAULT_AI_BUDGET, DEFAULT_MODEL, perksFor, PUBLIC_CHAT_HISTORY, publicSystemPrompt, todayStr, toolAction, TOOLS_GUIDE,
+  chatUserContext, DEFAULT_AI_BUDGET, deviceLines, partnerLineFor, DEFAULT_MODEL, perksFor, PUBLIC_CHAT_HISTORY, publicSystemPrompt, todayStr, toolAction, TOOLS_GUIDE,
 } from './logic.ts';
 import { entitlementsOf } from './billing.ts';
 import { createMessage } from './messages.ts';
 import { rewardsOf } from './rewards.ts';
+import { partnerState } from './partners.ts';
 
 type Msg = { role: string; content: string; tool_calls?: unknown[]; tool_call_id?: string };
 
@@ -61,6 +62,14 @@ function israelNow() {
   return { dateLine: todayStr(now) + ' ' + weekday, hour };
 }
 
+/** "היום:" lines: the device's facts (deviceLines) and the accountability partner (server.js chat). */
+async function todayContext(me: Me, device: unknown): Promise<string> {
+  let partner = '';
+  try { const st = await partnerState(me); if (st.partner) partner = partnerLineFor(st.status, st.partner.name, st.markedToday); } catch { /* optional */ }
+  const lines = deviceLines(device).concat([partner]).filter(Boolean);
+  return lines.length ? '\nהיום:\n' + lines.join('\n') : '';
+}
+
 export async function chat(me: Me, req: Req) {
   const key = apiKey();
   const rw = await rewardsOf(me.p).catch(() => null);
@@ -87,7 +96,8 @@ export async function chat(me: Me, req: Req) {
       ? await Promise.all((await selectAll<{ id: string }>('profiles', 'id')).map((p) => summaryOf(p.id)))
       : [await summaryOf(String(req.userId))], req.scope !== 'all')
     : 'נתוני המשתמש:\n\n' + chatUserContext({ name: me.p.name, profile: me.p.profile || {} },
-    weeks.map((w) => ({ sunday: String(w.sunday), weight: w.start_weight === null ? null : Number(w.start_weight), workouts: w.workouts, mealsPct: w.meals_pct === null ? null : Number(w.meals_pct), data: w.data })), rw);
+    weeks.map((w) => ({ sunday: String(w.sunday), weight: w.start_weight === null ? null : Number(w.start_weight), workouts: w.workouts, mealsPct: w.meals_pct === null ? null : Number(w.meals_pct), data: w.data })), rw) +
+      await todayContext(me, req.device);
   const { dateLine, hour } = israelNow();
   const msgs: Msg[] = [{ role: 'system', content: chatSystemPrompt(dateLine, hour, context) + '\n\n' + TOOLS_GUIDE }, ...chatHistory(req.messages, CHAT_HISTORY, 1200)];
   let msg = await openai(key, msgs, adminScope ? CHAT_TOOLS.filter((t) => t.function.name === 'open_page') : CHAT_TOOLS);

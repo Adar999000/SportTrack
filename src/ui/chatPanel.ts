@@ -181,7 +181,8 @@ export function chatPanel(scope: Scope, userId?: string): HTMLElement {
       const plain = sent.map(({ role, content }) => ({ role, content }));
       const { reply, actions } = scope === 'guest'
         ? await call<{ reply: string; actions?: AgentAction[] }>('publicChat', { messages: plain, client: guestId() })
-        : await call<{ reply: string; actions?: AgentAction[] }>('chat', { messages: plain, scope, userId });
+        : await call<{ reply: string; actions?: AgentAction[] }>('chat', { messages: plain, scope, userId,
+          ...(scope === 'me' ? { device: await import('../deviceContext').then((m) => m.deviceContext()).catch(() => ({})) } : {}) });
       const msg: Msg = { role: 'assistant', content: reply };
       if (actions?.length) {
         const applied = applyActions(actions);
