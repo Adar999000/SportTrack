@@ -28,7 +28,7 @@ export function measurementsPanel(): HTMLElement {
 
   const draw = () => {
     const list = listMeasurements();
-    const form = h('form', { class: 'card stack', novalidate: true, onsubmit: (e: Event) => {
+    const form = h('form', { class: 'card stack ms-form', novalidate: true, onsubmit: (e: Event) => {
       e.preventDefault();
       const ok = saveMeasurement(date.value || todayISO(), Object.fromEntries(METRICS.map((m) => [m, inputs[m].value])));
       if (!ok) { toast(t('כתבו לפחות מדידה אחת תקינה')); return; }
@@ -66,7 +66,9 @@ export function measurementsPanel(): HTMLElement {
             confirmButton(t('מחיקה'), t('הקש שוב למחיקה'), () => { deleteMeasurement(x.date); toast(t('המדידה נמחקה')); draw(); }, 'btn')))))
       : '';
 
-    root.replaceChildren(form, ...(list.length ? charts : [h('section', { class: 'card empty-state' }, h('p', { class: 'muted' }, t('עוד אין מדידות. אחרי המדידה הראשונה יופיעו כאן גרפים ושינוי לאורך זמן.')))]), history);
+    root.replaceChildren(form, ...(list.length ? charts : [h('section', { class: 'card empty-state' }, h('span', { class: 'empty-ico', 'aria-hidden': 'true' }, icon('stats', 34)),
+        h('p', { class: 'muted' }, t('עוד אין מדידות. אחרי המדידה הראשונה יופיעו כאן גרפים ושינוי לאורך זמן.')),
+        h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { const f = document.getElementById('ms-waist') as HTMLInputElement | null; f?.scrollIntoView({ block: 'center' }); f?.focus(); } }, icon('edit', 18), ' ', t('למדוד עכשיו')))]), history);
   };
   draw();
   return root;

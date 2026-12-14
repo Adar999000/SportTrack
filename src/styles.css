@@ -2874,3 +2874,10 @@ html.a11y-contrast .wr-sub { color: #fff; }
 }
 /* "Me" tab on phones: room at the bottom so the floating assistant and accessibility buttons never cover menu rows */
 @media (max-width: 600px) { main:has(.menu-group) { padding-bottom: 120px; } }
+
+/* ---- friendly empty states (icon, one sentence, one clear button) ---- */
+.empty-ico { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--today); color: var(--text); }
+.empty-state .btn { min-width: 220px; justify-content: center; }
+.empty-state p { margin: 0; max-width: 34ch; line-height: 1.55; }
+.pp-empty { padding-block: 12px; }
+.tour-skip-all { display: block; margin: 6px auto 0; color: var(--muted); }

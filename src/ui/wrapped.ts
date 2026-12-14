@@ -13,6 +13,7 @@ import { buildWrapped, wrappedOpen, type WrappedCard } from '../wrapped';
 import { h, s } from './dom';
 import { icon } from './icons';
 import { levelBadge } from './levelBadge';
+import { HASH } from './router';
 
 const KEY = 'wrapped-show-weight';
 const readWeight = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
@@ -62,7 +63,9 @@ export function wrappedPanel(now = new Date()): HTMLElement | null {
         toggle),
       ...(cards.length
         ? cards.map((c, i) => cardEl(c, i, cards.length, year))
-        : [h('section', { class: 'card empty-state' }, h('p', { class: 'muted' }, t('עוד אין מספיק נתונים לסיכום. ממשיכים לסמן, וכרטיסים יופיעו כאן.')))]));
+        : [h('section', { class: 'card empty-state' }, h('span', { class: 'empty-ico', 'aria-hidden': 'true' }, icon('trophy', 34)),
+          h('p', { class: 'muted' }, t('עוד אין מספיק נתונים לסיכום. ממשיכים לסמן, וכרטיסים יופיעו כאן.')),
+          h('a', { class: 'btn btn-primary', href: HASH.week() }, icon('check', 18), ' ', t('לסמן את היום')))]));
   };
   draw();
   return root;

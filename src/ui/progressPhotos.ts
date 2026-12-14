@@ -64,7 +64,7 @@ export function progressPhotosPanel(): HTMLElement {
       aSel.addEventListener('change', () => { after = aSel.value; fill(); });
       range.addEventListener('input', cut);
       fill(); cut();
-      compare = h('section', { class: 'card stack', 'aria-labelledby': 'pp-cmp-h' },
+      compare = h('section', { class: 'card stack pp-compare', 'aria-labelledby': 'pp-cmp-h' },
         h('h2', { class: 'card-title', id: 'pp-cmp-h' }, t('השוואה לפני ואחרי')),
         h('div', { class: 'pp-pick' },
           h('label', { class: 'field' }, h('span', { class: 'label' }, t('לפני')), bSel),
@@ -78,20 +78,22 @@ export function progressPhotosPanel(): HTMLElement {
           img(p, 'pp-thumb'),
           h('div', { class: 'pp-meta' }, h('span', null, formatShort(p.date)),
             confirmButton(t('מחיקה'), t('הקש שוב למחיקה'), async () => { await deletePhoto(p.id); cache.delete(p.id); toast(t('התמונה נמחקה')); await load(); }, 'btn pp-del')))))
-      : h('p', { class: 'muted' }, t('עוד אין תמונות. מצלמים את הראשונה, ובעוד כמה שבועות משווים.'));
+      : h('div', { class: 'empty-state pp-empty' }, h('span', { class: 'empty-ico', 'aria-hidden': 'true' }, icon('camera', 34)),
+          h('p', { class: 'muted' }, t('עוד אין תמונות. מצלמים את הראשונה, ובעוד כמה שבועות משווים.')),
+          h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => add(await takePhoto()) }, icon('camera', 18), ' ', t('לצלם את התמונה הראשונה')));
 
     root.replaceChildren(
       h('section', { class: 'card pp-private' },
         h('h2', { class: 'card-title' }, icon('lock', 18), ' ', t('פרטי לגמרי')),
         h('p', null, t('התמונות נשמרות רק במכשיר הזה. הן לא נשלחות לשרת, לא מסונכרנות ולא מופיעות בגיבוי. מי שמוחק את נתוני האתר או עובר למכשיר אחר, מאבד אותן.'))),
-      h('section', { class: 'card stack' },
+      h('section', { class: 'card stack pp-add' },
         h('h2', { class: 'card-title' }, t('תמונה חדשה')),
         h('label', { class: 'field', for: 'pp-date' }, h('span', { class: 'label' }, t('תאריך')), date),
         h('div', { class: 'btn-grid' },
           h('button', { class: 'btn btn-primary', type: 'button', onclick: async () => add(await takePhoto()) }, icon('camera', 18), ' ', t('צילום')),
           h('button', { class: 'btn', type: 'button', onclick: async () => add(await pickImage()) }, icon('image', 18), ' ', t('מהגלריה')))),
       compare,
-      h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, t('התמונות שלי')), grid));
+      h('section', { class: 'card stack pp-list' }, h('h2', { class: 'card-title' }, t('התמונות שלי')), grid));
   };
 
   const load = async () => { try { photos = await listPhotos(); } catch { photos = []; } draw(); };

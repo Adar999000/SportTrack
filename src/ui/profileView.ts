@@ -294,6 +294,12 @@ export function renderProfile(root: HTMLElement): void {
       ),
       h('button', { class: 'btn', onclick: go(HASH.profileEdit) }, t('עריכה')),
     ),
+    !p.birthDate && !p.heightCm && !p.goalWeight && !ws
+      ? h('section', { class: 'card empty-state profile-empty' }, h('span', { class: 'empty-ico', 'aria-hidden': 'true' }, icon('profile', 34)),
+          h('h2', { class: 'empty-title' }, t('עוד כמה פרטים, והאפליקציה תתאים את עצמה')),
+          h('p', { class: 'muted' }, t('גובה, תאריך לידה ומשקל יעד: שלוש שאלות קצרות, כולן לא חובה.')),
+          h('button', { class: 'btn btn-primary', type: 'button', onclick: go(HASH.profileEdit) }, icon('edit', 18), ' ', t('להשלים את הפרופיל')))
+      : '',
     verifyCard({ onVerified: () => navigate(HASH.profile) }),
     // "התוכנית שלי" first once Pro exists, then four labelled groups (T57); DOM order = visual order
     proOn() ? h('section', { class: 'card menu-list menu-plan' }, menuItem('crown', t('התוכנית שלי'), planLine(), go(HASH.pro))) : '',
