@@ -20,14 +20,16 @@ let browser, ctx, page;
 const errors = [];
 const sent = [];
 
-async function dismiss() {
+async function dismiss(pg = page) {
+  // the welcome and each page tour start ~700 ms after a render: "skip all" ends the tours for good
   for (let pass = 0; pass < 2; pass++) {
-    await page.waitForTimeout(800);
+    await pg.waitForTimeout(800);
     for (let i = 0; i < 8; i++) {
-      const btn = page.locator('.welcome .link-btn, .tour-tip .link-btn').first();
+      const all = pg.locator('.tour-skip-all').first();
+      const btn = (await all.count()) ? all : pg.locator('.welcome .link-btn, .tour-tip .link-btn').first();
       if (!(await btn.count())) break;
       await btn.click({ timeout: 2000 }).catch(() => {});
-      await page.waitForTimeout(150);
+      await pg.waitForTimeout(150);
     }
   }
 }
@@ -114,6 +116,29 @@ test('photos: a second photo brings the comparison back (covered by axe below)',
   await addPhoto('2026-12-15');
   await page.waitForFunction(() => document.querySelectorAll('.pp-item').length === 2);
   await page.locator('.pp-stage').waitFor();
+});
+
+test('first-time tours: one short tour per Progress tab, "skip all" stops them, and they never cover an open dialog', async () => {
+  const c2 = await browser.newContext({ ...devices['iPhone 13'], locale: 'he-IL', serviceWorkers: 'block' });
+  const p2 = await c2.newPage(); p2.setDefaultTimeout(8000);
+  await p2.goto(`${BASE}/#signup`);
+  await p2.fill('#reg-name', 'נועה'); await p2.fill('#auth-email', `tour${stamp}@example.com`); await p2.fill('#auth-pass', PASS);
+  await p2.check('#reg-terms'); await p2.click('button[type=submit]');
+  await p2.locator('.goal-chip').first().waitFor(); await p2.click('button:has-text("שמור והמשך")');
+  await p2.locator('.today-btn').first().waitFor();
+  // the welcome dialog: "skip" (not "skip all"), so the page tours stay on
+  await p2.locator('.welcome .link-btn').first().click({ timeout: 4000 }).catch(() => {});
+  await p2.goto(`${BASE}/#stats`); await p2.locator('.prog-tabs').waitFor();
+  await p2.locator('.prog-tabs button').nth(1).click(); // photos
+  const tip = p2.locator('.tour-tip');
+  await tip.waitFor();
+  assert.match(await tip.textContent(), /רק במכשיר הזה/);
+  await p2.locator('.tour-skip-all').click();
+  await tip.waitFor({ state: 'detached' });
+  await p2.locator('.prog-tabs button').nth(2).click(); // measurements: skipped for good
+  await p2.waitForTimeout(1300);
+  assert.equal(await p2.locator('.tour-tip').count(), 0);
+  await c2.close();
 });
 
 for (const lang of ['he', 'en']) {

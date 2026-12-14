@@ -11,6 +11,7 @@ import { fmtKg, fmtPct, h } from './dom';
 import { icon } from './icons';
 import { isAdmin } from '../session';
 import { wrappedOpen } from '../wrapped';
+import { maybeStartTour, setTourContext } from './tour';
 import { progressPhotosPanel } from './progressPhotos';
 import { measurementsPanel } from './measurementsView';
 import { wrappedPanel } from './wrapped';
@@ -38,7 +39,7 @@ function barTd(text: string, pct: number | null, kind = ''): HTMLElement {
 function statsSections(weeks: Week[] = allWeeks(), frozen: { days?: string[]; weeks?: string[]; goal?: number } = {}): (Node | string)[] {
   const today = todayISO();
   if (!weeks.length) return [h('section', { class: 'card empty-state' },
-    h('p', { class: 'empty-icon', 'aria-hidden': 'true' }, '📈'),
+    h('span', { class: 'empty-ico', 'aria-hidden': 'true' }, icon('stats', 34)),
     h('h2', { class: 'empty-title' }, t('כאן יופיעו הגרפים שלך')),
     h('p', { class: 'muted' }, t('אחרי כמה ימים של סימון תראו כאן משקל לאורך זמן, אחוז ארוחות בריאות, אימונים ורצפים.')),
     h('a', { class: 'btn btn-primary', href: '#week' }, t('לסמן את היום')))];
@@ -136,6 +137,8 @@ export function renderStats(root: HTMLElement): void {
   const bar = h('div', { class: 'seg prog-tabs', role: 'group', 'aria-label': t('חלקי ההתקדמות') });
   const show = () => {
     bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === progressTab)));
+    setTourContext(progressTab === 'stats' ? null : progressTab); // a short first-time tour per tab
+    if (revealed) maybeStartTour();
     if (revealed) bar.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('a11y-motion') ? 'auto' : 'smooth' });
     const nodes = progressTab === 'photos' ? [progressPhotosPanel()] : progressTab === 'measure' ? [measurementsPanel()] : progressTab === 'wrapped' ? [wrappedPanel()] : statsSections();
     body.replaceChildren(...nodes.filter((n): n is Node | string => !!n));

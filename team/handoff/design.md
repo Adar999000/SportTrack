@@ -77,6 +77,13 @@ Checks: `tsc`, vitest (305), i18n, e2e (all suites) pass.
 - Tests: `tests/measurements.test.ts`, `tests/progressPhotos.test.ts`, `tests/wrapped.test.ts`, and `tests/e2e/progress.e2e.mjs` (added to the list in `tests/e2e/run.mjs`; axe on all tabs at 390 and 1280, Hebrew and English, light and dark; also checks that photos are never sent anywhere).
 - Note for the chief: in `main.ts` the Progress page puts the bento/gym/run cards above the stats block, so the tab bar sits below them. A one-line move of the stats container to the top would make the tabs the first thing on the page; I did not touch main.ts.
 
+## Round 3 (tours, empty states, design pass; base 3dfa11a)
+- Tours (`src/ui/tour.ts`): new first-time tours (2-3 steps) for plans (`.plan-*`), gym with the interval timer (`.gym-home`, `.gym-tool`; the timer itself is a sheet, so the tour points at its button), progress photos / measurements / my year (one per Progress tab, `setTourContext` from statsView), kudos (on the share page, `.friends-card`) and accountability partner (on Today, `.partner-card`). They never start over the terms screen, any open dialog or sheet (`.backdrop`, `.consent-gate`, `[aria-modal]`) or another tour, only for visible elements, and a new "דלג על הכל" link stops all tours for that user (Settings can reset them). Several tours can follow each other on one page (Today then partner).
+- Empty states with one clear button: photos ("לצלם את התמונה הראשונה"), measurements ("למדוד עכשיו"), my year ("לסמן את היום"), Me (a "complete your profile" card when height, birth date and goal weight are all empty), and Progress (icon instead of emoji).
+- Design pass at 390 and 1280, light and dark, on the round-2 screens (Today, gym, food, plans, report, share, Me, rewards, Pro, the Progress tabs): spacing, buttons and cards were consistent; floating buttons clear the end of every page. Added only the empty-state styles at the end of `styles.css`.
+- Left for the client team (not my files): `kudosSheet.ts` and `partnerCard.ts` still use emoji on buttons (🎁, 👋), against the icons-not-emoji rule.
+- Checks: tsc, vitest (397), i18n `[]`, e2e all suites (new spec checks the tour per tab, skip-all, axe at 390/1280, he/en, light/dark).
+
 ## In progress
 Nothing.
 
