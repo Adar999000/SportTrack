@@ -117,18 +117,10 @@ async function demo(browser, lang) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await wait(page, 1600);
   const posterAt = (Date.now() - t0) / 1000;
-  // strength: start, pick an exercise, log a set
+  // strength: the home screen with programs and ready-made templates (scrolls through them)
   await go(page, '#gym');
-  await page.locator('.gym-home .btn-primary').click();
-  await wait(page, 900);
-  await page.locator('.gym-pick-item').first().click();
-  await wait(page, 600);
-  const nums = page.locator('.gym-num');
-  await nums.nth(0).type('60', { delay: 80 }); await nums.nth(1).type('8', { delay: 80 });
-  await page.locator('.gym-done').first().click();
-  await wait(page, 900);
-  await page.locator('.gym-muscles summary').first().click().catch(() => {});
-  await wait(page, 1800);
+  for (let y = 0; y < 4; y++) { await page.mouse.wheel(0, 260); await wait(page, 700); }
+  await wait(page, 800);
   await go(page, '#stats');
   await wait(page, 1500);
   const endAt = (Date.now() - t0) / 1000 - 1;
