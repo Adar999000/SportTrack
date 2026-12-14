@@ -14,6 +14,7 @@ import { moodFor, setMood } from './mascotMood';
 import { myMeetups } from '../meetups';
 import { openAssistant } from './floatingChat';
 import { NOTE_EVENT_NAME } from '../nudges';
+import { takeHabitNote } from '../habitNotes';
 
 const QUOTES = ['כל יום מלא הוא ניצחון קטן', 'לא צריך להיות מושלם, רק עקבי', 'האימון הכי טוב הוא זה שקורה', 'קטן ועקבי מנצח גדול ופעם אחת',
   'ההרגל של היום הוא התוצאה של מחר', 'צעד אחד בכל פעם', 'הגוף משיג מה שהראש מאמין', 'אין קיצורי דרך לקו הסיום'];
@@ -54,6 +55,9 @@ async function compose(): Promise<string> {
   // 1. a meetup soon
   const soon = myMeetups().find((m) => { const ms = Date.parse(m.when) - Date.now(); return ms > 0 && ms < 4 * 3600000; });
   if (soon) return tr`בעוד ${Math.max(1, Math.round((Date.parse(soon.when) - Date.now()) / 3600000))} שעות: ${soon.title}${soon.location ? ' ב' + soon.location : ''}. נתראה שם!`;
+  // 1b. today's habit note (plan, water, protein, partner): one a day, shared with the assistant notes
+  const habit = await takeHabitNote(!!(d.breakfast || d.lunch || d.dinner || d.sport.status), hr);
+  if (habit) return habit;
   // 2. a good time to work out
   if (!d.sport.status && usualHours().includes(hr)) {
     const wx = await getWeather();

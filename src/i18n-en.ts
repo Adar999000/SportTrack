@@ -3105,4 +3105,13 @@ export const EN: Record<string, string> = {
   "תזונה: יעדי חלבון ומאקרו לפי מטרה, וארוחות שמורות": "Food: protein and macro targets by goal, and saved meals",
   "אתגרים קבוצתיים מוכנים, שותף אחריות ותגים חדשים": "Ready-made group challenges, an accountability partner and new badges",
   "האפליקציה המותקנת מתעדכנת לבד לגרסה של האתר": "The installed app updates itself to the website version",
+  "אין תוכנית פעילה. פתחתי את מסך התוכניות.": "There's no active plan. I opened the plans screen.",
+  "האימון של היום בתוכנית כבר בוצע": "Today's plan workout is already done",
+  "היום {0} בתוכנית שלך, {1}. אפשר לכתוב לי \"תתחיל לי את אימון התוכנית\".": "Today your plan has {0}, {1}. You can write to me \"start my plan workout\".",
+  "היום יש אימון בתוכנית שלך, {0}.": "There's a workout in your plan today, {0}.",
+  "השותף שלך {0} סימן/ה היום. תורך? 💪": "Your partner {0} has marked today. Your turn? 💪",
+  "חסרים לך עוד {0} גרם חלבון היום. ארוחת ערב עם חלבון תסגור את הפער.": "You're still {0} g of protein short today. A dinner with protein will close the gap.",
+  "מים היום: {0} מתוך {1} כוסות": "Water today: {0} of {1} glasses",
+  "פתחתי את האימון: {0}": "I opened the workout: {0}",
+  "שתית {0} כוסות מתוך {1}. כוס מים עכשיו? אפשר לכתוב לי \"תוסיף לי כוס מים\".": "You've had {0} of {1} glasses. A glass of water now? You can write to me \"add a glass of water\".",
 };

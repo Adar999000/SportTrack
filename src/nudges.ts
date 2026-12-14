@@ -11,6 +11,7 @@ import { lunchStreak, workoutsInWeek, workoutWeekStreak } from './stats';
 import { getRewards } from './rewards';
 import { t, tr } from './i18n';
 import { retentionNote } from './retention';
+import { takeHabitNote } from './habitNotes';
 
 /** `ret`: retention notes already sent (key → date); kept across days. */
 interface NudgeState { day: string; sent: string[]; unread: number; ret?: Record<string, string> }
@@ -131,6 +132,17 @@ export async function checkNudges(): Promise<void> {
     return;
   }
   if (s.sent.length >= 2) return;
+  // at most one habit note a day (plan, water, protein, partner), shared with the peek; counts toward the 2 a day
+  const d = getWeek(sundayOf(today)).days[dayIndex(today)];
+  const marked = !!(d.breakfast || d.lunch || d.dinner || d.sport.status);
+  const habit = await takeHabitNote(marked, h);
+  if (habit) {
+    s.sent.push('habit');
+    await deliver(habit);
+    s.unread = (s.unread || 0) + 1;
+    save(s);
+    return;
+  }
   if (!slot || s.sent.includes(slot)) return;
   const text = compose(slot);
   s.sent.push(slot);
