@@ -1,3 +1,4 @@
+import { icon } from './icons';
 /**
  * "שותף אחריות" on the Today screen: whether my partner marked today and a gentle reminder (once a day), or a pending
  * request to accept. Hidden when there is no partner. Choosing a partner happens in a friend's profile (openFriend).
@@ -32,7 +33,7 @@ export function partnerCard(): HTMLElement {
     }
     const nudge = h('button', { class: 'btn', type: 'button', disabled: st.nudgedToday || st.markedToday === true, onclick: async () => {
       try { await partnerNudge(); track('partner:nudge'); toast(tr`שלחנו ל${p.name} תזכורת עדינה`); draw({ ...st, nudgedToday: true }); } catch (e: any) { toast(t(e.message)); }
-    } }, '👋 ', t('תזכורת עדינה'));
+    } }, icon('bell', 16), ' ', t('תזכורת עדינה'));
     box.replaceChildren(h('h2', { class: 'card-title' }, t('שותף אחריות')), who,
       h('p', { class: 'partner-status' }, st.markedToday ? tr`✅ ${p.name} כבר סימן/ה היום` : tr`⏳ ${p.name} עוד לא סימן/ה היום`),
       st.markedToday ? '' : nudge,

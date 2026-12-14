@@ -1,3 +1,4 @@
+import { icon } from './icons';
 /** "פרגן": give a friend coins from the monthly kudos allowance (10 / 20 / 50 or any amount up to what is left). */
 import { t, tr } from '../i18n';
 import { track } from '../analytics';
@@ -45,7 +46,7 @@ export function openKudos(friend: Friend, onDone?: () => void): void {
 
 /** A "פרגן" button shown only when `userId` is one of my friends. */
 export function kudosButton(friend: Friend, cls = 'btn btn-sm kudos-btn'): HTMLElement {
-  const b = h('button', { class: cls, type: 'button', hidden: true, onclick: () => openKudos(friend), 'aria-label': tr`פרגן ל${friend.name}` }, '🎁 ', t('פרגן'));
+  const b = h('button', { class: cls, type: 'button', hidden: true, onclick: () => openKudos(friend), 'aria-label': tr`פרגן ל${friend.name}` }, icon('gift', 16), ' ', t('פרגן'));
   myFriends().then((list) => { b.hidden = !list.some((f) => f.userId === friend.userId); });
   return b;
 }
@@ -54,7 +55,7 @@ export function kudosButton(friend: Friend, cls = 'btn btn-sm kudos-btn'): HTMLE
 export function openFriend(friend: Friend): void {
   openSheet(friend.name, h('div', { class: 'stack friend-profile' },
     h('div', { class: 'kudos-who' }, avatar(friend.name, friend.photoId, 64), h('strong', null, friend.name)),
-    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openKudos(friend) }, '🎁 ', t('פרגן')),
+    h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openKudos(friend) }, icon('gift', 16), ' ', t('פרגן')),
     partnerButton(friend.userId, friend.name),
     h('p', { class: 'hint' }, t('שותפי אחריות רואים רק אם השני סימן היום, ויכולים לשלוח תזכורת עדינה פעם ביום. רק באישור של שניכם, ואפשר לבטל בכל רגע.'))));
 }
@@ -66,7 +67,7 @@ export function friendsCard(): HTMLElement {
   myFriends().then((friends) => {
     list.replaceChildren(...(friends.length ? friends.map((f) => h('div', { class: 'friend-row' },
       h('button', { class: 'friend-open', type: 'button', onclick: () => openFriend(f) }, avatar(f.name, f.photoId, 36), h('span', null, f.name)),
-      h('button', { class: 'btn btn-sm kudos-btn', type: 'button', onclick: () => openKudos(f, refresh), 'aria-label': tr`פרגן ל${f.name}` }, '🎁 ', t('פרגן'))))
+      h('button', { class: 'btn btn-sm kudos-btn', type: 'button', onclick: () => openKudos(f, refresh), 'aria-label': tr`פרגן ל${f.name}` }, icon('gift', 16), ' ', t('פרגן'))))
       : [h('p', { class: 'hint' }, t('עוד אין לך חברים באפליקציה. הזמינו חבר עם הקישור למעלה.'))]));
   });
   const refresh = () => kudosState().then((st) => { allowance.textContent = tr`פירגון: נשארו לך ${st.left} מתוך ${st.allowance} מטבעות החודש. מתחדש ב-1 לחודש.`; }).catch(() => {});
