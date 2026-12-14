@@ -2872,3 +2872,5 @@ html.a11y-contrast .wr-sub { color: #fff; }
   :root:not([data-theme="light"]) .bm-s { fill: #b8614c; }
   :root:not([data-theme="light"]) .bm-dot-s { background: #b8614c; }
 }
+/* "Me" tab on phones: room at the bottom so the floating assistant and accessibility buttons never cover menu rows */
+@media (max-width: 600px) { main:has(.menu-group) { padding-bottom: 120px; } }

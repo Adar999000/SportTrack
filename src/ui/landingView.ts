@@ -51,7 +51,7 @@ function landingHeader(go: (to: 'login' | 'signup') => void): HTMLElement {
     h('nav', { class: 'landing-nav', 'aria-label': t('ניווט ראשי') }, ...linkButtons()),
     h('div', { class: 'landing-actions' },
       h('a', { class: 'icon-btn btn-on-band a11y-link', href: '#accessibility', 'aria-label': t('הצהרת נגישות'), title: t('הצהרת נגישות') }, icon('access', 20)),
-      h('button', { class: 'lang-btn', type: 'button', lang: lang === 'he' ? 'en' : 'he', 'aria-label': lang === 'he' ? 'English' : 'עברית', title: lang === 'he' ? 'English' : 'עברית', onclick: () => setLang(lang === 'he' ? 'en' : 'he') }, icon('globe', 18), h('span', null, lang === 'he' ? 'EN' : 'עב')),
+      h('button', { class: 'lang-btn', type: 'button', lang: lang === 'he' ? 'en' : 'he', 'aria-label': lang === 'he' ? 'EN · English' : 'עב · עברית', title: lang === 'he' ? 'English' : 'עברית', onclick: () => setLang(lang === 'he' ? 'en' : 'he') }, icon('globe', 18), h('span', null, lang === 'he' ? 'EN' : 'עב')),
       themeBtn,
       h('button', { class: 'btn btn-on-band desk-only', type: 'button', onclick: () => go('login') }, t('כניסה')),
       h('button', { class: 'btn btn-white desk-only', type: 'button', onclick: () => go('signup') }, t('הרשמה')),
