@@ -3,6 +3,7 @@ import { h, openSheet } from './dom';
 import { icon } from './icons';
 import { t, tr } from '../i18n';
 import { track } from '../analytics';
+import { beep } from './beep';
 import { DEFAULTS, buildPhases, normalize, phaseAt, totalSecs, type IntervalMode, type Phase } from '../intervals';
 import { BAR_KG, percentTable, platesFor } from '../plates';
 import { exerciseById, type Best } from '../strength';
@@ -11,21 +12,6 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 const MODES: [IntervalMode, string][] = [['hiit', 'HIIT'], ['tabata', 'טבטה'], ['emom', 'EMOM']];
 const PHASE_NAMES: Record<Phase['kind'], string> = { prep: 'היכונו', work: 'עבודה', rest: 'מנוחה' };
 const SOUND = 'mishmaat-timer-sound';
-
-let audio: AudioContext | null = null;
-/** A short beep; long = higher and longer (start of work). Muted when the user turned sound off. */
-function beep(long = false): void {
-  try {
-    audio ??= new (window.AudioContext || (window as any).webkitAudioContext)();
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = long ? 880 : 660;
-    g.gain.setValueAtTime(0.0001, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.25, audio.currentTime + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + (long ? 0.45 : 0.15));
-    o.connect(g).connect(audio.destination);
-    o.start(); o.stop(audio.currentTime + (long ? 0.5 : 0.2));
-  } catch { /* no audio */ }
-}
 
 export function openIntervalTimer(): void {
   let mode: IntervalMode = 'hiit';

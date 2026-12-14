@@ -2872,3 +2872,32 @@ html.a11y-contrast .wr-sub { color: #fff; }
   :root:not([data-theme="light"]) .bm-s { fill: #b8614c; }
   :root:not([data-theme="light"]) .bm-dot-s { background: #b8614c; }
 }
+
+/* ---- friendly empty states ---- */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 8px 8px; }
+.empty-ic { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.empty-title { margin: 4px 0 0; font-size: 1.1rem; }
+.empty-state p { margin: 0; max-width: 34ch; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+
+/* ---- program place buttons ---- */
+.prog-places { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+/* ---- run plan coach on the GPS screen ---- */
+.rc { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px; border-radius: 16px; background: var(--surface-2); }
+.rc p { margin: 0; }
+.rc-title { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.rc-now { font-size: 1.5rem; font-weight: 800; margin-top: 6px !important; }
+.rc-left { font-size: clamp(3rem, 16vw, 5rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.rc[data-kind="run"] { background: #b8321c; color: #fff; }
+.rc[data-kind="walk"] { background: #1f6f8b; color: #fff; }
+.rc[data-kind="run"] .muted, .rc[data-kind="walk"] .muted { color: #fff; opacity: .92; }
+.rc[data-kind="done"] { background: var(--accent); color: var(--accent-ink); }
+
+/* ---- exercise instructions in the photo sheet ---- */
+.ex-guide { display: flex; flex-direction: column; gap: 6px; }
+.ex-guide-title { margin: 6px 0 0; font-size: 1rem; }
+.ex-steps { margin: 0; padding-inline-start: 1.4em; display: flex; flex-direction: column; gap: 4px; }
+.ex-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ex-tips li { display: flex; gap: 8px; align-items: flex-start; }
+.ex-tips svg { flex: none; margin-top: 3px; color: var(--accent); }

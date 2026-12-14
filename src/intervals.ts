@@ -36,7 +36,7 @@ export function buildPhases(mode: IntervalMode, c: Partial<IntervalCfg>): Phase[
 export const totalSecs = (phases: Phase[]) => phases.reduce((s, p) => s + p.secs, 0);
 
 /** Which phase is running after `elapsed` seconds, and how many seconds are left in it (null when done). */
-export function phaseAt(phases: Phase[], elapsed: number): { index: number; left: number } | null {
+export function phaseAt(phases: { secs: number }[], elapsed: number): { index: number; left: number } | null {
   let t = elapsed;
   for (let i = 0; i < phases.length; i++) {
     if (t < phases[i].secs) return { index: i, left: Math.ceil(phases[i].secs - t) };

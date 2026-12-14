@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
-import { EQ_NAMES, EXERCISES, MUSCLE_MAP, TEMPLATES, exerciseImages, fitsWhere, pickable, type StrengthSession } from '../src/strength';
+import { EQ_NAMES, EXERCISES, MUSCLE_MAP, TEMPLATES, exerciseImages, exerciseThumb, fitsWhere, pickable, type StrengthSession } from '../src/strength';
 import { PROGRAMS, nextSession, position, progressTarget, recordSession, startProgram } from '../src/programs';
 import { platesFor, percentTable } from '../src/plates';
 import { buildPhases, normalize, phaseAt, totalSecs } from '../src/intervals';
@@ -11,6 +11,9 @@ describe('exercise library', () => {
       expect(['gym', 'home', 'both']).toContain(e.where);
       expect(Object.keys(EQ_NAMES)).toContain(e.eq);
       expect(MUSCLE_MAP[e.id], e.id).toBeTruthy();
+      const thumb = exerciseThumb(e)!;
+      expect(existsSync('public/' + thumb), thumb).toBe(true);
+      expect(statSync('public/' + thumb).size).toBeLessThanOrEqual(12 * 1024);
       const imgs = exerciseImages(e);
       expect(imgs, e.id).not.toBeNull();
       for (const f of imgs!) {
@@ -31,7 +34,7 @@ describe('exercise library', () => {
     expect(EXERCISES.filter((e) => fitsWhere(e, 'all')).length).toBe(EXERCISES.length);
   });
   it('has 6 gym templates and at least 4 home templates whose exercises fit home', () => {
-    expect(TEMPLATES.filter((x) => x.where === 'gym').length).toBe(6);
+    expect(TEMPLATES.filter((x) => x.where === 'gym').length).toBeGreaterThanOrEqual(6);
     const home = TEMPLATES.filter((x) => x.where === 'home');
     expect(home.length).toBeGreaterThanOrEqual(4);
     for (const tpl of home) for (const e of tpl.ex) expect(fitsWhere(EXERCISES.find((x) => x.id === e.id)!, 'home'), e.id).toBe(true);

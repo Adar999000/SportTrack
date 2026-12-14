@@ -4,15 +4,15 @@ import { icon } from './icons';
 import { bodyMap } from './bodyMap';
 import { t, tr } from '../i18n';
 import {
-  EQ_NAMES, MUSCLES, MUSCLE_MAP, M_NAMES, WHERE_NAMES, exerciseById, exerciseImages, fitsWhere, pickable,
+  EQ_NAMES, MUSCLES, MUSCLE_MAP, M_NAMES, WHERE_NAMES, exerciseById, exerciseImages, exerciseThumb, fitsWhere, pickable,
   type Equipment, type Exercise, type Muscle,
 } from '../strength';
 
 /** A lazy photo of the exercise (start position), or nothing if it has none. */
 export function exThumb(e: Exercise | undefined, cls = 'ex-thumb'): HTMLElement | '' {
-  const imgs = e && exerciseImages(e);
-  if (!imgs) return '';
-  return h('img', { class: cls, src: imgs[0], alt: '', loading: 'lazy', decoding: 'async', width: 480, height: 320 });
+  const src = e && exerciseThumb(e);
+  if (!src) return '';
+  return h('img', { class: cls, src, alt: '', loading: 'lazy', decoding: 'async', width: 240, height: 160 });
 }
 
 /** "Dumbbells" with its icon. */
@@ -22,16 +22,25 @@ export function eqBadge(e: Exercise | undefined): HTMLElement | '' {
 }
 
 /** Both photos, the equipment, the place and the muscles worked. */
-export function openExerciseSheet(id: string): void {
+export async function openExerciseSheet(id: string): Promise<void> {
   const e = exerciseById(id);
   if (!e) return;
+  // the instructions are a separate chunk (precached, so they also open offline)
+  const { GUIDE } = await import('../exerciseGuide').catch(() => ({ GUIDE: {} as Record<string, { steps: string[]; tips: string[] }> }));
   const imgs = exerciseImages(e);
   const name = t(e.name);
+  const guide = GUIDE[e.id];
   openSheet(name, h('div', { class: 'stack ex-sheet' },
     imgs ? h('div', { class: 'ex-photos' },
       h('figure', null, h('img', { src: imgs[0], alt: tr`${name}, תנוחת התחלה`, loading: 'lazy', width: 480, height: 320 }), h('figcaption', { class: 'muted small' }, t('התחלה'))),
       h('figure', null, h('img', { src: imgs[1], alt: tr`${name}, תנוחת סיום`, loading: 'lazy', width: 480, height: 320 }), h('figcaption', { class: 'muted small' }, t('סיום')))) : '',
     h('div', { class: 'row ex-tags' }, eqBadge(e), h('span', { class: 'eq-badge' }, e.where === 'both' ? t('בבית ובחדר כושר') : t(WHERE_NAMES[e.where]))),
+    guide ? h('section', { class: 'ex-guide', 'aria-labelledby': 'ex-how' },
+      h('h3', { id: 'ex-how', class: 'ex-guide-title' }, t('איך עושים')),
+      h('ol', { class: 'ex-steps' }, guide.steps.map((x) => h('li', null, t(x)))),
+      h('h3', { class: 'ex-guide-title' }, t('דגשים')),
+      h('ul', { class: 'ex-tips' }, guide.tips.map((x, i) => h('li', null, icon(i ? 'info' : 'check', 16), h('span', null, t(x))))),
+      h('p', { class: 'muted small' }, t('הוראות כלליות, לא ייעוץ רפואי. אם משהו כואב, עוצרים.'))) : '',
     bodyMap(e.id) ?? '',
     h('p', { class: 'muted small' }, t('צילומים: free-exercise-db, נחלת הכלל.'))));
 }
@@ -81,7 +90,8 @@ let warmed = false;
 export function warmExercisePhotos(): void {
   if (warmed || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller || (navigator as any).connection?.saveData) return;
   warmed = true;
-  const files = pickable().flatMap((e) => exerciseImages(e) ?? []);
+  // only the small list photos; the full pair is cached when an info sheet opens
+  const files = pickable().map((e) => exerciseThumb(e)).filter((f): f is string => !!f);
   const go = async () => { for (const f of files) { try { await fetch(f); } catch { return; } } };
   const idle = (window as any).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500));
   idle(() => void go());
