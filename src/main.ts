@@ -525,7 +525,32 @@ async function boot() {
       try { if (sessionStorage.getItem('sw-reloaded') === APP_VERSION) return; sessionStorage.setItem('sw-reloaded', APP_VERSION); } catch { /* */ }
       location.reload();
     });
-    registerSW({ immediate: true });
+    let reg: ServiceWorkerRegistration | undefined;
+    registerSW({ immediate: true, onRegisteredSW: (_url, r) => { reg = r; } });
+    // Keep the installed app (phone) on the same version as the website: check on every return to the app
+    // and every 30 minutes; if the site is newer, update the service worker, and if that does not take over
+    // within 20 s (some phones), clear the caches and reload once.
+    const syncVersion = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const r = await fetch(import.meta.env.BASE_URL + 'version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        const { version } = await r.json();
+        if (!version || version === APP_VERSION) return;
+        await reg?.update().catch(() => {});
+        setTimeout(async () => {
+          const typing = document.activeElement?.matches('input, textarea, select, [contenteditable]');
+          if (typing) return;
+          try { if (sessionStorage.getItem('v-forced') === version) return; sessionStorage.setItem('v-forced', version); } catch { /* */ }
+          try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* */ }
+          await reg?.unregister().catch(() => {});
+          location.reload();
+        }, 20000);
+      } catch { /* offline */ }
+    };
+    document.addEventListener('visibilitychange', () => void syncVersion());
+    setInterval(() => void syncVersion(), 30 * 60 * 1000);
+    setTimeout(() => void syncVersion(), 4000);
   }
   checkReminders();
   if (currentUser()) {

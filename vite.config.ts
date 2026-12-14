@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     : {},
   plugins: [
     cspConnect(mode),
+    // version.json: the installed app compares it with its own version to stay in step with the site
+    { name: 'version-json', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version }) }); } },
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
