@@ -261,6 +261,10 @@ export async function blockUser(me: Me, req: Req) {
   } else {
     must(await me.db.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', other), 'block');
   }
+  if (req.on !== false) { // a block ends an accountability partnership or a pending request, both directions
+    await admin().from('partner_links').delete().eq('user_id', me.id).eq('partner_id', other);
+    await admin().from('partner_links').delete().eq('user_id', other).eq('partner_id', me.id);
+  }
   await audit(me.id, req.on !== false ? 'block' : 'unblock', other);
   return myBlocks(me);
 }

@@ -1147,6 +1147,15 @@ function clearPartner(u) {
   if (o && partnerOf(o.r) && partnerOf(o.r).with === u.r[U.id]) setExtra(o, { partner: null });
   setExtra(u, { partner: null });
 }
+/** Remove the partner link between two users, in either direction and any status (after a block). */
+function endPartnerBetween(a, b) {
+  withLock(() => {
+    [[a, b], [b, a]].forEach(([x, y]) => {
+      const u = findUser((r) => r[U.id] === x), p = u && partnerOf(u.r);
+      if (p && p.with === y) setExtra(u, { partner: null });
+    });
+  });
+}
 function partnerRespond(me, req) {
   return withLock(() => {
     const a = findUser((r) => r[U.id] === me.r[U.id]), p = partnerOf(a.r);
@@ -1165,7 +1174,7 @@ function partnerEnd(me) {
 function partnerNudge(me) {
   return withLock(() => {
     const a = findUser((r) => r[U.id] === me.r[U.id]), p = partnerOf(a.r), today = todayStr();
-    if (!p || p.status !== 'active') throw new Error('אין שותף אחריות פעיל');
+    if (!p || p.status !== 'active' || hiddenFor(a.r[U.id])[p.with]) throw new Error('אין שותף אחריות פעיל');
     if (extraOf(a.r).partnerNudgeDay === today) throw new Error('כבר שלחת תזכורת היום. אפשר שוב מחר');
     const b = findUser((r) => r[U.id] === p.with);
     if (!b) throw new Error('אין שותף אחריות פעיל');
@@ -1184,7 +1193,7 @@ function markedToday(uid) {
 function partnerState(me, req) {
   const x = extraOf(me.r), p = partnerOf(me.r);
   const users = rows('Users');
-  const other = p ? users.find((r) => r[U.id] === p.with) : null;
+  const other = p && !hiddenFor(me.r[U.id], users)[p.with] ? users.find((r) => r[U.id] === p.with) : null; // a block hides it
   const seenAt = String(x.nudgesSeenAt || '');
   const fresh = (x.nudges || []).filter((n) => n.at > seenAt);
   const name = (id) => { const u = users.find((r) => r[U.id] === id); return u ? u[U.name] : '—'; };
@@ -2281,7 +2290,7 @@ function chat(me, req) {
   } else if (isAdmin && req.userId && req.userId !== me.r[U.id]) {
     context = 'אתה עוזר למנהל האפליקציה. יש לך רק סיכום סטטיסטי על המשתמש:\n\n' + summaryContext(req.userId);
   } else {
-    const p = partnerOf(me.r), other = p ? findUser((r) => r[U.id] === p.with) : null;
+    const p = partnerOf(me.r), other = p && !hiddenFor(me.r[U.id])[p.with] ? findUser((r) => r[U.id] === p.with) : null;
     const today = deviceLines(req.device).concat([other ? partnerLineFor(p.status, other.r[U.name], p.status === 'active' ? markedToday(p.with) : null) : '']).filter(Boolean);
     context = 'נתוני המשתמש:\n\n' + userContext(me.r, weeks, 8) + (today.length ? '\nהיום:\n' + today.join('\n') : '');
   }
@@ -2614,6 +2623,7 @@ function blockUser(me, req) {
   const blocks = (extraOf(me.r).blocks || []).filter((x) => x !== other);
   if (req.on !== false) blocks.push(other);
   setExtra(me, { blocks: blocks.slice(-500) });
+  if (req.on !== false) endPartnerBetween(uid, other); // a block ends an accountability partnership or a pending request
   audit(uid, req.on !== false ? 'block' : 'unblock', other);
   return myBlocks(me);
 }
