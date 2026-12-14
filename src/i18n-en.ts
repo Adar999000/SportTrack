@@ -3099,4 +3099,10 @@ export const EN: Record<string, string> = {
   "שמירת ארוחה": "Save meal",
   "תבניות מוכנות לאימון כוח, עם סטים, חזרות, טיימר מנוחה ושיאים אישיים.": "Ready-made strength templates, with sets, reps, a rest timer and personal records.",
   "תוכנית כוח בלי ציוד: 3 פעמים בשבוע, שלושה אימונים שנעשים קשים יותר בהדרגה. האימון של היום מופיע במסך היום.": "A no-equipment strength plan: 3 times a week, three workouts that get harder step by step. Today's workout appears on the Today screen.",
+  "אימונים בבית ובחדר כושר: 32 תרגילים חדשים לבית, צילומים אמיתיים לכל תרגיל, ומפת שרירים אנטומית": "Home and gym workouts: 32 new home exercises, real photos for every exercise, and an anatomical muscle map",
+  "תוכניות של 8 שבועות, טיימר HIIT, טבטה ו-EMOM, ומחשבון פלטות": "8-week programs, a HIIT, Tabata and EMOM timer, and a plate calculator",
+  "התקדמות: תמונות לפני ואחרי (רק בטלפון), מדידות גוף ו\"השנה שלי\"": "Progress: before and after photos (on your phone only), body measurements and \"My year\"",
+  "תזונה: יעדי חלבון ומאקרו לפי מטרה, וארוחות שמורות": "Food: protein and macro targets by goal, and saved meals",
+  "אתגרים קבוצתיים מוכנים, שותף אחריות ותגים חדשים": "Ready-made group challenges, an accountability partner and new badges",
+  "האפליקציה המותקנת מתעדכנת לבד לגרסה של האתר": "The installed app updates itself to the website version",
 };

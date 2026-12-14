@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.49.0 (2026-12-14)
+
+Team round 2:
+- Frontend: gym/home exercise library (+32 home exercises, location/equipment filters), 130 real photos from free-exercise-db (Unlicense), anatomical muscle map (react-body-highlighter data, MIT), 8-week programs with auto-progression, interval timer, plate calculator.
+- Backend: admin view-as-user, ready-made group challenges (daily check-in), accountability partner, new badges, weekly Drive backup, Supabase kudos race fixed (give_kudos RPC).
+- Design: Progress tabs (stats, photos, measurements, my year), private on-device before/after photos, body measurements, yearly Wrapped.
+- Content: macro targets by goal + evening protein hint, saved meals, landing cards.
+- Installed app checks version.json on resume / every 30 min and updates to the site's version.
+
 ## 6.48.0 (2026-12-09)
 
 - Kudos in coins (giveKudos / kudosState / adminKudos): 100/month non-accumulating allowance, friends only, verified + 3-day-old sender; received coins go to the balance but not to level/XP/leagues.
