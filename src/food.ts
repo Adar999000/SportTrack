@@ -28,14 +28,32 @@ export function latestWeight(): number | null {
   return w ? (w.startWeight as number) : null;
 }
 
-/** Daily target: Mifflin-St Jeor BMR × activity, ±400 kcal for the goal; macros 30% protein / 40% carbs / 30% fat. */
+/** Protein in grams per kg of body weight, by goal (1.6–2.2 range). */
+export const PROTEIN_PER_KG: Record<NutriProfile['goal'], number> = { lose: 2.0, keep: 1.6, gain: 1.8 };
+/** Share of the calories that come from fat; carbs take the rest. */
+export const FAT_SHARE = 0.27;
+
+/**
+ * Daily target: Mifflin-St Jeor BMR × activity, ±400 kcal for the goal (floor 1500 men / 1200 women).
+ * Protein comes from body weight and goal; fat is a share of the calories; carbs are what is left.
+ */
 export function target(p: NutriProfile | null, weight: number | null): Totals | null {
   weight = weight ?? p?.weightKg ?? null;
   if (!p || !weight) return null;
   const bmr = 10 * weight + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161);
   const kcal = Math.round((bmr * p.activity + (p.goal === 'lose' ? -400 : p.goal === 'gain' ? 300 : 0)) / 10) * 10;
   const safe = Math.max(p.sex === 'male' ? 1500 : 1200, kcal);
-  return { kcal: safe, protein: Math.round((safe * 0.3) / 4), carbs: Math.round((safe * 0.4) / 4), fat: Math.round((safe * 0.3) / 9) };
+  const protein = Math.round(weight * PROTEIN_PER_KG[p.goal]);
+  const fat = Math.round((safe * FAT_SHARE) / 9);
+  const carbs = Math.max(0, Math.round((safe - protein * 4 - fat * 9) / 4));
+  return { kcal: safe, protein, carbs, fat };
+}
+
+/** Grams of protein still missing, rounded to 5 g, once the evening starts (18:00) and at least 30 g are missing; else null. */
+export function proteinHint(sum: Totals, tg: Totals | null, hour = new Date().getHours()): number | null {
+  if (!tg || hour < 18) return null;
+  const left = tg.protein - sum.protein;
+  return left >= 30 ? Math.round(left / 5) * 5 : null;
 }
 
 /** Scale an item to a new weight in grams. */
@@ -91,14 +109,34 @@ export function slotNow(h = new Date().getHours()): MealSlot {
 // ---------------------------------------------------------------- quick add: recents and favourites (synced doc)
 
 export interface QuickFood { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; source: FoodItem['source'] }
-export interface QuickDoc { recent: QuickFood[]; fav: QuickFood[] }
+/** A saved meal: a named set of foods added to a slot in one tap. */
+export interface SavedMeal { id: string; name: string; items: QuickFood[] }
+export interface QuickDoc { recent: QuickFood[]; fav: QuickFood[]; meals?: SavedMeal[] }
 export const RECENT_MAX = 10;
 export const FAV_MAX = 30;
+export const MEALS_MAX = 10;
+export const MEAL_ITEMS_MAX = 20;
 const QUICK = 'nutri:quick';
 const sameFood = (a: { name: string }, b: { name: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
 const quickOf = (x: FoodItem | QuickFood): QuickFood => ({ name: x.name, grams: x.grams, kcal: x.kcal, protein: x.protein, carbs: x.carbs, fat: x.fat, source: x.source });
-export const getQuick = (): QuickDoc => { const d = getDoc<Partial<QuickDoc>>(QUICK); return { recent: d?.recent ?? [], fav: d?.fav ?? [] }; };
-export const saveQuick = (d: QuickDoc) => putDoc(QUICK, d.recent.length || d.fav.length ? d : null);
+/** Older docs have no `meals`; they read as an empty list and keep every other field as it was. */
+export const getQuick = (): QuickDoc => {
+  const d = getDoc<Partial<QuickDoc>>(QUICK);
+  return { recent: d?.recent ?? [], fav: d?.fav ?? [], meals: d?.meals ?? [] };
+};
+export const saveQuick = (d: QuickDoc) => putDoc(QUICK, d.recent.length || d.fav.length || d.meals?.length ? d : null);
+
+/** Save the given foods as a named meal, newest first, at most MEALS_MAX meals. */
+export function saveMeal(d: QuickDoc, name: string, items: (FoodItem | QuickFood)[], id = newId()): QuickDoc {
+  const clean = name.trim().slice(0, 40);
+  if (!clean || !items.length) return d;
+  const meal: SavedMeal = { id, name: clean, items: items.slice(0, MEAL_ITEMS_MAX).map(quickOf) };
+  return { ...d, meals: [meal, ...(d.meals ?? []).filter((m) => m.id !== id)].slice(0, MEALS_MAX) };
+}
+export const removeMeal = (d: QuickDoc, id: string): QuickDoc => ({ ...d, meals: (d.meals ?? []).filter((m) => m.id !== id) });
+/** The meal's foods as new items in one slot. */
+export const mealItems = (m: SavedMeal, slot: MealSlot): FoodItem[] => m.items.map((q) => fromQuick(q, slot));
+export const mealKcal = (m: SavedMeal): number => m.items.reduce((s, x) => s + x.kcal, 0);
 
 /** Newest first, one entry per food name, at most RECENT_MAX. */
 export function pushRecent(d: QuickDoc, items: (FoodItem | QuickFood)[]): QuickDoc {
