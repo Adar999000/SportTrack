@@ -3611,4 +3611,12 @@ export const EN: Record<string, string> = {
   "נושמים לאט ומחליפים יד בסוף הזמן.": "Breathe slowly and switch arms when the time is up.",
   "הראש זקוף והגו לא נוטה לצד.": "Keep your head upright and don't lean your torso to the side.",
   "לוחצים בעדינות בלבד; אם הכתף כואבת, מקטינים את הטווח ועוצרים.": "Press only gently; if your shoulder hurts, reduce the range and stop.",
+  "{0} קק\"ל ל-100 ג׳ · מנה {1} ג׳": "{0} kcal per 100 g · portion {1} g",
+  "זה כל מה שנמצא": "That's all we found",
+  "כוס אחת אחרי הארוחה הראשונה היא התחלה טובה. מוסיפים כשנוח.": "One glass after your first meal is a good start. Add more whenever it suits you.",
+  "עוד לא נוספו מאכלים להיום. מתחילים מארוחה אחת, והשאר בא אחריה.": "No foods added today yet. Start with one meal, and the rest follows.",
+  "ערך כללי ומשוער, לא נתון מיצרן.": "A general estimate, not manufacturer data.",
+  "ערכי המאגר הישראלי הם הערכה כללית. מאגר המוצרים הפתוח מציג ערכים של יצרנים.": "The Israeli list shows general estimates. The open product database shows manufacturer values.",
+  "שיתוף": "Share",
+  "שיתוף ההישג": "Share the achievement",
 };

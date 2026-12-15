@@ -11,10 +11,12 @@ import { currentUser } from '../session';
 import {
   SLOTS, SLOT_NAMES, fromPer100, getFoodDay, getNutri, latestWeight, lookupBarcode, newId, photoToDataUrl, saveFoodDay, saveNutri,
   scale, searchFoods, slotNow, target, totals, type FoodItem, type MealSlot, type NutriProfile, type Per100,
-  fromQuick, getQuick, isFav, pushRecent, saveQuick, toggleFav, type QuickFood,
+  fromQuick, getQuick, getWater, isFav, pushRecent, saveQuick, toggleFav, type QuickFood,
   saveMeal, removeMeal, mealItems, mealKcal, proteinHint, MEALS_MAX, type SavedMeal,
 } from '../food';
 import { waterRow } from './foodToday';
+import { ilToPer100, searchIl, type IlFood } from '../foodIl';
+import { shareNudge } from './shareCard';
 
 let slot: MealSlot = slotNow();
 
@@ -49,11 +51,13 @@ export function renderFood(root: HTMLElement, date = todayISO()): void {
     h('button', { class: 'food-act', type: 'button', onclick: () => textFlow(add) }, icon('edit', 26), h('span', null, t('כתיבה חופשית'))));
 
   root.replaceChildren(
-    h('section', { class: 'card stack food-top' }, nav, summaryBlock(sum, tg), tg ? '' : profileForm(redraw)),
+    h('section', { class: 'card stack food-top' }, nav, summaryBlock(sum, tg), !day.items.length ? h('p', { class: 'muted' }, t('עוד לא נוספו מאכלים להיום. מתחילים מארוחה אחת, והשאר בא אחריה.')) : '', tg ? '' : profileForm(redraw)),
+    shareNudge(date === todayISO()),
     h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, t('הוספת אוכל')), slotSel, actions,
       h('p', { class: 'hint' }, t('ברקוד וחיפוש בחינם תמיד. צילום וכתיבה חופשית מחושבים ב-AI, והם הערכה: אפשר לתקן כמויות לפני שמירה.'))),
     quickCard((q) => add([fromQuick(q, slot)], true), (m) => add(mealItems(m, slot), true), redraw),
-    h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, icon('drop', 18), ' ', t('מים')), waterRow(date, true)),
+    h('section', { class: 'card stack' }, h('h2', { class: 'card-title' }, icon('drop', 18), ' ', t('מים')), waterRow(date, true),
+      getWater(date) === 0 ? h('p', { class: 'muted small' }, t('כוס אחת אחרי הארוחה הראשונה היא התחלה טובה. מוסיפים כשנוח.')) : ''),
     ...SLOTS.map((s) => mealBlock(date, s, redraw)),
     tg ? h('details', { class: 'card' }, h('summary', { class: 'card-title' }, t('הפרופיל התזונתי')), profileForm(redraw)) : '',
   );
@@ -249,6 +253,7 @@ function per100Sheet(p: Per100, source: FoodItem['source'], add: (i: FoodItem[],
   g.oninput = upd; upd();
   const mark = h('input', { type: 'checkbox', checked: slot !== 'snack' }) as HTMLInputElement;
   const close = openSheet(p.name, h('div', { class: 'stack' },
+    source === 'manual' ? h('p', { class: 'hint' }, t('ערך כללי ומשוער, לא נתון מיצרן.')) : '',
     h('p', { class: 'muted small' }, tr`ל-100 ג׳: ${p.kcal} קק"ל · ח ${p.protein} · פ ${p.carbs} · ש ${p.fat}`),
     h('label', { class: 'field' }, h('span', null, t('כמה גרם?')), g), info,
     slot !== 'snack' ? h('label', { class: 'check' }, mark, ' ', t('לסמן V בטבלה אם התא ריק')) : '',
@@ -257,21 +262,28 @@ function per100Sheet(p: Per100, source: FoodItem['source'], add: (i: FoodItem[],
 
 function searchFlow(add: (i: FoodItem[], m: boolean) => void) {
   const q = h('input', { class: 'input', type: 'search', placeholder: t('שם מוצר, למשל קוטג׳'), 'aria-label': t('חיפוש מוצר') }) as HTMLInputElement;
+  const local = h('div', { class: 'gym-pick' });
   const out = h('div', { class: 'gym-pick', 'aria-live': 'polite' });
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const pickLocal = (f: IlFood & { serving: number }) => { close(); per100Sheet(ilToPer100(f), 'manual', add); };
   q.oninput = () => {
     clearTimeout(timer);
+    const term = q.value.trim();
+    const hits = term.length >= 2 ? searchIl(term) : [];
+    local.replaceChildren(...hits.map((f) => h('button', { class: 'gym-pick-item', type: 'button', onclick: () => pickLocal(f) },
+      h('strong', null, f.he), h('span', { class: 'muted small' }, tr`${f.kcal} קק"ל ל-100 ג׳ · מנה ${f.portion} ג׳`))));
+    if (term.length < 2) return out.replaceChildren();
     timer = setTimeout(async () => {
-      if (q.value.trim().length < 2) return out.replaceChildren();
       out.replaceChildren(h('p', { class: 'muted' }, t('מחפש…')));
       try {
-        const res = await searchFoods(q.value.trim());
+        const res = await searchFoods(term);
         out.replaceChildren(...(res.length ? res.map((p) => h('button', { class: 'gym-pick-item', type: 'button', onclick: () => { close(); per100Sheet(p, 'search', add); } },
-          h('strong', null, p.name), h('span', { class: 'muted small' }, tr`${p.kcal} קק"ל ל-100 ג׳`))) : [h('p', { class: 'muted' }, t('לא נמצא. אפשר לנסות כתיבה חופשית.'))]));
+          h('strong', null, p.name), h('span', { class: 'muted small' }, tr`${p.kcal} קק"ל ל-100 ג׳`))) : [h('p', { class: 'muted' }, hits.length ? t('זה כל מה שנמצא') : t('לא נמצא. אפשר לנסות כתיבה חופשית.'))]));
       } catch { out.replaceChildren(h('p', { class: 'form-error' }, t('אין חיבור למאגר המוצרים כרגע'))); }
     }, 400);
   };
-  const close = openSheet(t('חיפוש מוצר'), h('div', { class: 'stack' }, q, out, h('p', { class: 'hint' }, t('הנתונים מ-Open Food Facts, מאגר מוצרים פתוח.'))), { full: true });
+  const close = openSheet(t('חיפוש מוצר'), h('div', { class: 'stack' }, q, local, out,
+    h('p', { class: 'hint' }, t('ערכי המאגר הישראלי הם הערכה כללית. מאגר המוצרים הפתוח מציג ערכים של יצרנים.'))), { full: true });
   setTimeout(() => q.focus(), 50);
 }
 
