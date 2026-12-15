@@ -95,6 +95,17 @@ export const EXERCISES: Exercise[] = [
   { id: 'deadbug', name: 'דד באג', muscle: 'core', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Dead_Bug' },
   { id: 'flutter', name: 'בעיטות פרפר', muscle: 'core', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Flutter_Kicks' },
   { id: 'airbike', name: 'אופניים באוויר', muscle: 'core', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Air_Bike' },
+  // stretching (held in seconds)
+  { id: 'catcow', name: 'חתול-פרה (שניות)', muscle: 'back', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Cat_Stretch' },
+  { id: 'childpose', name: 'תנוחת הילד (שניות)', muscle: 'back', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Childs_Pose' },
+  { id: 'kneeschest', name: 'ברכיים לחזה בשכיבה (שניות)', muscle: 'back', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Hug_Knees_To_Chest' },
+  { id: 'spinestretch', name: 'סיבוב גב בישיבה על כיסא (שניות)', muscle: 'back', bodyweight: true, where: 'home', eq: 'chair', img: 'Spinal_Stretch' },
+  { id: 'hamstretch', name: 'מתיחת ירך אחורית בישיבה (שניות)', muscle: 'legs', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Seated_Floor_Hamstring_Stretch' },
+  { id: 'hipflexor', name: 'מתיחת מכופפי ירך על הברך (שניות)', muscle: 'legs', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Kneeling_Hip_Flexor' },
+  { id: 'lungetwist', name: 'לאנג׳ עם סיבוב גוף (שניות)', muscle: 'full', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Worlds_Greatest_Stretch' },
+  { id: 'calfwall', name: 'מתיחת שוק מול קיר (שניות)', muscle: 'legs', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Calf_Stretch_Hands_Against_Wall' },
+  { id: 'chestopen', name: 'פתיחת חזה, מרפקים לאחור (שניות)', muscle: 'chest', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Elbows_Back' },
+  { id: 'tricepstretch', name: 'מתיחת יד אחורית מעל הראש (שניות)', muscle: 'arms', bodyweight: true, where: 'home', eq: 'bodyweight', img: 'Triceps_Stretch' },
 ];
 export const exerciseById = (id: string) => EXERCISES.find((e) => e.id === id);
 export const WHERE_NAMES: Record<'gym' | 'home', string> = { gym: 'חדר כושר', home: 'בבית' };
@@ -105,6 +116,8 @@ export const EQ_NAMES: Record<Equipment, string> = {
 export const fitsWhere = (e: Exercise, w: 'gym' | 'home' | 'all') => w === 'all' || e.where === 'both' || e.where === w;
 /** The photo files of an exercise (start and end position). */
 export const exerciseImages = (e: Exercise): [string, string] | null => (e.img ? [`exercises/${e.img}-0.webp`, `exercises/${e.img}-1.webp`] : null);
+/** A small photo (240 px) for lists; the two full photos are for the info sheet. */
+export const exerciseThumb = (e: Exercise): string | null => (e.img ? `exercises/${e.img}-t.webp` : null);
 /** The exercises offered in the picker. */
 export const pickable = () => EXERCISES.filter((e) => !e.hidden);
 
@@ -188,6 +201,10 @@ export const MUSCLE_MAP: Record<string, [M[], M[]]> = {
   reversefly: [['shoulders'], ['traps']], dbcurl: [['biceps'], ['forearms']], kickback: [['triceps'], []], bandskull: [['triceps'], []],
   sideplank: [['obliques'], ['abs', 'shoulders']], mountain: [['abs'], ['shoulders', 'quads']], russian: [['obliques'], ['abs']],
   deadbug: [['abs'], ['obliques']], flutter: [['abs'], ['quads']], airbike: [['abs', 'obliques'], []],
+  catcow: [['lowerback'], ['abs']], childpose: [['lowerback', 'lats'], ['shoulders']], kneeschest: [['lowerback'], ['glutes']],
+  spinestretch: [['obliques', 'lowerback'], ['glutes']], hamstretch: [['hamstrings'], ['calves', 'lowerback']], hipflexor: [['quads'], ['abs']],
+  lungetwist: [['hamstrings', 'glutes'], ['quads', 'obliques']], calfwall: [['calves'], []], chestopen: [['chest'], ['shoulders']],
+  tricepstretch: [['triceps'], ['lats']],
 };
 
 // ---------------------------------------------------------------- ready-made templates
@@ -220,6 +237,20 @@ export const TEMPLATES: Template[] = [
     ex: [tx('plank', 3, 40), tx('sideplank', 3, 30), tx('deadbug', 3, 12), tx('russian', 3, 20), tx('flutter', 3, 20), tx('airbike', 3, 20)] },
   { id: 'homeband', where: 'home', name: 'גומיות בלבד', hint: 'גומיית התנגדות אחת לכל הגוף',
     ex: [tx('bandsquat', 3, 15), tx('bandpress', 3, 12), tx('bandflye', 3, 15), tx('bandlateral', 3, 15), tx('bandskull', 3, 12), tx('bandpull', 3, 15)] },
+  { id: 'yoga15', where: 'home', name: 'יוגה ומתיחות, 15 דקות', hint: 'עשר תנוחות מתיחה רגועות, בלי ציוד. סט אחד הוא החזקה בשניות',
+    ex: [tx('catcow', 2, 40), tx('childpose', 2, 45), tx('lungetwist', 2, 40), tx('hipflexor', 2, 40), tx('hamstretch', 2, 45),
+      tx('calfwall', 2, 30), tx('spinestretch', 2, 40), tx('chestopen', 2, 30), tx('tricepstretch', 2, 30), tx('kneeschest', 2, 45)] },
+  // lower body and back focus (the 8-week strength program, at the gym or at home)
+  { id: 'lowergym', where: 'gym', name: 'ישבן ורגליים', hint: 'היפ טראסט, סקוואט ודדליפט רומני',
+    ex: [tx('hipthrust', 4, 10), tx('squat', 3, 8), tx('rdl', 3, 10), tx('legcurl', 3, 12), tx('lunge', 3, 10), tx('calf', 3, 15)] },
+  { id: 'backgym', where: 'gym', name: 'גב וכתפיים', hint: 'משיכות, חתירות ויציבה',
+    ex: [tx('pulldown', 4, 10), tx('cablerow', 3, 10), tx('dbrow', 3, 10), tx('facepull', 3, 15), tx('lateral', 3, 12), tx('plank', 3, 40)] },
+  { id: 'fullgym', where: 'gym', name: 'גוף מלא, דגש על רגליים', hint: 'רגליים וגב, ועוד קצת חזה ובטן',
+    ex: [tx('squat', 3, 8), tx('hipthrust', 3, 10), tx('pulldown', 3, 10), tx('dbbench', 3, 10), tx('legcurl', 3, 12), tx('plank', 3, 40)] },
+  { id: 'lowerhome', where: 'home', name: 'ישבן ורגליים עם משקולות יד', hint: 'סקוואט, דדליפט וגשר ישבן',
+    ex: [tx('dbsquat', 4, 12), tx('dbrdl', 3, 12), tx('slbridge', 3, 12), tx('splitsquat', 3, 10), tx('stepup', 3, 10), tx('bandsquat', 3, 15)] },
+  { id: 'backhome', where: 'home', name: 'גב וכתפיים בבית', hint: 'משקולות יד וגומייה ליציבה וגב חזק',
+    ex: [tx('dbrow2', 4, 12), tx('bandflye', 3, 15), tx('reversefly', 3, 12), tx('superman', 3, 12), tx('arnold', 3, 10), tx('sideplank', 3, 30)] },
 ];
 export const templateById = (id: string) => TEMPLATES.find((x) => x.id === id);
 

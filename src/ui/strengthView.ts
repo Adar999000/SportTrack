@@ -20,6 +20,7 @@ import { openIntervalTimer, openPlateCalc } from './gymTools';
 import { getProgram, programById, recordSession, saveProgram } from '../programs';
 import { currentUser } from '../session';
 import { shareGymStory } from './gymStory';
+import { emptyState } from './emptyState';
 
 const ACTIVE = 'mishmaat-gym-active';
 const REST = 'mishmaat-gym-rest';
@@ -52,7 +53,13 @@ function renderHome(root: HTMLElement) {
   const best = bests(all);
   const weekAgo = Date.now() - 7 * 864e5;
   const thisWeek = all.filter((x) => x.start > weekAgo);
+  const tplRef = h('div', { id: 'gym-templates' });
   root.replaceChildren(
+    !all.length ? h('section', { class: 'card gym-home' },
+      h('h2', { class: 'card-title' }, icon('trophy', 20), ' ', t('אימוני כוח')),
+      emptyState('barbell', t('עוד אין אימוני כוח'), t('בוחרים תבנית מוכנה או מתחילים אימון ריק, ורושמים משקל וחזרות לכל סט. משם רואים שיאים והתקדמות.'),
+        h('button', { class: 'btn btn-primary btn-lg', type: 'button', onclick: () => start() }, icon('play', 18), ' ', t('התחלת אימון ראשון')),
+        h('button', { class: 'btn', type: 'button', onclick: () => { tplRef.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); (tplRef.nextElementSibling?.querySelector('.gym-tpl') as HTMLElement | null)?.focus(); } }, icon('note', 18), ' ', t('לבחור תבנית')))) :
     h('section', { class: 'card stack gym-home' },
       h('h2', { class: 'card-title' }, icon('trophy', 20), ' ', t('אימוני כוח')),
       h('div', { class: 'gym-stats' },
@@ -63,6 +70,7 @@ function renderHome(root: HTMLElement) {
       all[0] ? h('button', { class: 'btn', type: 'button', onclick: () => start(all[0]) }, icon('refresh', 18), ' ', tr`לחזור על "${all[0].name}"`) : '',
     ),
     programCard(all, (ses) => { storeActive(ses); track('gym:program:start-session'); renderStrength(root); }, () => renderHome(root)),
+    tplRef,
     templatesCard((tpl) => { storeActive({ ...sessionFromTemplate(tpl, all, t(tpl.name)), tpl: tpl.id }); track('gym:template:' + tpl.id); renderStrength(root); }, () => renderHome(root)),
     h('section', { class: 'card stack' },
       h('h2', { class: 'card-title' }, t('כלים')),
@@ -74,7 +82,7 @@ function renderHome(root: HTMLElement) {
       h('div', { class: 'wo-list' }, all.slice(0, 20).map((x) => h('a', { class: 'wo-item', href: HASH.gym(x.id) },
         h('div', { class: 'wo-item-main' },
           h('strong', null, x.name),
-          h('span', { class: 'muted small' }, `${formatShort(new Date(x.start).toISOString().slice(0, 10))} · ${x.exercises.length} ${t('תרגילים')} · ${doneSets(x).length} ${t('סטים')} · ${fmtVol(volume(x))} ${t('ק"ג')}`)))))) : h('p', { class: 'hint' }, t('רושמים תרגילים, משקל וחזרות, רואים שיאים אישיים והתקדמות בכל תרגיל.')),
+          h('span', { class: 'muted small' }, `${formatShort(new Date(x.start).toISOString().slice(0, 10))} · ${x.exercises.length} ${t('תרגילים')} · ${doneSets(x).length} ${t('סטים')} · ${fmtVol(volume(x))} ${t('ק"ג')}`)))))) : '',
     Object.keys(best).length ? progressCard(all, best) : '',
   );
   warmExercisePhotos();

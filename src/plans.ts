@@ -65,6 +65,27 @@ function runSession(i: number): PlanSession {
   };
 }
 
+/** One stretch of a walk-run session, for the GPS coach. secs 0 = open-ended (run until the 5 km are done). */
+export interface RunPhase { kind: 'walk' | 'run'; secs: number; round: number; rounds: number }
+
+/** The timed phases of run-plan session i: 5 min brisk walk, the run/walk rounds, 5 min walk to cool down. */
+export function runPhases(i: number): RunPhase[] {
+  const w = Math.min(7, Math.floor(i / 3)), s = i % 3;
+  const [rounds, run, walk] = RUN_WEEKS[w];
+  const warm: RunPhase = { kind: 'walk', secs: 300, round: 0, rounds };
+  if (w === 7 && s === 2) return [warm, { kind: 'run', secs: 0, round: 1, rounds: 1 }];
+  const out: RunPhase[] = [warm];
+  const runMin = rounds === 1 ? run + (w === 7 ? s * 2 : 0) : run;
+  for (let r = 1; r <= rounds; r++) {
+    out.push({ kind: 'run', secs: Math.round(runMin * 60), round: r, rounds });
+    if (walk && r < rounds) out.push({ kind: 'walk', secs: Math.round(walk * 60), round: r, rounds });
+  }
+  out.push({ kind: 'walk', secs: 300, round: rounds + 1, rounds });
+  return out;
+}
+/** Week (1-based) and session within the week (1-based) of session index i. */
+export const weekAndSession = (i: number, perWeek = 3) => ({ week: Math.floor(i / perWeek) + 1, session: (i % perWeek) + 1 });
+
 /** Home strength: three rotating workouts, more rounds and reps as the weeks go by. */
 const STR_ROUNDS = [2, 2, 3, 3, 3, 4, 4, 4];
 const STR_REPS = [8, 10, 10, 12, 12, 12, 14, 15];
@@ -92,8 +113,8 @@ function strengthSession(i: number): PlanSession {
 export const PLANS: PlanDef[] = [
   {
     id: 'run5k', kind: 'run', icon: '🏃', weeks: 8, perWeek: 3,
-    name: () => t('ריצה ראשונה: 5 ק"מ ב-8 שבועות'),
-    desc: () => t('מתחילים בהליכה וריצה לסירוגין, ובסוף רצים 5 ק"מ ברצף. כ-30 דקות לאימון.'),
+    name: () => t('מ-0 ל-5 ק"מ ב-8 שבועות'),
+    desc: () => t('שלושה אימוני הליכה וריצה בשבוע, ובסוף רצים 5 ק"מ ברצף. האפליקציה מודדת ב-GPS ואומרת מתי לרוץ ומתי ללכת.'),
     session: runSession,
   },
   {

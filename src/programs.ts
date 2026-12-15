@@ -7,20 +7,28 @@
 import { getDoc, putDoc } from './docs';
 import { exerciseById, lastSets, templateById, type StrengthSession, type Template } from './strength';
 
-export interface Program { id: string; name: string; hint: string; where: 'gym' | 'home'; weeks: number; perWeek: number; rotation: string[] }
+export interface Program {
+  id: string; name: string; hint: string; where: 'gym' | 'home' | 'both'; weeks: number; perWeek: number; rotation: string[];
+  /** Programs that can be done at the gym or at home: a rotation for each place (the user picks one at the start). */
+  places?: { gym: string[]; home: string[] };
+}
 export const PROGRAMS: Program[] = [
   { id: 'home8', name: '8 שבועות מתחילים, בבית', hint: 'שלושה אימונים בשבוע: גוף מלא, עליון ורגליים. משקל גוף ומשקולות יד.', where: 'home', weeks: 8, perWeek: 3, rotation: ['homefull', 'homeupper', 'homelegs'] },
   { id: 'gym8', name: '8 שבועות כוח, בחדר כושר', hint: 'שלושה אימונים בשבוע: דחיפה, משיכה ורגליים, עם עלייה במשקל.', where: 'gym', weeks: 8, perWeek: 3, rotation: ['push', 'pull', 'legs'] },
+  { id: 'women8', name: 'כוח לנשים, בבית ובחדר כושר', hint: 'שלושה אימונים בשבוע עם דגש על רגליים, ישבן וגב. בוחרים אם להתאמן בבית או בחדר כושר.', where: 'both', weeks: 8, perWeek: 3,
+    rotation: ['lowergym', 'backgym', 'fullgym'], places: { gym: ['lowergym', 'backgym', 'fullgym'], home: ['lowerhome', 'backhome', 'homefull'] } },
 ];
 export const programById = (id: string) => PROGRAMS.find((p) => p.id === id);
 
 export interface Target { kg: number; reps: number }
-export interface ProgramState { programId: string; startedAt: number; done: string[]; targets: Record<string, Target> }
+export interface ProgramState { programId: string; startedAt: number; done: string[]; targets: Record<string, Target>; place?: 'gym' | 'home' }
 
 const KEY = 'gym:program';
 export const getProgram = (): ProgramState | null => getDoc<ProgramState>(KEY);
 export const saveProgram = (s: ProgramState | null) => putDoc(KEY, s);
-export const startProgram = (programId: string, now = Date.now()): ProgramState => ({ programId, startedAt: now, done: [], targets: {} });
+export const startProgram = (programId: string, now = Date.now(), place?: 'gym' | 'home'): ProgramState => ({ programId, startedAt: now, done: [], targets: {}, ...(place ? { place } : {}) });
+/** The templates the program rotates for this user (by place when the program has two). */
+export const rotationOf = (p: Program, st: ProgramState) => (p.places && st.place ? p.places[st.place] : p.rotation);
 
 /** Weight step for weighted exercises. */
 export const KG_STEP = 2.5;
@@ -34,7 +42,7 @@ export function position(st: ProgramState, p: Program): ProgramPos {
   const finished = n >= total;
   return {
     week: Math.min(p.weeks, Math.floor(n / p.perWeek) + 1), session: (n % p.perWeek) + 1, total, finished,
-    next: finished ? null : templateById(p.rotation[n % p.rotation.length]) ?? null,
+    next: finished ? null : templateById(rotationOf(p, st)[n % rotationOf(p, st).length]) ?? null,
   };
 }
 

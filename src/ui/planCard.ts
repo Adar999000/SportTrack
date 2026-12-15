@@ -2,7 +2,7 @@
 import { t, tr } from '../i18n';
 import { DAY_NAMES, dayIndex, sundayOf, todayISO } from '../dates';
 import { editWeek, getWeek } from '../store';
-import { activePlan, planDef, planWeek, saveActivePlan, todayState, totalSessions, withDone, nextIndex, type ActivePlan, type PlanDef } from '../plans';
+import { activePlan, planDef, planWeek, saveActivePlan, todayState, totalSessions, withDone, nextIndex, weekAndSession, type ActivePlan, type PlanDef } from '../plans';
 import { h, toast } from './dom';
 import { celebrate } from './celebrate';
 import { HASH } from './router';
@@ -13,7 +13,7 @@ import { icon } from './icons';
 let anywayOn = '';
 
 /** Write the session into today's sport row and advance the plan. False when the day is locked. */
-function markSessionDone(a: ActivePlan, p: PlanDef, today = todayISO()): boolean {
+export function markSessionDone(a: ActivePlan, p: PlanDef, today = todayISO()): boolean {
   const s = p.session(nextIndex(a));
   const sunday = sundayOf(today), i = dayIndex(today);
   editWeek(sunday, (w) => { w.days[i].sport = { status: 'V', label: s.label, countsAsWorkout: true }; });
@@ -37,6 +37,15 @@ export function progressBar(a: ActivePlan, p: PlanDef): HTMLElement {
 }
 
 const dayName = (iso: string) => t(DAY_NAMES[dayIndex(iso)]);
+
+/** Run-plan session waiting for the GPS screen (read by workoutView). */
+export const RUN_PLAN_KEY = 'mishmaat-run-plan';
+/** "Start workout 2 of week 3": opens the GPS recorder with the walk-run coach for this session. */
+export function runLink(index: number, cls = 'btn btn-primary plan-btn'): HTMLElement {
+  const { week, session } = weekAndSession(index);
+  return h('a', { class: cls, href: HASH.workout(), onclick: () => { try { sessionStorage.setItem(RUN_PLAN_KEY, String(index)); } catch { /* ignore */ } } },
+    icon('play', 18), ' ', tr`התחל את אימון ${session} של שבוע ${week}`);
+}
 
 export function planCard(): HTMLElement | '' {
   const a = activePlan();
@@ -70,9 +79,9 @@ export function planCard(): HTMLElement | '' {
       h('p', { class: 'plan-sub muted small' }, tr`האימון של היום · כ-${s.minutes} דק׳`),
       h('ol', { class: 'plan-steps' }, s.steps.map((x) => h('li', null, x))),
       h('div', { class: 'plan-actions' },
-        s.kind === 'run' ? h('a', { class: 'btn btn-primary plan-btn', href: HASH.workout() }, icon('play', 18), ' ', t('התחל אימון עם GPS')) : '',
+        s.kind === 'run' ? runLink(st.index) : '',
         done),
-      s.kind === 'run' ? h('p', { class: 'hint' }, t('אחרי הריצה חוזרים לכאן ומסמנים שסיימת.')) : '',
+      s.kind === 'run' ? h('p', { class: 'hint' }, t('באימון עם GPS האפליקציה אומרת מתי לרוץ ומתי ללכת, ומסמנת את האימון כשהוא נשמר.')) : '',
     ];
   }
   const card = h('section', { class: 'card plan-card', 'aria-label': t('תוכנית האימון שלי') }, head, progressBar(a, p), ...body);

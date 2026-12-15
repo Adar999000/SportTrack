@@ -172,6 +172,24 @@
     - Plate calculator (`src/plates.ts`): plates per side on a 20 kg bar, and a % of estimated 1RM table.
   - **Tests**: `tests/gym-library.test.ts`. Every offered exercise has 2 photos ≤ 40 KB, a place, equipment and a muscle map; the file also covers home templates, program progression, plates and intervals.
 
+- **Round 3 (Dec 2026)**, starting from 6.49 / `3dfa11a`:
+  - **Instructions**: `src/exerciseGuide.ts`, 3–4 steps and 2 tips (technique, safety) for all 76 exercises, in original wording. They are written in gender-neutral plural Hebrew with no medical promises, and the 428 strings have English in `i18n-en.ts`. They show in the info sheet with a "general instructions, not medical advice" line. The chunk loads dynamically and is precached.
+  - **0 to 5 km**:
+    - The `run5k` plan is renamed and gains `runPhases(i)`.
+    - The Today card's GPS button says "התחל את אימון X של שבוע Y". It passes the session to `#workout` through sessionStorage (`mishmaat-run-plan`).
+    - `ui/runCoach.ts` shows walk / run / time left / round on the recorder, following moving time, with beeps, vibration and aria-live.
+    - Saving the GPS workout marks the plan session (`markSessionDone`).
+  - **Yoga template**: `yoga15` uses 10 new stretches with photos, held in seconds.
+  - **Women's strength program**: `women8`, "כוח לנשים, בבית ובחדר כושר". It has a `places` rotation for gym or home, chosen at the start, and stored as `place` in `gym:program`. The focus is lower body and back. There are 5 new templates; the content itself is neutral.
+  - **Empty states** (`ui/emptyState.ts`) on #gym and on the GPS card, each with an explanation and a clear start button.
+  - **Perf**:
+    - 240 px thumbnails (`-t.webp`) for lists. The background warm-up dropped from 1.78 MB to 318 KB.
+    - The strength chunk stays at 38 kB.
+    - Numbers are in `team/specs/perf-2026-12.md` (Round 3).
+  - **Tests**:
+    - Unit: `tests/round3-plans.test.ts`.
+    - e2e: `tests/e2e/gym.e2e.mjs`, added to `run.mjs`. It covers the empty state, picker filters and photo, a program session, the timer, the plate calculator, and the run plan → coach.
+
 ## In progress
 
 ## Requests to other agents

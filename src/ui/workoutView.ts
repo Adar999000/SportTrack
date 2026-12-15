@@ -13,6 +13,10 @@ import { isAdmin } from '../session';
 import { HASH, navigate } from './router';
 import { track } from '../analytics';
 import { celebrate } from './celebrate';
+import { RUN_PLAN_KEY, markSessionDone } from './planCard';
+import { runCoach } from './runCoach';
+import { emptyState } from './emptyState';
+import { activePlan, nextIndex, planDef } from '../plans';
 import {
   WORKOUT_TYPES, deleteWorkout, estSteps, fmtDuration, fmtKm, getWorkout, haversine, listWorkouts, markSportFromWorkout, paceOrSpeed,
   saveImported, saveWorkout, simplify, type StravaActivity, type Workout, type WorkoutType,
@@ -115,7 +119,10 @@ export function workoutsCard(): HTMLElement {
         h('button', { class: 'btn', type: 'button', onclick: watchSheet }, icon('watch', 18), ' ', t('שעון חכם')),
         h('a', { class: 'btn btn-primary', href: HASH.workout() }, icon('play', 18), ' ', t('אימון חדש'))),
     ),
-    list.length ? h('p', { class: 'muted small' }, tr`${list.length} אימונים · ${totalKm.toFixed(1)} ק"מ בסך הכל`) : h('p', { class: 'hint' }, t('מתחילים אימון, והטלפון מודד מרחק, זמן, קצב ומסלול על המפה.')),
+    list.length ? h('p', { class: 'muted small' }, tr`${list.length} אימונים · ${totalKm.toFixed(1)} ק"מ בסך הכל`)
+      : emptyState('run', t('עוד אין אימוני GPS'), t('יוצאים להליכה, לריצה או לרכיבה, והטלפון מודד מרחק, זמן, קצב ומסלול על המפה.'),
+        h('a', { class: 'btn btn-primary btn-lg', href: HASH.workout() }, icon('play', 18), ' ', t('התחלת אימון ראשון')),
+        h('a', { class: 'btn', href: HASH.plans }, icon('flag', 18), ' ', t('תוכנית "מ-0 ל-5 ק"מ"'))),
     h('div', { class: 'wo-list' }, list.slice(0, 12).map((w) => {
       const ty = WORKOUT_TYPES[w.type];
       return h('a', { class: 'wo-item', href: HASH.workout(w.id) },
@@ -169,7 +176,7 @@ function renderDetail(root: HTMLElement, w: Workout) {
   );
 }
 
-interface Session { type: WorkoutType; start: number; points: [number, number, number][]; distanceM: number; movingS: number; paused: boolean; lastT: number }
+interface Session { type: WorkoutType; start: number; points: [number, number, number][]; distanceM: number; movingS: number; paused: boolean; lastT: number; plan?: number }
 const SESSION_KEY = 'mishmaat-workout-session';
 
 /** The recorder: GPS distance, time, pace and route, live on a map. */
@@ -177,6 +184,15 @@ function renderRecorder(root: HTMLElement) {
   let s: Session | null = null;
   try { s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { /* ignore */ }
   let type: WorkoutType = s?.type ?? 'run';
+  // a run-plan session: from the plan card's button (this visit), or the session already recording
+  const planIdx = (() => {
+    if (s?.plan !== undefined) return s.plan;
+    let v: string | null = null;
+    try { v = sessionStorage.getItem(RUN_PLAN_KEY); sessionStorage.removeItem(RUN_PLAN_KEY); } catch { /* ignore */ }
+    const a = activePlan();
+    return v !== null && a?.planId === 'run5k' && nextIndex(a) === Number(v) ? Number(v) : undefined;
+  })();
+  const coach = planIdx !== undefined ? runCoach(planIdx) : null;
   let watch: number | null = null, tick: ReturnType<typeof setInterval> | null = null, wake: any = null;
   const stats = h('div');
   const statusEl = h('p', { class: 'muted small', 'aria-live': 'polite' });
@@ -186,6 +202,7 @@ function renderRecorder(root: HTMLElement) {
   const persist = () => { try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ } };
   const draw = () => {
     stats.replaceChildren(statTiles(type, s?.distanceM ?? 0, s?.movingS ?? 0));
+    coach?.update(s?.movingS ?? 0, !!s);
     types.replaceChildren(...(Object.keys(WORKOUT_TYPES) as WorkoutType[]).map((k) => h('button', {
       class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(k === type), disabled: !!s,
       onclick: () => { type = k; draw(); } }, icon(WORKOUT_ICON[k] ?? 'run', 18), ' ', t(WORKOUT_TYPES[k].name))));
@@ -228,7 +245,7 @@ function renderRecorder(root: HTMLElement) {
     watch = null; tick = null;
     try { wake?.release(); } catch { /* ignore */ }
   };
-  function start() { s = { type, start: Date.now(), points: [], distanceM: 0, movingS: 0, paused: false, lastT: Date.now() }; persist(); startGps(); draw(); navigator.vibrate?.(30); track('workout:start'); }
+  function start() { s = { type, start: Date.now(), points: [], distanceM: 0, movingS: 0, paused: false, lastT: Date.now(), plan: planIdx }; persist(); startGps(); draw(); navigator.vibrate?.(30); track('workout:start'); }
   function pause() { if (!s) return; s.paused = true; persist(); draw(); }
   function resume() { if (!s) return; s.paused = false; s.lastT = Date.now(); persist(); draw(); }
   function discard() { stopGps(); s = null; persist(); draw(); }
@@ -239,6 +256,9 @@ function renderRecorder(root: HTMLElement) {
     const w: Workout = { id: Math.random().toString(36).slice(2, 10), type: s.type, start: s.start, durationS: Math.round(s.movingS), distanceM: Math.round(s.distanceM), points: simplify(s.points), source: 'gps' };
     saveWorkout(w);
     const marked = markSportFromWorkout(w);
+    // a run-plan session counts in the plan once it is saved
+    const a = activePlan(), p = a ? planDef(a.planId) : undefined;
+    if (s.plan !== undefined && a && p && a.planId === 'run5k' && nextIndex(a) === s.plan) markSessionDone(a, p);
     import('../nudges').then(({ assistantEvent }) => assistantEvent('workout', tr`יפה! ${fmtKm(w.distanceM)} ק"מ ב-${fmtDuration(w.durationS)}. שתייה ומתיחות קלות עכשיו יעזרו להתאוששות. רוצה שאבנה לך את האימון הבא?`)).catch(() => {});
     s = null; persist();
     track('workout:save');
@@ -253,7 +273,7 @@ function renderRecorder(root: HTMLElement) {
   root.replaceChildren(
     h('section', { class: 'card stack wo-recorder' },
       h('h2', { class: 'card-title' }, t('אימון חדש')),
-      types, m.el, stats, statusEl, controls, miniPlayer(),
+      coach?.el ?? '', types, m.el, stats, statusEl, controls, miniPlayer(),
       h('p', { class: 'hint' }, t('השאירו את האפליקציה פתוחה בזמן האימון: הדפדפן לא מודד מיקום כשהמסך כבוי. הצעדים הם הערכה לפי המרחק.')),
     ),
   );
