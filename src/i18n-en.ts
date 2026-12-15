@@ -3619,4 +3619,9 @@ export const EN: Record<string, string> = {
   "ערכי המאגר הישראלי הם הערכה כללית. מאגר המוצרים הפתוח מציג ערכים של יצרנים.": "The Israeli list shows general estimates. The open product database shows manufacturer values.",
   "שיתוף": "Share",
   "שיתוף ההישג": "Share the achievement",
+  "הוראות ביצוע בעברית לכל תרגיל, עם דגשים לטכניקה ולבטיחות": "Step-by-step instructions for every exercise, with technique and safety tips",
+  "תוכניות חדשות: מ-0 ל-5 ק\"מ עם מאמן ריצה והליכה, יוגה ומתיחות, וכוח לנשים": "New programs: couch to 5K with a run/walk coach, yoga and stretching, and strength for women",
+  "מאגר מאכלים ישראליים להוספה מהירה, גם בלי אינטרנט": "A built-in Israeli foods list for quick add, even offline",
+  "העוזר מכיר את התוכנית, המים, החלבון והשותף שלך, ונותן תזכורת אחת ביום לכל היותר": "The assistant knows your program, water, protein and partner, with at most one reminder a day",
+  "הדרכה קצרה בכל מסך חדש, מסכים ריקים ידידותיים, ו\"שתף את ההישג\"": "Short first-time tours on new screens, friendly empty states, and \"share your achievement\"",
 };

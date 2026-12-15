@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.50.0 (2026-12-15)
+
+Team round 3:
+- Frontend: original he/en instructions for all 76 exercises; couch-to-5K with a GPS run/walk coach; yoga & stretching template; strength-for-women program; lighter image warm-up; empty states; gym e2e suite.
+- Content: built-in Israeli foods, share nudge after milestones, food/water empty states.
+- Backend: assistant device context (plan, water, protein, partner), one habit note a day, add_water / start_plan_workout actions; blocking ends accountability partnerships.
+- Design: first-time tours for new screens with skip-all, friendly empty states.
+- QA 12-14 fixes (Me tab spacing, language button label).
+
 ## 6.49.0 (2026-12-14)
 
 Team round 2:
