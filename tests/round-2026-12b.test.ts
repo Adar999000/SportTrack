@@ -180,3 +180,47 @@ describe('new badges', () => {
     expect(longestRun(['2026-12-30', '2026-12-31', '2027-01-01'])).toBe(3);
   });
 });
+
+describe('accountability partner and blocking', () => {
+  it('a block ends the partnership (either side blocks), and blocked users cannot nudge or ask again', () => {
+    const { be, dana, noa } = world();
+    be.post({ action: 'partnerRequest', token: dana.token, to: noa.user.userId });
+    be.post({ action: 'partnerRespond', token: noa.token, accept: true });
+    expect(be.post({ action: 'partnerState', token: dana.token }).status).toBe('active');
+    be.post({ action: 'blockUser', token: noa.token, userId: dana.user.userId }); // Noa blocks Dana
+    for (const u of [dana, noa]) expect(be.post({ action: 'partnerState', token: u.token })).toMatchObject({ status: 'none', partner: null });
+    expect(be.post({ action: 'partnerNudge', token: dana.token }).error).toBe('אין שותף אחריות פעיל');
+    expect(be.post({ action: 'partnerRequest', token: dana.token, to: noa.user.userId }).error).toBe('אפשר לבחור שותף רק מבין החברים');
+    expect(be.post({ action: 'partnerRequest', token: noa.token, to: dana.user.userId }).error).toBe('אפשר לבחור שותף רק מבין החברים');
+  });
+
+  it('a block also cancels a pending request in either direction', () => {
+    const { be, dana, noa } = world();
+    be.post({ action: 'partnerRequest', token: dana.token, to: noa.user.userId });
+    be.post({ action: 'blockUser', token: dana.token, userId: noa.user.userId }); // the asker blocks
+    expect(be.post({ action: 'partnerState', token: noa.token }).status).toBe('none');
+    expect(be.post({ action: 'partnerRespond', token: noa.token, accept: true }).error).toBe('אין בקשה פתוחה');
+  });
+
+  it('nudging is refused while a block exists, even if a link was left behind', () => {
+    const { be, dana, noa } = world();
+    be.post({ action: 'partnerRequest', token: dana.token, to: noa.user.userId });
+    be.post({ action: 'partnerRespond', token: noa.token, accept: true });
+    // a block stored directly (as if from before this fix) leaves the links in place
+    const row = be.sheets.Users.data.find((r: any[]) => r[0] === noa.user.userId);
+    row[10] = JSON.stringify({ ...JSON.parse(row[10] || '{}'), blocks: [dana.user.userId] });
+    expect(be.post({ action: 'partnerNudge', token: dana.token }).error).toBe('אין שותף אחריות פעיל');
+    expect(be.post({ action: 'partnerNudge', token: noa.token }).error).toBe('אין שותף אחריות פעיל');
+  });
+});
+
+describe('accountability partner: a left-behind link is hidden by a block', () => {
+  it('partnerState shows no partner while either side blocks', () => {
+    const { be, dana, noa } = world();
+    be.post({ action: 'partnerRequest', token: dana.token, to: noa.user.userId });
+    be.post({ action: 'partnerRespond', token: noa.token, accept: true });
+    const row = be.sheets.Users.data.find((r: any[]) => r[0] === noa.user.userId);
+    row[10] = JSON.stringify({ ...JSON.parse(row[10] || '{}'), blocks: [dana.user.userId] });
+    for (const u of [dana, noa]) expect(be.post({ action: 'partnerState', token: u.token })).toMatchObject({ status: 'none', partner: null, markedToday: null });
+  });
+});

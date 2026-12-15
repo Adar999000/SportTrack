@@ -18,6 +18,12 @@
   - Start plan: a run plan opens the GPS workout; a home or strength plan opens Today and scrolls to the plan card; with no plan it opens #plans.
   - "תוסיף חומוס לצהריים" was NOT built: there is no food database in the repo yet.
 - Tests: `tests/assistant-round3.test.ts`.
+- **Fix (high severity, test report): blocking a partner.**
+  - `blockUser` now removes the partner link in both directions, whatever its status (active or pending), in both ports.
+  - `partnerNudge` is refused while either side blocks.
+  - `partnerState` and the assistant's partner line hide a link that's still there despite a block (data left from before the fix).
+  - `partnerRequest` already refused across a block.
+  - Tests: `tests/round-2026-12b.test.ts` ("accountability partner and blocking").
 
 ### Round 2026-12-12: admin view-as-user, ready-made challenges, accountability partner, badges, weekly backup (status: review)
 - **Admin "view as a regular user"** (client only; the server is unchanged):

@@ -23,7 +23,8 @@ async function clearLink(uid: string) {
 }
 
 export async function partnerState(me: Me, req: Req = {}) {
-  const link = await linkOf(me.id);
+  const found = await linkOf(me.id);
+  const link = found && !(await hiddenFor(me.id))[found.with] ? found : null; // a block hides the link
   const other = link ? must(await admin().from('profiles').select('id, name, photo_path').eq('id', link.with).maybeSingle(), 'partner') as { id: string; name: string; photo_path: string | null } | null : null;
   let marked: boolean | null = null;
   if (link && other && link.status === 'active') {
@@ -75,7 +76,7 @@ export async function partnerEnd(me: Me) {
 
 export async function partnerNudge(me: Me) {
   const mine = await linkOf(me.id);
-  if (!mine || mine.status !== 'active') fail('אין שותף אחריות פעיל');
+  if (!mine || mine.status !== 'active' || (await hiddenFor(me.id))[mine.with]) fail('אין שותף אחריות פעיל');
   const ins = await admin().from('partner_nudges').insert({ from_id: me.id, to_id: mine!.with, day: todayStr() });
   if (ins.error) fail(/duplicate/i.test(ins.error.message) ? 'כבר שלחת תזכורת היום. אפשר שוב מחר' : 'שגיאת שרת. נסו שוב.');
   return { ok: true };
